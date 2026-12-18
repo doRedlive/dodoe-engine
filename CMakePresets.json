@@ -65,7 +65,7 @@
         "DODOE_SCRIPTING": "OFF",
         "DODOE_CODEGEN": "OFF",
         "DODOE_LUA_ENABLED": "ON",
-        "DODOE_PYTHON_ENABLED": "OFF",
+        "DODOE_PYTHON_ENABLED": "ON",
         "DODOE_BUILD_TESTS": "OFF"
       }
     },

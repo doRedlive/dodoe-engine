@@ -7,7 +7,9 @@
 #include "runtime/service/camera/fly_camera_layer.h"
 #include "runtime/service/reference/render_reference_layer.h"
 #include "renderer_decal_test_layer.h"
+#if defined(DODOE_PYTHON_ENABLED)
 #include "renderer_python_test.layer.h"
+#endif
 
 namespace cutie {
 
@@ -18,7 +20,9 @@ namespace cutie {
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::RenderReferenceLayer, dodoe::AllocCategory::Object, "Renderer"));
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::FlyCameraLayer, dodoe::AllocCategory::Object, "FlyCamera"));
                 m_context->getLayerStack().pushLayer(DODOE_NEW(RendererDecalTestLayer, dodoe::AllocCategory::Object, "RendererDecalTest"));
-                // m_context->getLayerStack().pushLayer(DODOE_NEW(RendererPythonTestLayer, dodoe::AllocCategory::Object, "RendererPythonTest"));
+#if defined(DODOE_PYTHON_ENABLED)
+                m_context->getLayerStack().pushLayer(DODOE_NEW(RendererPythonTestLayer, dodoe::AllocCategory::Object, "RendererPythonTest"));
+#endif
         }
 
         ~RendererApp() override = default;
@@ -33,7 +37,7 @@ namespace dodoe {
         renderer_spec.name = "DodoeRenderer";
         renderer_spec.app_mode = AppMode::Sandbox;
         renderer_spec.engine_mode = EngineMode::TwoD;
-        renderer_spec.enable_script_system = false;
+        renderer_spec.enable_script_system = true;
         renderer_spec.window_resizeable = true;
         renderer_spec.width = 1600;
         renderer_spec.height = 900;

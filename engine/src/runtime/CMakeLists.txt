@@ -67,6 +67,9 @@ if(DODOE_LUA_ENABLED AND DODOE_CODEGEN)
     target_compile_definitions(${TARGET_NAME} PRIVATE DODOE_LUA_COMPONENT_BINDINGS_GENERATED)
 endif()
 target_compile_definitions(${TARGET_NAME} PRIVATE DODOE_BUILD_DLL)
+if(DODOE_SCRIPTING)
+    target_compile_definitions(${TARGET_NAME} PUBLIC DODOE_SCRIPTING_ENABLED)
+endif()
 
 include(${ENGINE_ROOT_DIR}/scripts/cmake/DodoeBigObj.cmake)
 

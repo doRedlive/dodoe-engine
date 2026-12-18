@@ -145,6 +145,7 @@ namespace dodoe {
 
     Bool ScriptSystem::reloadScripts() {
         DO_PROFILE_SCOPE_CATEGORY("ScriptSystem::reloadScripts", "script");
+#if defined(DODOE_SCRIPTING_ENABLED)
         if (!m_script_engine->onScriptSourcesChanged()) {
             DO_ERROR("Scripts sources don't changed");
             return false;
@@ -154,9 +155,14 @@ namespace dodoe {
             return false;
         }
         return reloadBuiltAssembly();
+#else
+        DO_WARN("C# scripting is disabled in this build");
+        return false;
+#endif
     }
 
     Bool ScriptSystem::reloadBuiltAssembly() {
+#if defined(DODOE_SCRIPTING_ENABLED)
         m_script_runtime->snapshotFields();
         m_script_runtime->clearRuntimeState();
         m_script_engine->unloadAppAssembly();
@@ -171,10 +177,15 @@ namespace dodoe {
         m_script_runtime->restoreFields();
         m_script_engine->commitScriptFingerprint();
         return true;
+#else
+        DO_WARN("C# scripting is disabled in this build");
+        return false;
+#endif
     }
 
     Bool ScriptSystem::initialize(const ScriptSystemCreateInfo& create_info) {
         DO_PROFILE_SCOPE_CATEGORY("ScriptSystem::initialize", "startup");
+#if defined(DODOE_SCRIPTING_ENABLED)
         m_script_engine = ScriptEngine::Create({});
         if (!m_script_engine) {
             DO_ASSERT(false, "ScriptEngine initialize failed!");
@@ -187,18 +198,18 @@ namespace dodoe {
         }
         ScriptGlue::Initialize(m_script_engine.get());
         ScriptGlue::Register();
-
         m_script_runtime->reloadAssemblyClasses();
+#endif
 
 #if defined(DODOE_LUA_ENABLED)
         if (!registerExtension<LuaScriptExtension>()) {
-            DO_ERROR("Lua extension initialization failed; C# scripting remains available");
+            DO_ERROR("Lua extension initialization failed");
         }
 #endif
 
 #if defined(DODOE_PYTHON_ENABLED)
         if (!registerExtension<PythonScriptExtension>()) {
-            DO_ERROR("Python extension initialization failed; C# scripting remains available");
+            DO_ERROR("Python extension initialization failed");
         }
 #endif
 
@@ -214,9 +225,11 @@ namespace dodoe {
             unregisterOwnedExtension(m_extensions.back().get());
         }
 
+#if defined(DODOE_SCRIPTING_ENABLED)
         ScriptGlue::Shutdown();
         ScriptRuntime::Destroy(m_script_runtime);
         ScriptEngine::Destroy(m_script_engine);
+#endif
     }
 
 } // dodoe
