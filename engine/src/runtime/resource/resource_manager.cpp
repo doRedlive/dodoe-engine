@@ -17,6 +17,7 @@
 #include "runtime/function/render/pixel2d/tileset.h"
 #include "runtime/function/render/pixel2d/sprite_manager.h"
 #include "runtime/function/world/prefab.h"
+#include "runtime/function/world/particle_effect.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/function/render/texture/texture_manager.h"
 #include "runtime/function/render/render_service/shared_render_service.h"
@@ -125,6 +126,7 @@ namespace dodoe {
                 case ResourceKind::AudioClip: loaded_handle = load.template operator()<AudioClip>(); break;
                 case ResourceKind::Prefab: loaded_handle = load.template operator()<Prefab>(); break;
                 case ResourceKind::UIDocument: loaded_handle = load.template operator()<UIDocument>(); break;
+                case ResourceKind::ParticleEffect: loaded_handle = load.template operator()<ParticleEffect>(); break;
             }
             if (request.by_path && loaded_handle.isAssigned()) publishLoadedPath(request.path, loaded_handle);
         }
@@ -137,6 +139,7 @@ namespace dodoe {
             {"PPtr<Material>", &ResolvePPtrReference<Material>},
             {"PPtr<Mesh>", &ResolvePPtrReference<Mesh>},
             {"PPtr<Prefab>", &ResolvePPtrReference<Prefab>},
+            {"PPtr<ParticleEffect>", &ResolvePPtrReference<ParticleEffect>},
             {"PPtr<Skeleton>", &ResolvePPtrReference<Skeleton>},
             {"PPtr<Sprite>", &ResolvePPtrReference<Sprite>},
             {"PPtr<Texture2D>", &ResolvePPtrReference<Texture2D>},
@@ -206,6 +209,7 @@ namespace dodoe {
         Tileset::Shutdown();
         Prefab::Shutdown();
         UIDocument::Shutdown();
+        ParticleEffect::Shutdown();
         {
             std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
             m_pending_requests.clear();
@@ -387,6 +391,12 @@ namespace dodoe {
             return nullptr;
         }
         return UIDocument::Create(id, *asset);
+    }
+
+    ParticleEffect* ResourceManager::loadParticleEffect(const ObjectID& id) {
+        ParticleEffectAsset* asset = m_asset_manager->loadAssetSync<ParticleEffectAsset>(id.asset_id);
+        if (!asset) return nullptr;
+        return ParticleEffect::Create(id, *asset);
     }
 
 } // dodoe

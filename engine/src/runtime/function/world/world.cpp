@@ -27,6 +27,7 @@
 #include "systems/mesh_renderer_run_sys.h"
 #include "systems/physics2d_run_sys.h"
 #include "systems/physics3d_run_sys.h"
+#include "systems/particle_run_sys.h"
 #include "systems/rect_renderer_run_sys.h"
 #include "systems/sprite_renderer_run_sys.h"
 #include "systems/tilemap_renderer_run_sys.h"
@@ -304,6 +305,8 @@ namespace dodoe {
         Ref<System> mesh_system = is_2d_only ? nullptr : create_ref<MeshRendererRunSystem>();
         Ref<System> decal_renderer = is_2d_only ? nullptr : create_ref<DecalRendererRunSystem>();
         Ref<System> sprite_renderer = create_ref<SpriteRendererRunSystem>();
+        Ref<System> particle_runtime = create_ref<ParticleRunSystem>();
+        Ref<System> particle_simulation = create_ref<ParticleRunSystem>();
         Ref<System> tilemap_renderer = create_ref<TilemapRendererRunSystem>();
         Ref<System> rect_renderer = create_ref<RectRendererRunSystem>();
         Ref<System> line_renderer = create_ref<LineRendererRunSystem>();
@@ -325,6 +328,7 @@ namespace dodoe {
         registerRuntimeSystem(mesh_system);
         registerRuntimeSystem(decal_renderer);
         registerRuntimeSystem(sprite_renderer);
+        registerRuntimeSystem(particle_runtime);
         registerRuntimeSystem(tilemap_renderer);
         registerRuntimeSystem(rect_renderer);
         registerRuntimeSystem(line_renderer);
@@ -343,6 +347,7 @@ namespace dodoe {
         registerSimulationSystem(mesh_system);
         registerSimulationSystem(decal_renderer);
         registerSimulationSystem(sprite_renderer);
+        registerSimulationSystem(particle_simulation);
         registerSimulationSystem(tilemap_renderer);
         registerSimulationSystem(rect_renderer);
         registerSimulationSystem(line_renderer);

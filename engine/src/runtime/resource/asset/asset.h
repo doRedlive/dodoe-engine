@@ -28,6 +28,7 @@ namespace dodoe {
         TiledMap,
         Cubemap,
         UIDocument,
+        ParticleEffect,
         Count
     };
 

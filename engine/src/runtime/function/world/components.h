@@ -29,6 +29,7 @@
 #include "runtime/function/world/components/lua_script_component.h"
 #include "runtime/function/world/components/sky_light_component.h"
 #include "runtime/function/world/components/sprite_renderer_component.h"
+#include "runtime/function/world/components/particle_emitter_component.h"
 #include "runtime/function/world/components/tag_component.h"
 #include "runtime/function/world/components/transform_component.h"
 #include "runtime/function/world/components/ui_document_component.h"

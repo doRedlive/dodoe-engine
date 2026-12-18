@@ -28,6 +28,7 @@ namespace dodoe {
     class Prefab;
     class TextureCubemap;
     class UIDocument;
+    class ParticleEffect;
     class Registry;
 
     namespace detail {
@@ -63,6 +64,8 @@ namespace dodoe {
         struct ObjectTypeName<TextureCubemap> { static constexpr const char* kValue = "TextureCubemap"; };
         template<>
         struct ObjectTypeName<UIDocument> { static constexpr const char* kValue = "UIDocument"; };
+        template<>
+        struct ObjectTypeName<ParticleEffect> { static constexpr const char* kValue = "ParticleEffect"; };
 
     } // namespace detail
 
@@ -73,7 +76,7 @@ namespace dodoe {
     class DODOE_API ResourceManager {
         enum class ResourceKind : UInt8 {
             Texture2D, TextureCubemap, Sprite, Material, Anim2DClip, Skeleton, AnimClip,
-            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument
+            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument, ParticleEffect
         };
         struct ResourceRequest {
             ObjectID id{};
@@ -182,6 +185,7 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, AudioClip>) object = loadAudioClip(id);
             else if constexpr (std::is_same_v<T, Prefab>) object = loadPrefab(id);
             else if constexpr (std::is_same_v<T, UIDocument>) object = loadUIDocument(id);
+            else if constexpr (std::is_same_v<T, ParticleEffect>) object = loadParticleEffect(id);
             else static_assert(detail::always_false<T>::value, "ResourceManager::loadSync: unsupported type");
             if (object) publishLoadedResource(id, object->getHandle());
             return object;
@@ -226,6 +230,7 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, AudioClip>) return ResourceKind::AudioClip;
             else if constexpr (std::is_same_v<T, Prefab>) return ResourceKind::Prefab;
             else if constexpr (std::is_same_v<T, UIDocument>) return ResourceKind::UIDocument;
+            else if constexpr (std::is_same_v<T, ParticleEffect>) return ResourceKind::ParticleEffect;
             else static_assert(detail::always_false<T>::value, "ResourceManager::requestLoad: unsupported type");
         }
 
@@ -245,6 +250,7 @@ namespace dodoe {
         Prefab* loadPrefab(const ObjectID& id);
         TextureCubemap* loadCubemapTexture(const ObjectID& id);
         UIDocument* loadUIDocument(const ObjectID& id);
+        ParticleEffect* loadParticleEffect(const ObjectID& id);
     };
 
     template<typename T>

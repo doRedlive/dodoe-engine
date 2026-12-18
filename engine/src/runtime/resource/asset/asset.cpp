@@ -115,6 +115,7 @@ namespace dodoe {
             case AssetType::TiledMap:        return "TiledMap";
             case AssetType::Cubemap:         return "Cubemap";
             case AssetType::UIDocument:      return "UIDocument";
+            case AssetType::ParticleEffect:   return "ParticleEffect";
             case AssetType::Unknown:
             default:                         return "Unknown";
         }
@@ -138,6 +139,7 @@ namespace dodoe {
         if (str == "TiledMap")        return AssetType::TiledMap;
         if (str == "Cubemap")         return AssetType::Cubemap;
         if (str == "UIDocument")      return AssetType::UIDocument;
+        if (str == "ParticleEffect")   return AssetType::ParticleEffect;
         return AssetType::Unknown;
     }
 
@@ -158,6 +160,7 @@ namespace dodoe {
             case AssetType::InputAction:     return ".doinput";
             case AssetType::Cubemap:         return ".docubemap";
             case AssetType::UIDocument:      return ".doui";
+            case AssetType::ParticleEffect:   return ".dopfx";
             case AssetType::Unknown:
             default:                         return ".asset";
         }
@@ -181,6 +184,7 @@ namespace dodoe {
             case AssetType::Prefab:
             case AssetType::InputAction:
             case AssetType::Cubemap:
+            case AssetType::ParticleEffect:
                 return false;
             case AssetType::Unknown:
             default:
