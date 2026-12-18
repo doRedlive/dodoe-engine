@@ -36,21 +36,15 @@ namespace dodoe::mipgen {
         }
     }
 
-    inline void SampleLinearRgba(const DynamicArray<Float>& rgba, UInt32 width, UInt32 height,
-                                 UInt32 x, UInt32 y, Float* out_rgba) {
-        const UInt32 x0 = Math::Min(x, width - 1u);
-        const UInt32 y0 = Math::Min(y, height - 1u);
-        const Size_t index = (static_cast<Size_t>(y0) * width + x0) * 4u;
-        for (UInt32 c = 0; c < 4u; ++c) {
-            out_rgba[c] = rgba[index + c];
-        }
-    }
-
     inline void BuildMipChain(const UByte* base_pixels, bool is_hdr,
                               UInt32 width, UInt32 height,
                               DynamicArray<DynamicArray<UByte>>& out_mips,
                               UInt32& out_mip_count) {
         out_mips.clear();
+        out_mip_count = 1;
+        if (!base_pixels || width == 0 || height == 0) {
+            return;
+        }
         UInt32 mip_width = width;
         UInt32 mip_height = height;
         UInt32 mip_count = 1;
@@ -75,29 +69,52 @@ namespace dodoe::mipgen {
             const UInt32 dst_height = Math::Max(src_height / 2u, 1u);
             target_rgba.resize(static_cast<Size_t>(dst_width) * dst_height * 4u);
             for (UInt32 y = 0; y < dst_height; ++y) {
+                const UInt64 y_begin_numerator = static_cast<UInt64>(y) * src_height;
+                const UInt64 y_end_numerator = static_cast<UInt64>(y + 1u) * src_height;
+                const Float y_begin = static_cast<Float>(y_begin_numerator) / static_cast<Float>(dst_height);
+                const Float y_end = static_cast<Float>(y_end_numerator) / static_cast<Float>(dst_height);
+                const UInt32 src_y_begin = static_cast<UInt32>(y_begin_numerator / dst_height);
+                const UInt32 src_y_end = Math::Min(static_cast<UInt32>((y_end_numerator + dst_height - 1u) / dst_height), src_height);
                 for (UInt32 x = 0; x < dst_width; ++x) {
-                    Float t00[4];
-                    Float t10[4];
-                    Float t01[4];
-                    Float t11[4];
-                    SampleLinearRgba(source_rgba, src_width, src_height, x * 2u, y * 2u, t00);
-                    SampleLinearRgba(source_rgba, src_width, src_height, x * 2u + 1u, y * 2u, t10);
-                    SampleLinearRgba(source_rgba, src_width, src_height, x * 2u, y * 2u + 1u, t01);
-                    SampleLinearRgba(source_rgba, src_width, src_height, x * 2u + 1u, y * 2u + 1u, t11);
+                    const UInt64 x_begin_numerator = static_cast<UInt64>(x) * src_width;
+                    const UInt64 x_end_numerator = static_cast<UInt64>(x + 1u) * src_width;
+                    const Float x_begin = static_cast<Float>(x_begin_numerator) / static_cast<Float>(dst_width);
+                    const Float x_end = static_cast<Float>(x_end_numerator) / static_cast<Float>(dst_width);
+                    const UInt32 src_x_begin = static_cast<UInt32>(x_begin_numerator / dst_width);
+                    const UInt32 src_x_end = Math::Min(static_cast<UInt32>((x_end_numerator + dst_width - 1u) / dst_width), src_width);
+                    Float accum[4]{};
+                    Float total_weight = 0.0f;
+                    for (UInt32 src_y = src_y_begin; src_y < src_y_end; ++src_y) {
+                        const Float weight_y = Math::Max(0.0f,
+                            Math::Min(y_end, static_cast<Float>(src_y + 1u)) - Math::Max(y_begin, static_cast<Float>(src_y)));
+                        for (UInt32 src_x = src_x_begin; src_x < src_x_end; ++src_x) {
+                            const Float weight_x = Math::Max(0.0f,
+                                Math::Min(x_end, static_cast<Float>(src_x + 1u)) - Math::Max(x_begin, static_cast<Float>(src_x)));
+                            const Float weight = weight_x * weight_y;
+                            const Size_t src_index = (static_cast<Size_t>(src_y) * src_width + src_x) * 4u;
+                            for (UInt32 c = 0; c < 4u; ++c) {
+                                accum[c] += source_rgba[src_index + c] * weight;
+                            }
+                            total_weight += weight;
+                        }
+                    }
                     const Size_t dst_index = (static_cast<Size_t>(y) * dst_width + x) * 4u;
-                    for (UInt32 c = 0; c < 4u; ++c) {
-                        target_rgba[dst_index + c] = (t00[c] + t10[c] + t01[c] + t11[c]) * 0.25f;
+                    if (total_weight > 0.0f) {
+                        for (UInt32 c = 0; c < 4u; ++c) {
+                            target_rgba[dst_index + c] = accum[c] / total_weight;
+                        }
                     }
                 }
             }
 
-            DynamicArray<UByte> mip_bytes(static_cast<Size_t>(dst_width) * dst_height * 4u);
+            const Size_t bytes_per_pixel = is_hdr ? sizeof(Float) * 4u : 4u;
+            DynamicArray<UByte> mip_bytes(static_cast<Size_t>(dst_width) * dst_height * bytes_per_pixel);
             for (Size_t i = 0; i < static_cast<Size_t>(dst_width) * dst_height; ++i) {
                 if (is_hdr) {
                     Float value[4] = {
                         target_rgba[i * 4u + 0u], target_rgba[i * 4u + 1u],
                         target_rgba[i * 4u + 2u], target_rgba[i * 4u + 3u]};
-                    std::memcpy(&mip_bytes[i * 4u], value, sizeof(Float) * 4u);
+                    std::memcpy(&mip_bytes[i * bytes_per_pixel], value, sizeof(Float) * 4u);
                 } else {
                     mip_bytes[i * 4u + 0u] = static_cast<UByte>(Math::Clamp(
                         LinearToSrgbChannel(target_rgba[i * 4u + 0u]) * 255.0f + 0.5f, 0.0f, 255.0f));

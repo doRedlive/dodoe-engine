@@ -802,6 +802,11 @@ namespace dodoe {
                     } else {
                         render_instance.model = info->getWorldTransform();
                     }
+                    if (section_index < sections.size()) {
+                        if (const auto* material = sections[section_index].material.getAs<Material>()) {
+                            render_instance.color_tint = render_instance.color_tint * material->getColor();
+                        }
+                    }
                     m_gpu_scene->updatePrimitiveRenderInstance(handle, render_instance);
                     gpu_data.section_start = section_index;
                     gpu_data.section_count = static_cast<UInt32>(sections.size());

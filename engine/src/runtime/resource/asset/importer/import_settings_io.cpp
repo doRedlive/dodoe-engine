@@ -110,25 +110,33 @@ namespace dodoe {
     ImportSettings ImportSettingsIO::LoadOrCreate(const FsPath& absolute_source_path,
                                                   const String& source_path,
                                                   const String& default_importer,
-                                                  const Json& default_settings) {
+                                                  const Json& default_settings,
+                                                  const UUID fallback_guid) {
         ImportSettings result;
         result.importer = default_importer;
         result.settings = default_settings;
 
         if (Load(absolute_source_path, result)) {
+            Bool needs_save = false;
             if (!result.guid.isValid()) {
-                result.guid = UUID::Generate();
+                result.guid = fallback_guid.isValid() ? fallback_guid : UUID::Generate();
+                needs_save = true;
             }
             if (result.importer.empty()) {
                 result.importer = default_importer;
+                needs_save = true;
             }
             if (result.settings.is_null()) {
                 result.settings = default_settings;
+                needs_save = true;
+            }
+            if (needs_save) {
+                Save(absolute_source_path, result);
             }
             return result;
         }
 
-        result.guid = UUID::Generate();
+        result.guid = fallback_guid.isValid() ? fallback_guid : UUID::Generate();
         Save(absolute_source_path, result);
         return result;
     }

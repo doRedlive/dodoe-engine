@@ -26,11 +26,14 @@ namespace dodoe {
         if (data_size > 0) {
             std::memcpy(cmd.resource_data.data() + data_offset, data, data_size);
         }
+        TextureBlob::RecordUploadBytes(static_cast<UInt64>(data_size));
         cmd.texture_uploads.push_back({mip_level, array_slice, row_pitch, data_offset, data_size});
     }
 
     Texture2D* TextureManager::createTexture2D(const ObjectID& id, const TextureAsset& asset) {
-        const TextureBlob& data = asset.getBlob();
+        DO_PROFILE_SCOPE_CATEGORY("TextureManager::createTexture2D", "asset");
+        const TextureCookedPayload& payload = asset.getCookedPayload();
+        const TextureBlob& data = payload.base_level;
         if (!data.isValid()) {
             DO_ERROR("TextureManager::createTexture2D: texture asset '{}' has no pixel data", asset.getName());
             return nullptr;
@@ -44,10 +47,8 @@ namespace dodoe {
         const UInt32 width = static_cast<UInt32>(data.width);
         const UInt32 height = static_cast<UInt32>(data.height);
         const UInt32 bytes_per_pixel = data.is_hdr ? 16u : 4u;
-        DynamicArray<DynamicArray<UByte>> generated_mips{};
-        UInt32 mip_count = 1;
-        mipgen::BuildMipChain(static_cast<const UByte*>(data.pixels), data.is_hdr, width, height,
-                              generated_mips, mip_count);
+        const auto& generated_mips = payload.mip_levels;
+        const UInt32 mip_count = Math::Max(payload.mip_count, 1u);
 
         ResourceCommand cmd{};
         cmd.type = ResourceCommandType::CreateTexture;

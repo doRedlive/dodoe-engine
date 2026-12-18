@@ -414,6 +414,21 @@ namespace dodoe {
             ImGui::Text("Blobs:        %llu", static_cast<unsigned long long>(stats.blob_count));
             ImGui::Text("Pixel Bytes:  %s", FormatBytes(static_cast<Size_t>(stats.pixel_bytes)).c_str());
             ImGui::Text("Peak Pixels:  %s", FormatBytes(static_cast<Size_t>(stats.peak_pixel_bytes)).c_str());
+            ImGui::Text("Max Size:     %u x %u", stats.max_width, stats.max_height);
+            ImGui::Text("Decode:       %llu calls (timed by profiler)",
+                static_cast<unsigned long long>(stats.decode_count));
+            ImGui::Text("Mip Build:    %llu calls (timed by profiler)",
+                static_cast<unsigned long long>(stats.mip_generation_count));
+            ImGui::Text("Mip Bytes:    %s generated",
+                FormatBytes(static_cast<Size_t>(stats.mip_bytes_generated)).c_str());
+            ImGui::Text("Cache:        %llu hits / %llu misses",
+                static_cast<unsigned long long>(stats.cache_hits),
+                static_cast<unsigned long long>(stats.cache_misses));
+            ImGui::Text("Cache Bytes:  %s read / %s written",
+                FormatBytes(static_cast<Size_t>(stats.cache_bytes_read)).c_str(),
+                FormatBytes(static_cast<Size_t>(stats.cache_bytes_written)).c_str());
+            ImGui::Text("Upload Data:  %s copied",
+                FormatBytes(static_cast<Size_t>(stats.upload_payload_bytes)).c_str());
         }
 
         static Bool s_csv_export_ok = false;
@@ -766,6 +781,16 @@ namespace dodoe {
             fout << sampled_at << ",TextureBlob,blob_count," << texture_stats.blob_count << ",,,\n";
             fout << sampled_at << ",TextureBlob,pixel_bytes," << texture_stats.pixel_bytes << ",,,\n";
             fout << sampled_at << ",TextureBlob,peak_pixel_bytes," << texture_stats.peak_pixel_bytes << ",,,\n";
+            fout << sampled_at << ",TextureBlob,max_width," << texture_stats.max_width << ",,,\n";
+            fout << sampled_at << ",TextureBlob,max_height," << texture_stats.max_height << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,decode_count," << texture_stats.decode_count << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,mip_generation_count," << texture_stats.mip_generation_count << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,mip_bytes_generated," << texture_stats.mip_bytes_generated << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,cache_hits," << texture_stats.cache_hits << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,cache_misses," << texture_stats.cache_misses << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,cache_bytes_read," << texture_stats.cache_bytes_read << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,cache_bytes_written," << texture_stats.cache_bytes_written << ",,,\n";
+            fout << sampled_at << ",TexturePipeline,upload_payload_bytes," << texture_stats.upload_payload_bytes << ",,,\n";
 
             if (auto* script_system = GetScriptSystem()) {
                 if (auto* script_runtime = script_system->getScriptRuntime()) {

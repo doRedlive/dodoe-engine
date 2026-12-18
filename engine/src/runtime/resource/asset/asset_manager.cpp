@@ -15,6 +15,7 @@
 #include "runtime/resource/asset/importer/audio_importer.h"
 #include "runtime/resource/asset/importer/cubemap_importer.h"
 #include "runtime/resource/asset/importer/ui_document_importer.h"
+#include "runtime/resource/parser/texture_cooked_payload.h"
 #include "runtime/resource/asset/types/animator_controller_asset.h"
 #include "runtime/resource/asset/types/tileset_asset.h"
 #include "runtime/resource/asset/types/input_action_asset.h"
@@ -32,6 +33,8 @@ namespace dodoe {
                     return "SceneImporter";
                 case AssetType::Prefab:
                     return "PrefabImporter";
+                case AssetType::ParticleEffect:
+                    return "ParticleEffectImporter";
                 case AssetType::Material:
                     return "MaterialImporter";
                 case AssetType::Anim2DClip:
@@ -69,6 +72,7 @@ namespace dodoe {
 
         const String kSceneExt = ".doscn";
         const String kPrefabExt = ".prefab";
+        const String kParticleEffectExt = ".dopfx";
         const String kMaterialExt = ".domat";
         const String kAnimClipExt = ".doaniclip";
         const String kAnimatorControllerExt = ".doanim";
@@ -141,6 +145,7 @@ namespace dodoe {
             case AssetType::AnimatorController: return create_scope<AnimatorControllerAsset>();
             case AssetType::Scene:           return create_scope<SceneAsset>();
             case AssetType::Prefab:          return create_scope<PrefabAsset>();
+            case AssetType::ParticleEffect:  return create_scope<ParticleEffectAsset>();
             case AssetType::Tileset:         return create_scope<TilesetAsset>();
             case AssetType::InputAction:     return create_scope<InputActionAsset>();
             case AssetType::TiledMap:        return create_scope<TiledMapAsset>();
@@ -164,8 +169,10 @@ namespace dodoe {
             const String importer_name = String(MetaImporterNameFor(type));
             if (!m_asset_dir.empty() && !importer_name.empty()) {
                 const FsPath absolute_path = m_asset_dir / FsPath(source_path);
+                const UUID fallback_guid = m_database ? m_database->getAssetIdByPath(source_path) : UUID{};
                 asset_id = ImportSettingsIO::LoadOrCreate(
-                    absolute_path, source_path, importer_name, Json::object()).guid;
+                    absolute_path, source_path, importer_name, Json::object(),
+                    asset_id.isValid() ? asset_id : fallback_guid).guid;
             }
         }
         if (!asset_id.isValid()) {
@@ -305,6 +312,32 @@ namespace dodoe {
 
         String ext = String(abs.extension().string());
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+        if (ext == kParticleEffectExt) {
+            UUID asset_id;
+            {
+                std::shared_lock lock(m_mutex);
+                const auto it = m_path_to_asset_id.find(source_path);
+                if (it != m_path_to_asset_id.end()) asset_id = it->second;
+            }
+            if (!asset_id.isValid()) asset_id = registerAsset(source_path, AssetType::ParticleEffect);
+            if (!asset_id.isValid()) return {};
+
+            std::unique_lock lock(m_mutex);
+            if (m_assets.find(asset_id) == m_assets.end()) {
+                auto effect = create_scope<ParticleEffectAsset>();
+                effect->setObjectID(ObjectID{asset_id, 0});
+                effect->setName(FileSystem::PathToNameNoExt(source_path));
+                effect->setMetaData(m_database->getMetaData(ObjectID{asset_id, 0}));
+                if (!effect->loadFromSource(String(abs.generic_string()))) {
+                    DO_ERROR("AssetManager::ensureImported: invalid particle effect '{}'", source_path);
+                    return {};
+                }
+                effect->setLoadState(AssetLoadState::Loaded);
+                m_assets[asset_id] = std::move(effect);
+            }
+            return ObjectID{asset_id, 0};
+        }
 
         if (ext == kPrefabExt) {
             UUID asset_id;
@@ -480,7 +513,7 @@ namespace dodoe {
         const String importer_name = String(MetaImporterNameFor(type));
         if (!importer_name.empty()) {
             asset_id = ImportSettingsIO::LoadOrCreate(
-                absolute_path, source_path, importer_name, Json::object()).guid;
+                absolute_path, source_path, importer_name, Json::object(), cached.ref.asset_id).guid;
         }
         asset_id = registerAsset(source_path, type, asset_id);
         if (!asset_id.isValid()) {
@@ -613,14 +646,14 @@ namespace dodoe {
             && cached.meta_file_mtime == meta_mtime
             && cached.source_file_mtime == source_mtime;
 
-        if (untouched) {
+        if (untouched && cached.type != AssetType::Texture) {
             ensureAssetInstance(source_path, cached);
             return;
         }
 
         const ImportSettings settings = ImportSettingsIO::LoadOrCreate(
             absolute_path, source_path,
-            String(default_importer->getName()), default_importer->getDefaultSettings());
+            String(default_importer->getName()), default_importer->getDefaultSettings(), cached.ref.asset_id);
 
         const UUID asset_id = settings.guid;
         if (!asset_id.isValid()) {
@@ -628,9 +661,30 @@ namespace dodoe {
         }
 
         cached = m_database ? m_database->getMetaData(ObjectID{asset_id, 0}) : AssetMetaData{};
+        Bool cooked_payload_valid = true;
+        if (cached.type == AssetType::Texture) {
+            Bool flip_vertical = true;
+            Bool generate_mipmaps = true;
+            if (settings.settings.contains("flipVertical") && settings.settings["flipVertical"].is_boolean()) {
+                flip_vertical = settings.settings["flipVertical"].get<Bool>();
+            }
+            if (settings.settings.contains("generateMipmaps") && settings.settings["generateMipmaps"].is_boolean()) {
+                generate_mipmaps = settings.settings["generateMipmaps"].get<Bool>();
+            }
+            const String importer_name = settings.importer.empty()
+                ? String(default_importer->getName()) : settings.importer;
+            const String absolute_source_path(absolute_path.generic_string());
+            const FsPath cooked_root = Project::ProjectDirectory() / "Library" / "TextureCookedPayload";
+            const FsPath cooked_path = TextureCookedPayloadFile::GetPath(absolute_source_path, cooked_root);
+            cooked_payload_valid = TextureCookedPayloadFile::HasCompatibleMetadata(
+                absolute_source_path, cooked_path, flip_vertical, generate_mipmaps,
+                TextureCookedPayloadFile::ComputeSignature(settings.settings, importer_name));
+        }
         const Bool up_to_date = cached.ref.isValid()
+            && meta_mtime != 0
             && cached.source_file_mtime == source_mtime
-            && cached.import_signature == ComputeImportSignature(settings.settings);
+            && cached.import_signature == ComputeImportSignature(settings.settings)
+            && cooked_payload_valid;
 
         if (up_to_date) {
             AssetMetaData stamped = cached;
@@ -645,6 +699,15 @@ namespace dodoe {
         AssetImporter* importer = !settings.importer.empty()
             ? ImporterRegistry::Self().findByName(settings.importer)
             : default_importer;
+        if (!importer) {
+            DO_WARN("AssetManager: importer '{}' unavailable for '{}'; using default importer",
+                    settings.importer, source_path);
+            importer = default_importer;
+        }
+        if (!importer) {
+            DO_ERROR("AssetManager: no importer available for '{}'", source_path);
+            return;
+        }
 
         const ImportContext ctx{FileID(source_path), source_path,
                                 String(absolute_path.generic_string()),
@@ -746,6 +809,7 @@ namespace dodoe {
         const auto text_asset_type_for = [](const String& ext) -> AssetType {
             if (ext == kSceneExt) return AssetType::Scene;
             if (ext == kPrefabExt) return AssetType::Prefab;
+            if (ext == kParticleEffectExt) return AssetType::ParticleEffect;
             if (ext == kMaterialExt) return AssetType::Material;
             if (ext == kAnimClipExt) return AssetType::Anim2DClip;
             if (ext == kAnimatorControllerExt) return AssetType::AnimatorController;

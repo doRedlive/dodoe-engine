@@ -40,7 +40,8 @@ namespace dodoe {
         static ImportSettings LoadOrCreate(const FsPath& absolute_source_path,
                                            const String& source_path,
                                            const String& default_importer,
-                                           const Json& default_settings);
+                                           const Json& default_settings,
+                                           UUID fallback_guid);
 
         static UInt64 LastWriteTimeSeconds(const FsPath& path);
 

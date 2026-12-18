@@ -13,7 +13,7 @@ namespace dodoe {
     public:
         [[nodiscard]] const char* getName() const override { return "TextureImporter"; }
         [[nodiscard]] Json getDefaultSettings() const override {
-            return Json{{"flipVertical", true}, {"pixelsPerUnit", 100.0f}};
+            return Json{{"flipVertical", true}, {"pixelsPerUnit", 100.0f}, {"generateMipmaps", true}};
         }
         Scope<Asset> import(const ImportContext& ctx) override;
     };

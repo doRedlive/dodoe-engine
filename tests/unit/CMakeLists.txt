@@ -2,6 +2,7 @@ dodoe_add_test(UnitTestMath LABEL unit TIMEOUT 60 SOURCES core/test_math.cpp)
 dodoe_add_test(UnitTestObject LABEL unit TIMEOUT 60 SOURCES core/test_object.cpp)
 dodoe_add_test(UnitTestRenderGraph LABEL unit TIMEOUT 60 SOURCES render/test_render_graph.cpp)
 dodoe_add_test(UnitTestTileGeometry LABEL unit TIMEOUT 60 SOURCES render/test_tile_render_geometry.cpp)
+dodoe_add_test(UnitTestTexturePipeline LABEL unit TIMEOUT 60 SOURCES render/test_texture_pipeline.cpp)
 dodoe_add_test(UnitTestUI LABEL unit TIMEOUT 60 SOURCES ui/test_ui_input_router.cpp)
 
 dodoe_add_test(UnitTestCakery LABEL unit TIMEOUT 120

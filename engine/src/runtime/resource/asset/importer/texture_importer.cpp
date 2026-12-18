@@ -16,6 +16,9 @@ namespace dodoe {
         if (ctx.settings.contains("pixelsPerUnit") && ctx.settings["pixelsPerUnit"].is_number()) {
             texture->setPPU(ctx.settings["pixelsPerUnit"].get<Float>());
         }
+        if (ctx.settings.contains("generateMipmaps") && ctx.settings["generateMipmaps"].is_boolean()) {
+            texture->setGenerateMipmaps(ctx.settings["generateMipmaps"].get<Bool>());
+        }
 
         if (texture->loadFromSource(ctx.absolute_source_path)) {
             texture->setLoadState(AssetLoadState::Loaded);
