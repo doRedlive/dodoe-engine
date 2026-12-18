@@ -12,7 +12,7 @@ def check_math():
     assert abs(v2.length - 5.0) < 1e-5
     assert v2.lengthSquared == 25.0
     assert abs(v2.getNormalized().length - 1.0) < 1e-5
-    assert abs(dodoe.Vector2f.dot(dodoe.Vector2f(1.0, 0.0), dodoe.Vector2f(0.0, 1.0))) < 1e-6
+    assert abs(dodoe.Vector2f.calculateDotProduct(dodoe.Vector2f(1.0, 0.0), dodoe.Vector2f(0.0, 1.0))) < 1e-6
     assert abs(dodoe.Vector2f.calculateDistance(dodoe.Vector2f(0.0, 0.0), dodoe.Vector2f(3.0, 4.0)) - 5.0) < 1e-5
 
     v3 = dodoe.Vector3f(1.0, 2.0, 3.0)

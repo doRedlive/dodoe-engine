@@ -11,7 +11,7 @@
         "enable_baseline_renderer": true,
         "enable_bindless": false,
         "enable_gpu_driven": false,
-        "enable_single_thread": true,
+        "enable_single_thread": false,
         "msaa_sample_count": 4,
         "pipeline": 3,
         "present_mode": 1,

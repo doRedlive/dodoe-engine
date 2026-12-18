@@ -309,7 +309,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":675411826533916084,\"legacy_path\":\"Pictures/Exterior/Water fountain.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":675411826533916084,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -341,7 +341,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":14145612608724614495,\"legacy_path\":\"Pictures/Exterior/Houses/6.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":14145612608724614495,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -373,7 +373,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":3016804311510001461,\"legacy_path\":\"Pictures/Exterior/Houses/8.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":3016804311510001461,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -405,7 +405,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -437,7 +437,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -469,7 +469,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -501,7 +501,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -533,7 +533,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -565,7 +565,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -597,7 +597,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -629,7 +629,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -661,7 +661,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -693,7 +693,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -725,7 +725,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"legacy_path\":\"Pictures/Farm/Tree/Common/Shadow/Birch Tree Animation.png\",\"sub_object_id\":5}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":11693292354980356110,\"sub_object_id\":5}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -757,7 +757,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.906],\"sprite\":{\"asset_id\":8814871258220152279,\"legacy_path\":\"Pictures/Farm Animals/Cow/Common Cow/Female Cow Black.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.906],\"sprite\":{\"asset_id\":8814871258220152279,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],
@@ -789,7 +789,7 @@
           "m_type_name": "HierarchyComponent"
         },
         {
-          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.906],\"sprite\":{\"asset_id\":18095847465992076061,\"legacy_path\":\"Pictures/Farm Animals/Sheep/Sheep Male 2.png\",\"sub_object_id\":1}}",
+          "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.906],\"sprite\":{\"asset_id\":18095847465992076061,\"sub_object_id\":1}}",
           "m_type_name": "SpriteRendererComponent"
         }
       ],

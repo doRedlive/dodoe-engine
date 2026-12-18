@@ -54,7 +54,7 @@
                     "m_type_name": "TransformComponent"
                 },
                 {
-                    "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":15667484270109913121,\"legacy_path\":\"Pictures/grm.jpg\",\"sub_object_id\":1}}",
+                    "m_component": "{\"color\":[1.0,1.0,1.0,1.0],\"depth\":0.0,\"flip\":false,\"pivot\":[0.5,0.5],\"sprite\":{\"asset_id\":15667484270109913121,\"sub_object_id\":1}}",
                     "m_type_name": "SpriteRendererComponent"
                 }
             ],

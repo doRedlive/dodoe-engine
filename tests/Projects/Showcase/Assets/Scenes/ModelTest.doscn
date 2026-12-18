@@ -82,7 +82,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cubemap\":{\"asset_id\":660000000000200001,\"legacy_path\":\"Textures/Skybox/skybox_specular.docubemap\",\"sub_object_id\":0},\"intensity\":0.30000001192092896}",
+                    "m_component": "{\"cubemap\":{\"asset_id\":660000000000200001,\"sub_object_id\":0},\"intensity\":0.30000001192092896}",
                     "m_type_name": "SkyLightComponent"
                 }
             ],
@@ -143,7 +143,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100005,\"legacy_path\":\"Models/Avocado/Avocado.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100005,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -227,7 +227,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":false,\"mesh\":{\"asset_id\":660000000000100010,\"legacy_path\":\"Models/quad/quad.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":0,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":false,\"mesh\":{\"asset_id\":660000000000100010,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":0,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -260,7 +260,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100008,\"legacy_path\":\"Models/Duck/Duck.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100008,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -293,7 +293,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100009,\"legacy_path\":\"Models/Suzanne/Suzanne.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100009,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -326,7 +326,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100006,\"legacy_path\":\"Models/AntiqueCamera/AntiqueCamera.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100006,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -359,7 +359,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100001,\"legacy_path\":\"Models/DamagedHelmet/DamagedHelmet.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100001,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -392,7 +392,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100002,\"legacy_path\":\"Models/BoomBox/BoomBox.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100002,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -425,7 +425,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100007,\"legacy_path\":\"Models/CesiumMilkTruck/CesiumMilkTruck.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100007,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -458,7 +458,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100004,\"legacy_path\":\"Models/WaterBottle/WaterBottle.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100004,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -491,7 +491,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100003,\"legacy_path\":\"Models/Lantern/Lantern.gltf\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100003,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -519,7 +519,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400011,\"legacy_path\":\"materials/pbr_dielectric_r005.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400011,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -547,7 +547,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400012,\"legacy_path\":\"materials/pbr_dielectric_r025.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400012,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -575,7 +575,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400013,\"legacy_path\":\"materials/pbr_dielectric_r045.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400013,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -603,7 +603,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400014,\"legacy_path\":\"materials/pbr_dielectric_r065.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400014,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -631,7 +631,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400015,\"legacy_path\":\"materials/pbr_dielectric_r085.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400015,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -659,7 +659,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400016,\"legacy_path\":\"materials/pbr_dielectric_r100.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400016,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -687,7 +687,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400021,\"legacy_path\":\"materials/pbr_metal_r005.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400021,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -715,7 +715,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400022,\"legacy_path\":\"materials/pbr_metal_r025.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400022,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -743,7 +743,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400023,\"legacy_path\":\"materials/pbr_metal_r045.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400023,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -771,7 +771,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400024,\"legacy_path\":\"materials/pbr_metal_r065.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400024,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -799,7 +799,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400025,\"legacy_path\":\"materials/pbr_metal_r085.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400025,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -827,7 +827,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400026,\"legacy_path\":\"materials/pbr_metal_r100.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000400026,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -855,7 +855,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500014,\"legacy_path\":\"materials/mirror.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500014,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -883,7 +883,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500011,\"legacy_path\":\"materials/glass_blue.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500011,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -911,7 +911,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500012,\"legacy_path\":\"materials/glass_green.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500012,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
@@ -939,7 +939,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"legacy_path\":\"Models/pbr_sphere/pbr_sphere.obj\",\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500013,\"legacy_path\":\"materials/glass_amber.domat\",\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
+                    "m_component": "{\"cast_shadow\":true,\"mesh\":{\"asset_id\":660000000000100011,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[{\"asset_id\":660000000000500013,\"sub_object_id\":0}],\"section_index\":-1,\"visible\":true}",
                     "m_type_name": "MeshRendererComponent"
                 }
             ],
