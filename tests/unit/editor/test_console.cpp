@@ -275,6 +275,19 @@ struct TemporaryAssetDirectory {
     }
 };
 
+TEST(EditorDocumentSerializer, SaveRemovesBackupAfterReplacingExistingDocument) {
+    TemporaryAssetDirectory temporary;
+    const auto scene = temporary.path / "Main.doscn";
+    ASSERT_TRUE(cakery::EditorDocumentSerializer::save({"Original", {}}, scene));
+
+    ASSERT_TRUE(cakery::EditorDocumentSerializer::save({"Updated", {}}, scene));
+
+    EXPECT_FALSE(std::filesystem::exists(scene.string() + ".bak"));
+    cakery::EditorDocument saved;
+    ASSERT_TRUE(cakery::EditorDocumentSerializer::load(scene, saved));
+    EXPECT_EQ(saved.name, "Updated");
+}
+
 TEST(AssetFileOperations, CaseOnlyFolderRenamePreservesChildrenAndMetadata) {
     TemporaryAssetDirectory temporary;
     const auto source = temporary.path / "Textures";

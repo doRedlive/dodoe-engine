@@ -250,6 +250,7 @@ bool EditorDocumentSerializer::save(const EditorDocument& document, const FsPath
         std::filesystem::remove(temporary, ec);
         return false;
     }
+    std::filesystem::remove(backup, ec);
     return true;
 }
 
