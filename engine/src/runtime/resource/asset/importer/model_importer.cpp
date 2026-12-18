@@ -16,8 +16,14 @@ namespace dodoe {
 
     namespace {
 
-        void WriteMaterialFile(const FsPath& materials_dir, const String& file_name, const MaterialProperties& props, const UnorderedMap<String, ObjectID>& resolved_textures) {
-            FsPath absolute_path = materials_dir / file_name;
+        void WriteMaterialFile(const FsPath& asset_dir, const String& asset_path, const MaterialProperties& props, const UnorderedMap<String, ObjectID>& resolved_textures) {
+            const FsPath absolute_path = asset_dir / FsPath(asset_path);
+            std::error_code ec;
+            std::filesystem::create_directories(absolute_path.parent_path(), ec);
+            if (ec) {
+                DO_ERROR("ModelImporter: failed to create material directory '{}'", absolute_path.parent_path().generic_string());
+                return;
+            }
             Material material;
             material.setColor(props.color);
             material.setEmissive(props.emissive);
@@ -112,8 +118,6 @@ namespace dodoe {
         AssetManager* asset_manager = ResourceManager::Self().getAssetManager();
 
         const FsPath asset_dir = asset_manager->getAssetDir();
-        const FsPath materials_dir = asset_dir / "materials";
-        const String model_stem = FileSystem::PathToNameNoExt(ctx.source_path);
 
         MeshBlob blob{};
         DynamicArray<MaterialProperties> baked_materials{};
@@ -126,9 +130,6 @@ namespace dodoe {
         if (!SaveMeshCache(cache_path, blob)) {
             DO_ERROR("ModelImporter: failed to write mesh cache '{}'", cache_path);
         }
-
-        std::error_code ec;
-        std::filesystem::create_directories(materials_dir, ec);
 
         UnorderedMap<String, ObjectID> resolved_textures{};
         DynamicArray<ObjectID> mesh_dependencies{};
@@ -150,34 +151,36 @@ namespace dodoe {
                 }
             }
 
-            const String source_path = MakeMaterialAssetPath(model_stem, static_cast<UInt32>(i));
-            const String file_name = String(FsPath(source_path).filename().string());
-
+            if (i >= blob.material_paths.size()) {
+                continue;
+            }
+            const String source_path = blob.material_paths[i];
+            const FsPath material_path = asset_dir / FsPath(source_path);
+            std::error_code directory_error;
+            std::filesystem::create_directories(material_path.parent_path(), directory_error);
+            if (directory_error) {
+                DO_ERROR("ModelImporter: failed to create material directory '{}'", material_path.parent_path().generic_string());
+                continue;
+            }
             UUID asset_id = asset_manager->registerAsset(source_path, AssetType::Material);
             if (!asset_id.isValid()) {
                 continue;
             }
-            if (Asset* existing_material = asset_manager->findAsset(asset_id)) {
-                auto& material_meta = existing_material->getMetaDataMutable();
-                material_meta.dependencies = material_dependencies;
-                if (AssetDatabase* database = asset_manager->getDatabase()) {
-                    database->setMetaData(ObjectID{asset_id, 0}, material_meta);
-                }
-            } else {
-                auto mat = create_scope<MaterialAsset>();
-                mat->setObjectID(ObjectID{asset_id, 0});
-                mat->setName(FileSystem::PathToNameNoExt(source_path));
-                AssetMetaData meta;
-                meta.ref = ObjectID{asset_id, 0};
-                meta.type = AssetType::Material;
-                meta.source_file = FileID(source_path);
-                meta.source_path = source_path;
-                meta.dependencies = material_dependencies;
-                mat->setMetaData(meta);
-                asset_manager->registerMaterialAsset(std::move(mat));
-            }
 
-            WriteMaterialFile(materials_dir, file_name, baked_materials[i], resolved_textures);
+            AssetMetaData meta;
+            meta.ref = ObjectID{asset_id, 0};
+            meta.type = AssetType::Material;
+            meta.source_file = FileID(source_path);
+            meta.source_path = source_path;
+            meta.name = FileSystem::PathToNameNoExt(source_path);
+            meta.dependencies = material_dependencies;
+
+            auto mat = create_scope<MaterialAsset>();
+            mat->setObjectID(ObjectID{asset_id, 0});
+            mat->setName(meta.name);
+            mat->setMetaData(meta);
+            asset_manager->registerMaterialAsset(std::move(mat));
+            WriteMaterialFile(asset_dir, source_path, baked_materials[i], resolved_textures);
         }
 
         auto& mesh_meta = mesh->getMetaDataMutable();

@@ -8,11 +8,16 @@
 #include "runtime/resource/resource_manager.h"
 
 #include "assimp/Importer.hpp"
+#include "assimp/GltfMaterial.h"
+#include "assimp/material.h"
 #include "assimp/postprocess.h"
 #include "assimp/scene.h"
+#include "assimp/texture.h"
 
+#include <cctype>
 #include <cstring>
-#include <fstream>
+#include <initializer_list>
+#include <limits>
 
 namespace dodoe {
 
@@ -24,6 +29,104 @@ namespace dodoe {
         constexpr Size_t kVertexStride = sizeof(Vector3f) + sizeof(UInt32) + sizeof(Vector2f) + sizeof(UInt32) * 4 + sizeof(Vector4f);
 
     } // namespace
+
+    Bool MeshBlob::WriteEmbeddedTexture(const aiTexture& texture, const UInt32 texture_index, const FsPath& output_directory, const FsPath& asset_dir, FileID& out_file_id) {
+            std::error_code ec;
+            std::filesystem::create_directories(output_directory, ec);
+            if (ec) {
+                DO_ERROR("MeshBlob: failed to create embedded texture directory '{}'", output_directory.generic_string());
+                return false;
+            }
+
+            String extension;
+            if (texture.mHeight == 0) {
+                extension = String(texture.achFormatHint);
+                std::transform(extension.begin(), extension.end(), extension.begin(), [](const unsigned char c) {
+                    return static_cast<char>(std::tolower(c));
+                });
+                if (extension == "jpeg") {
+                    extension = "jpg";
+                }
+                if (extension != "png" && extension != "jpg" && extension != "bmp" && extension != "tga") {
+                    DO_WARN("MeshBlob: unsupported embedded texture format '{}'", extension);
+                    return false;
+                }
+                if (!texture.pcData || texture.mWidth == 0) {
+                    return false;
+                }
+            } else {
+                extension = "bmp";
+                if (!texture.pcData || texture.mWidth == 0 || texture.mHeight == 0 ||
+                    texture.mWidth > static_cast<UInt32>(std::numeric_limits<Int32>::max()) ||
+                    texture.mHeight > static_cast<UInt32>(std::numeric_limits<Int32>::max())) {
+                    return false;
+                }
+                const UInt64 pixel_bytes = static_cast<UInt64>(texture.mWidth) * texture.mHeight * 4u;
+                if (pixel_bytes > std::numeric_limits<UInt32>::max() - 54u) {
+                    return false;
+                }
+            }
+
+            const FsPath output_path = output_directory / FsPath(fmt::format("texture_{}.{}", texture_index, extension));
+            std::ofstream stream(output_path, std::ios::binary | std::ios::trunc);
+            if (!stream) {
+                DO_ERROR("MeshBlob: failed to write embedded texture '{}'", output_path.generic_string());
+                return false;
+            }
+
+            if (texture.mHeight == 0) {
+                stream.write(reinterpret_cast<const char*>(texture.pcData), static_cast<std::streamsize>(texture.mWidth));
+            } else {
+                const UInt32 pixel_bytes = static_cast<UInt32>(static_cast<UInt64>(texture.mWidth) * texture.mHeight * 4u);
+                const UInt32 file_bytes = pixel_bytes + 54u;
+                const auto write_u16 = [&stream](const UInt16 value) {
+                    const UInt8 bytes[2] = {static_cast<UInt8>(value & 0xFFu), static_cast<UInt8>((value >> 8u) & 0xFFu)};
+                    stream.write(reinterpret_cast<const char*>(bytes), sizeof(bytes));
+                };
+                const auto write_u32 = [&stream](const UInt32 value) {
+                    const UInt8 bytes[4] = {
+                        static_cast<UInt8>(value & 0xFFu), static_cast<UInt8>((value >> 8u) & 0xFFu),
+                        static_cast<UInt8>((value >> 16u) & 0xFFu), static_cast<UInt8>((value >> 24u) & 0xFFu)};
+                    stream.write(reinterpret_cast<const char*>(bytes), sizeof(bytes));
+                };
+
+                stream.put('B');
+                stream.put('M');
+                write_u32(file_bytes);
+                write_u32(0);
+                write_u32(54);
+                write_u32(40);
+                write_u32(texture.mWidth);
+                write_u32(texture.mHeight);
+                write_u16(1);
+                write_u16(32);
+                write_u32(0);
+                write_u32(pixel_bytes);
+                write_u32(2835);
+                write_u32(2835);
+                write_u32(0);
+                write_u32(0);
+
+                for (UInt32 row = texture.mHeight; row > 0; --row) {
+                    const aiTexel* texels = texture.pcData + static_cast<Size_t>(row - 1) * texture.mWidth;
+                    for (UInt32 column = 0; column < texture.mWidth; ++column) {
+                        stream.write(reinterpret_cast<const char*>(&texels[column]), sizeof(aiTexel));
+                    }
+                }
+            }
+            stream.flush();
+            if (!stream) {
+                return false;
+            }
+
+            const FsPath relative_path = std::filesystem::relative(output_path, asset_dir, ec);
+            if (ec || relative_path.empty() || relative_path.generic_string().starts_with("..")) {
+                DO_ERROR("MeshBlob: embedded texture output is outside asset directory");
+                return false;
+            }
+            out_file_id = FileID(String(relative_path.generic_string()));
+            return out_file_id.isValid();
+        }
 
     void MeshBlob::VertexBoneData::add(const UInt32 bone_index, const Float weight) {
         if (weight <= 0.0f) {
@@ -158,7 +261,7 @@ namespace dodoe {
         }
     }
 
-    MaterialProperties MeshBlob::MakeMaterial(const aiScene* imported_scene, const aiMesh& source_mesh, const FsPath& model_directory, const FsPath& asset_dir) {
+    MaterialProperties MeshBlob::MakeMaterial(const aiScene* imported_scene, const aiMesh& source_mesh, const FsPath& model_directory, const FsPath& asset_dir, const FsPath& embedded_texture_dir, UnorderedMap<UInt32, FileID>& embedded_textures) {
         MaterialProperties material{};
 
         if (!imported_scene || source_mesh.mMaterialIndex >= imported_scene->mNumMaterials) {
@@ -174,21 +277,49 @@ namespace dodoe {
             aiGetMaterialColor(source_material, AI_MATKEY_COLOR_DIFFUSE, &base_color) == aiReturn_SUCCESS) {
             material.color = {base_color.r, base_color.g, base_color.b, base_color.a};
         }
+        aiColor4D emissive_color{};
+        if (aiGetMaterialColor(source_material, AI_MATKEY_COLOR_EMISSIVE, &emissive_color) == aiReturn_SUCCESS) {
+            material.emissive = {emissive_color.r, emissive_color.g, emissive_color.b};
+        }
+        ai_real metallic = material.metallic;
+        if (aiGetMaterialFloat(source_material, AI_MATKEY_METALLIC_FACTOR, &metallic) == aiReturn_SUCCESS) {
+            material.metallic = std::clamp(static_cast<Float>(metallic), 0.0f, 1.0f);
+        }
+        ai_real roughness = material.roughness;
+        if (aiGetMaterialFloat(source_material, AI_MATKEY_ROUGHNESS_FACTOR, &roughness) == aiReturn_SUCCESS) {
+            material.roughness = std::clamp(static_cast<Float>(roughness), 0.0f, 1.0f);
+        }
 
-        auto load_texture = [&](const aiTextureType primary_type, const aiTextureType fallback_type) -> FileID {
-            for (const aiTextureType type : {primary_type, fallback_type}) {
+        auto load_texture = [&](std::initializer_list<aiTextureType> types) -> FileID {
+            for (const aiTextureType type : types) {
                 if (type == aiTextureType_NONE || source_material->GetTextureCount(type) == 0) {
                     continue;
                 }
                 aiString texture_path{};
-                if (source_material->GetTexture(type, 0, &texture_path) != aiReturn_SUCCESS) {
-                    continue;
-                }
-                if (texture_path.length == 0 || texture_path.C_Str()[0] == '*') {
+                if (source_material->GetTexture(type, 0, &texture_path) != aiReturn_SUCCESS || texture_path.length == 0) {
                     continue;
                 }
 
-                FsPath resolved_path = FsPath(texture_path.C_Str());
+                const char* texture_name = texture_path.C_Str();
+                if (texture_name[0] == '*') {
+                    const auto [embedded_texture, embedded_index] = imported_scene->GetEmbeddedTextureAndIndex(texture_name);
+                    if (!embedded_texture || embedded_index < 0) {
+                        continue;
+                    }
+                    const UInt32 index = static_cast<UInt32>(embedded_index);
+                    const auto cached = embedded_textures.find(index);
+                    if (cached != embedded_textures.end()) {
+                        return cached->second;
+                    }
+                    FileID embedded_file_id;
+                    if (WriteEmbeddedTexture(*embedded_texture, index, embedded_texture_dir, asset_dir, embedded_file_id)) {
+                        embedded_textures.emplace(index, embedded_file_id);
+                        return embedded_file_id;
+                    }
+                    continue;
+                }
+
+                FsPath resolved_path = FsPath(texture_name);
                 if (resolved_path.is_relative()) {
                     resolved_path = model_directory / resolved_path;
                 }
@@ -199,7 +330,7 @@ namespace dodoe {
                     const FsPath relative_path = std::filesystem::relative(resolved_path, asset_dir, ec);
                     const String relative_str = String(relative_path.generic_string());
                     if (!ec && !relative_path.empty() && !relative_str.starts_with("..")) {
-                        return FileID(String(relative_path.generic_string()));
+                        return FileID(relative_str);
                     }
                 }
                 return FileID(String(resolved_path.generic_string()));
@@ -207,9 +338,10 @@ namespace dodoe {
             return FileID();
         };
 
-        material.base_color_texture = load_texture(aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE);
-        material.normal_texture = load_texture(aiTextureType_NORMALS, aiTextureType_NORMAL_CAMERA);
-        material.emissive_texture = load_texture(aiTextureType_EMISSIVE, aiTextureType_NONE);
+        material.base_color_texture = load_texture({aiTextureType_BASE_COLOR, aiTextureType_DIFFUSE});
+        material.normal_texture = load_texture({aiTextureType_NORMALS, aiTextureType_NORMAL_CAMERA});
+        material.metallic_roughness_texture = load_texture({aiTextureType_GLTF_METALLIC_ROUGHNESS, aiTextureType_METALNESS, aiTextureType_DIFFUSE_ROUGHNESS});
+        material.emissive_texture = load_texture({aiTextureType_EMISSIVE, aiTextureType_EMISSION_COLOR});
 
         return material;
     }
@@ -373,8 +505,15 @@ namespace dodoe {
             return false;
         }
 
-        const FsPath model_directory = FsPath(absolute_source_path).parent_path();
-        const String model_stem = FileSystem::PathToNameNoExt(String(absolute_source_path));
+        const FsPath model_source = FsPath(absolute_source_path).lexically_normal();
+        const FsPath model_directory = model_source.parent_path();
+        const FsPath embedded_texture_dir = FsPath(absolute_source_path + ".embedded");
+        std::error_code source_path_error;
+        FsPath relative_model_source = std::filesystem::relative(model_source, asset_dir, source_path_error);
+        if (source_path_error || relative_model_source.empty() || relative_model_source.generic_string().starts_with("..")) {
+            relative_model_source = model_source.filename();
+        }
+        UnorderedMap<UInt32, FileID> embedded_textures{};
 
         out_blob.BuildHierarchyNode(*scene->mRootNode, -1, out_blob.hierarchy);
 
@@ -389,7 +528,7 @@ namespace dodoe {
                 continue;
             }
 
-            const MaterialProperties props = MakeMaterial(scene, *source_mesh, model_directory, asset_dir);
+            const MaterialProperties props = MakeMaterial(scene, *source_mesh, model_directory, asset_dir, embedded_texture_dir, embedded_textures);
             UInt32 baked_index = static_cast<UInt32>(materials.size());
             for (Size_t i = 0; i < materials.size(); ++i) {
                 if (materials[i] == props) {
@@ -490,7 +629,7 @@ namespace dodoe {
         out_blob.data = std::move(mesh_data);
         out_blob.material_paths.resize(materials.size());
         for (Size_t i = 0; i < materials.size(); ++i) {
-            out_blob.material_paths[i] = MakeMaterialAssetPath(model_stem, static_cast<UInt32>(i));
+            out_blob.material_paths[i] = MakeMaterialAssetPath(String(relative_model_source.generic_string()), static_cast<UInt32>(i));
         }
         out_materials = std::move(materials);
         return true;
@@ -529,8 +668,14 @@ namespace dodoe {
         clips.clear();
     }
 
-    String MakeMaterialAssetPath(const String& model_stem, const UInt32 material_index) {
-        return String(fmt::format("materials/{}_{}.domat", model_stem, material_index));
+    String MakeMaterialAssetPath(const String& model_source_path, const UInt32 material_index) {
+        FsPath material_path = FsPath(model_source_path).lexically_normal();
+        String extension = material_path.extension().string();
+        if (!extension.empty() && extension.front() == '.') {
+            extension.erase(extension.begin());
+        }
+        material_path.replace_extension();
+        return String(fmt::format("materials/{}_{}_{}.domat", material_path.generic_string(), extension, material_index));
     }
 
     Bool SaveMeshCache(const String& absolute_cache_path, const MeshBlob& blob) {

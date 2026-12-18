@@ -12,6 +12,7 @@
 struct aiMesh;
 struct aiNode;
 struct aiScene;
+struct aiTexture;
 
 namespace dodoe {
 
@@ -95,13 +96,14 @@ namespace dodoe {
         static MeshVertex MakeMeshVertex(const aiMesh& mesh, unsigned int vertex_index, const DynamicArray<VertexBoneData>& bone_data);
         static void BuildHierarchyNode(const aiNode& node, Int32 parent_index, DynamicArray<MeshNode>& out);
         static void CollectSectionWorlds(const aiNode& node, const Matrix4f& parent_world, UnorderedMap<UInt32, Matrix4f>& out_worlds);
-        [[nodiscard]] static MaterialProperties MakeMaterial(const aiScene* imported_scene, const aiMesh& source_mesh, const FsPath& model_directory, const FsPath& asset_dir);
+        [[nodiscard]] static Bool WriteEmbeddedTexture(const aiTexture& texture, UInt32 texture_index, const FsPath& output_directory, const FsPath& asset_dir, FileID& out_file_id);
+        [[nodiscard]] static MaterialProperties MakeMaterial(const aiScene* imported_scene, const aiMesh& source_mesh, const FsPath& model_directory, const FsPath& asset_dir, const FsPath& embedded_texture_dir, UnorderedMap<UInt32, FileID>& embedded_textures);
         static Int32 BuildSkeletonNodes(const aiNode& node, Int32 parent_index, const UnorderedSet<String>& bone_names, DynamicArray<SkeletonNode>& out_nodes);
         static void ImportAnimations(const aiScene& scene, const UnorderedMap<String, Int32>& node_indices, DynamicArray<MeshAnimClipData>& out_clips);
         void bindSkeletalObjects(const UUID& asset_id);
     };
 
-    [[nodiscard]] String MakeMaterialAssetPath(const String& model_stem, UInt32 material_index);
+    [[nodiscard]] String MakeMaterialAssetPath(const String& model_source_path, UInt32 material_index);
     [[nodiscard]] Bool SaveMeshCache(const String& absolute_cache_path, const MeshBlob& blob);
     [[nodiscard]] Bool LoadMeshCache(const String& absolute_cache_path, MeshBlob& out_blob);
 
