@@ -61,6 +61,9 @@ namespace dodoe {
         if (m_mobility != prev_prim.m_mobility || m_visible != prev_prim.m_visible || m_cast_shadow != prev_prim.m_cast_shadow) {
             dirty_flags |= RenderObjectDirtyFlags::State;
         }
+        if (m_transparent != prev_prim.m_transparent) {
+            dirty_flags |= RenderObjectDirtyFlags::ProxyData;
+        }
 
         return dirty_flags;
     }
@@ -131,11 +134,13 @@ namespace dodoe {
 
         const auto& buffers = lod->buffers;
         mesh_batches.reserve(lod->sub_meshes.size());
+        UInt32 output_section_index = 0;
         for (Size_t section_index = 0; section_index < lod->sub_meshes.size(); section_index++) {
             if (m_section_index >= 0 && static_cast<Int32>(section_index) != m_section_index) {
                 continue;
             }
 
+            const UInt32 batch_section_index = output_section_index++;
             const auto& mesh_section = lod->sub_meshes[section_index];
             if (mesh_section.index_count == 0) {
                 continue;
@@ -154,7 +159,7 @@ namespace dodoe {
 
             MeshBatch batch{};
             batch.setPrimitiveId(primitive_id);
-            batch.setMaterialIndex(static_cast<UInt32>(section_index));
+            batch.setMaterialIndex(batch_section_index);
             batch.setRelevant(MeshPassType::Opaque, m_visible && !m_transparent);
             batch.setRelevant(MeshPassType::Transparent, m_visible && m_transparent);
             batch.setRelevant(MeshPassType::Shadow, m_visible && m_cast_shadow && !m_transparent);

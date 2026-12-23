@@ -11,7 +11,8 @@ namespace dodoe {
         StaticMesh,
         Foliage,
         Sprite,
-        Decal
+        Decal,
+        InstancedMesh
     };
 
     enum class RenderObjectDirtyFlags : UInt32 {

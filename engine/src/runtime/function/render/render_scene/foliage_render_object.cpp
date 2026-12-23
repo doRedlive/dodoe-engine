@@ -24,7 +24,7 @@ namespace dodoe {
 
         struct ClusterBuildEntry {
             FoliageRenderObject::Cluster cluster{};
-            DynamicArray<FoliageRenderInstanceData> instances{};
+            DynamicArray<InstancedMeshRenderInstanceData> instances{};
         };
 
         Int32 computeClusterCoordinate(const Float value, const Float cluster_size) {
@@ -58,53 +58,26 @@ namespace dodoe {
     }
 
     void FoliageRenderObject::setInstances(const DynamicArray<FoliageRenderInstanceData>& instances) {
-        m_instances = instances;
-        rebuildClusters();
-    }
-
-    UInt32 FoliageRenderObject::getInstanceCount() const {
-        return static_cast<UInt32>(m_instances.size());
-    }
-
-    void FoliageRenderObject::appendInstanceSceneData(
-        DynamicArray<InstanceSceneData>& out_instance_scene_data,
-        const Matrix4f& world_transform) const
-    {
-        for (const auto& instance : m_instances) {
-            InstanceSceneData scene_instance{};
-            scene_instance.model = buildInstanceWorldTransform(instance, world_transform);
-            scene_instance.prev_model = scene_instance.model;
-            scene_instance.color_tint = instance.color_tint;
-            scene_instance.params = Vector4f(instance.wind_phase, instance.variation, 1.0f, 1.0f);
-            out_instance_scene_data.push_back(scene_instance);
+        DynamicArray<InstancedMeshRenderInstanceData> shared_instances;
+        shared_instances.reserve(instances.size());
+        for (const auto& foliage_instance : instances) {
+            InstancedMeshRenderInstanceData instance{};
+            instance.transform = BuildLocalMatrix(foliage_instance.position, foliage_instance.rotation, foliage_instance.scale);
+            instance.color_tint = foliage_instance.color_tint;
+            instance.params = Vector4f(foliage_instance.wind_phase, foliage_instance.variation, 1.0f, 1.0f);
+            shared_instances.push_back(instance);
         }
+        InstancedMeshRenderObject::setInstances(shared_instances);
     }
 
     RenderObjectDirtyFlags FoliageRenderObject::diff(const RenderObject& previous) const {
-        const RenderObjectDirtyFlags base_dirty_flags = PrimitiveRenderObject::diff(previous);
-        if (getRenderObjectType() != previous.getRenderObjectType()) {
-            return base_dirty_flags;
-        }
+        const RenderObjectDirtyFlags base_dirty_flags = InstancedMeshRenderObject::diff(previous);
+        if (getRenderObjectType() != previous.getRenderObjectType()) return base_dirty_flags;
 
         const auto& previous_foliage = static_cast<const FoliageRenderObject&>(previous);
-        if (m_instance_bounds_extent != previous_foliage.m_instance_bounds_extent || m_instances.size() != previous_foliage.m_instances.size()) {
+        if (m_instance_bounds_extent != previous_foliage.m_instance_bounds_extent) {
             return base_dirty_flags | RenderObjectDirtyFlags::ProxyData;
         }
-
-        for (Size_t instance_index = 0; instance_index < m_instances.size(); instance_index++) {
-            const auto& lhs = m_instances[instance_index];
-            const auto& rhs = previous_foliage.m_instances[instance_index];
-            if (lhs.position != rhs.position ||
-                lhs.rotation != rhs.rotation ||
-                lhs.scale != rhs.scale ||
-                lhs.color_tint != rhs.color_tint ||
-                lhs.wind_phase != rhs.wind_phase ||
-                lhs.variation != rhs.variation)
-            {
-                return base_dirty_flags | RenderObjectDirtyFlags::ProxyData;
-            }
-        }
-
         return base_dirty_flags;
     }
 
@@ -163,51 +136,6 @@ namespace dodoe {
         return batches;
     }
 
-    PrimitiveSceneInfo FoliageRenderObject::buildSceneInfo(
-        const RenderId primitive_id,
-        const Matrix4f& world_transform,
-        const Vector3f& bounds_min,
-        const Vector3f& bounds_max) const
-    {
-        (void)bounds_min;
-        (void)bounds_max;
-
-        Vector3f local_bounds_min{0.0f};
-        Vector3f local_bounds_max{0.0f};
-        computeLocalBounds(local_bounds_min, local_bounds_max);
-        return PrimitiveRenderObject::buildSceneInfo(primitive_id, world_transform, local_bounds_min, local_bounds_max);
-    }
-
-    Matrix4f FoliageRenderObject::buildInstanceWorldTransform(
-        const FoliageRenderInstanceData& instance,
-        const Matrix4f& world_transform) const
-    {
-        return world_transform * BuildLocalMatrix(instance.position, instance.rotation, instance.scale);
-    }
-
-    void FoliageRenderObject::computeLocalBounds(Vector3f& out_bounds_min, Vector3f& out_bounds_max) const {
-        if (m_clusters.empty()) {
-            out_bounds_min = -m_instance_bounds_extent;
-            out_bounds_max = m_instance_bounds_extent;
-            return;
-        }
-
-        out_bounds_min = m_clusters.front().bounds_min;
-        out_bounds_max = m_clusters.front().bounds_max;
-        for (const auto& cluster : m_clusters) {
-            out_bounds_min = Vector3f(
-                (std::min)(out_bounds_min.x, cluster.bounds_min.x),
-                (std::min)(out_bounds_min.y, cluster.bounds_min.y),
-                (std::min)(out_bounds_min.z, cluster.bounds_min.z)
-            );
-            out_bounds_max = Vector3f(
-                (std::max)(out_bounds_max.x, cluster.bounds_max.x),
-                (std::max)(out_bounds_max.y, cluster.bounds_max.y),
-                (std::max)(out_bounds_max.z, cluster.bounds_max.z)
-            );
-        }
-    }
-
     void FoliageRenderObject::rebuildClusters() {
         m_clusters.clear();
         if (m_instances.empty()) {
@@ -220,19 +148,21 @@ namespace dodoe {
         cluster_map.reserve(m_instances.size());
 
         for (const auto& instance : m_instances) {
+            const Vector3f position(instance.transform[3]);
+            const Matrix3f linear(instance.transform);
+            const Matrix3f abs_linear(Math::Abs(linear[0]), Math::Abs(linear[1]), Math::Abs(linear[2]));
+            const Vector3f extent = abs_linear * m_instance_bounds_extent;
             ClusterKey key{
-                computeClusterCoordinate(instance.position.x, cluster_size_x),
-                computeClusterCoordinate(instance.position.z, cluster_size_z)
+                computeClusterCoordinate(position.x, cluster_size_x),
+                computeClusterCoordinate(position.z, cluster_size_z)
             };
             auto& entry = cluster_map[key];
+            const Vector3f instance_min = position - extent;
+            const Vector3f instance_max = position + extent;
             if (entry.instances.empty()) {
-                const Vector3f extent = m_instance_bounds_extent * instance.scale;
-                entry.cluster.bounds_min = instance.position - extent;
-                entry.cluster.bounds_max = instance.position + extent;
+                entry.cluster.bounds_min = instance_min;
+                entry.cluster.bounds_max = instance_max;
             } else {
-                const Vector3f extent = m_instance_bounds_extent * instance.scale;
-                const Vector3f instance_min = instance.position - extent;
-                const Vector3f instance_max = instance.position + extent;
                 entry.cluster.bounds_min = Vector3f(
                     (std::min)(entry.cluster.bounds_min.x, instance_min.x),
                     (std::min)(entry.cluster.bounds_min.y, instance_min.y),
@@ -259,7 +189,7 @@ namespace dodoe {
             return lhs_key < rhs_key;
         });
 
-        DynamicArray<FoliageRenderInstanceData> ordered_instances{};
+        DynamicArray<InstancedMeshRenderInstanceData> ordered_instances{};
         ordered_instances.reserve(m_instances.size());
         UInt32 first_instance = 0;
         for (auto& entry : ordered_clusters) {

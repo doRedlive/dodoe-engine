@@ -38,10 +38,6 @@ namespace dodoe {
         Texture2D* texture;
 
         MaterialParamValue() : f{0.0f, 0.0f, 0.0f, 0.0f} {}
-        MaterialParamValue(const MaterialParamValue& other) : f{0.0f, 0.0f, 0.0f, 0.0f} { texture = other.texture; }
-        MaterialParamValue(MaterialParamValue&& other) noexcept : f{0.0f, 0.0f, 0.0f, 0.0f} { texture = other.texture; }
-        MaterialParamValue& operator=(const MaterialParamValue& other) { texture = other.texture; return *this; }
-        MaterialParamValue& operator=(MaterialParamValue&& other) noexcept { texture = other.texture; return *this; }
     };
 
     struct MaterialParamDef {
@@ -147,6 +143,10 @@ namespace dodoe {
                                                     const String& template_name,
                                                     const UnorderedMap<String, MaterialParamValue>& param_overrides);
 
+        const MaterialInstance* getOrCreateSharedInstance(
+            const String& template_name,
+            const UnorderedMap<String, MaterialParamValue>& param_overrides);
+
         GfxBindingSetHandle getTextureBindingSet(const MaterialInstance* instance) const;
 
         Bool resolveTemplate(const String& name);
@@ -167,7 +167,6 @@ namespace dodoe {
 
         const UnorderedMap<String, MaterialTemplate>& getTemplates() const { return m_templates; }
         const UnorderedMap<String, MaterialInstance>& getInstances() const { return m_instances; }
-        void sweepInstancesWithPrefix(const String& prefix, const UnorderedSet<String>& keep);
         [[nodiscard]] UInt64 getGlobalRevision() const { return m_global_revision; }
 
     private:
@@ -176,6 +175,8 @@ namespace dodoe {
 
         static bool ParamsEqual(const UnorderedMap<String, MaterialParamValue>& a,
                                 const UnorderedMap<String, MaterialParamValue>& b);
+        UInt64 computeSharedInstanceHash(const String& template_name,
+                                         const UnorderedMap<String, MaterialParamValue>& param_overrides) const;
         void getResolvedParams(const String& instance_name,
                                UnorderedMap<String, MaterialParamValue>& out_params) const;
 
@@ -187,6 +188,8 @@ namespace dodoe {
 
         UnorderedMap<String, MaterialTemplate> m_templates{};
         UnorderedMap<String, MaterialInstance> m_instances{};
+        UnorderedMap<UInt64, DynamicArray<String>> m_shared_instance_buckets{};
+        UInt64 m_next_shared_instance_id{0};
 
         ShaderLibrary* m_shader_library{nullptr};
         BindingResourceCache* m_binding_resource_cache{nullptr};

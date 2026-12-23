@@ -58,6 +58,8 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("MaterialSystem::shutdown", "shutdown");
         DO_INFO("MaterialSystem: releasing {} instance(s) and {} template(s)", m_instances.size(), m_templates.size());
         m_instances.clear();
+        m_shared_instance_buckets.clear();
+        m_next_shared_instance_id = 0;
         m_templates.clear();
         m_shader_library = nullptr;
         m_binding_resource_cache = nullptr;
@@ -146,17 +148,6 @@ namespace dodoe {
             }
         }
         return true;
-    }
-
-    void MaterialSystem::sweepInstancesWithPrefix(const String& prefix, const UnorderedSet<String>& keep) {
-        for (auto it = m_instances.begin(); it != m_instances.end();) {
-            if (!keep.contains(it->first) && it->first.starts_with(prefix)) {
-                it = m_instances.erase(it);
-            }
-            else {
-                ++it;
-            }
-        }
     }
 
     Bool MaterialSystem::resolveTemplate(const String& name) {
@@ -543,6 +534,67 @@ namespace dodoe {
         }
 
         return findInstance(name);
+    }
+
+    UInt64 MaterialSystem::computeSharedInstanceHash(
+        const String& template_name,
+        const UnorderedMap<String, MaterialParamValue>& param_overrides) const {
+        Size_t template_hash = 0;
+        hash_combine(template_hash, template_name);
+        Size_t params_hash = 0;
+        for (const auto& [name, value] : param_overrides) {
+            Size_t entry_hash = 0;
+            hash_combine(entry_hash, name);
+            const auto* bytes = reinterpret_cast<const UInt8*>(&value);
+            for (Size_t i = 0; i < sizeof(MaterialParamValue); ++i) {
+                hash_combine(entry_hash, bytes[i]);
+            }
+            params_hash ^= entry_hash + 0x9e3779b97f4a7c15ull + (params_hash << 6) + (params_hash >> 2);
+        }
+        return static_cast<UInt64>(template_hash ^ (params_hash + 0x9e3779b97f4a7c15ull + (template_hash << 6) + (template_hash >> 2)));
+    }
+
+    const MaterialInstance* MaterialSystem::getOrCreateSharedInstance(
+        const String& template_name,
+        const UnorderedMap<String, MaterialParamValue>& param_overrides) {
+        DO_PROFILE_SCOPE_CATEGORY("MaterialSystem::getOrCreateSharedInstance", "material");
+        if (template_name.empty()) {
+            DO_ERROR("MaterialSystem::getOrCreateSharedInstance: template name is required");
+            return nullptr;
+        }
+
+        const UInt64 hash = computeSharedInstanceHash(template_name, param_overrides);
+        auto bucket_it = m_shared_instance_buckets.find(hash);
+        if (bucket_it != m_shared_instance_buckets.end()) {
+            for (const String& name : bucket_it->second) {
+                const auto it = m_instances.find(name);
+                if (it == m_instances.end()) {
+                    continue;
+                }
+                if (it->second.desc.template_name == template_name &&
+                    ParamsEqual(it->second.desc.param_overrides, param_overrides)) {
+                    return &it->second;
+                }
+            }
+        }
+
+        const String name = "Mat_Shared_" + template_name + "_" + std::to_string(m_next_shared_instance_id++);
+        MaterialInstanceDesc desc;
+        desc.name = name;
+        desc.template_name = template_name;
+        desc.param_overrides = param_overrides;
+        if (!createInstance(desc)) {
+            return nullptr;
+        }
+        if (!resolveInstance(name)) {
+            return nullptr;
+        }
+        const MaterialInstance* instance = findInstance(name);
+        if (!instance) {
+            return nullptr;
+        }
+        m_shared_instance_buckets[hash].push_back(name);
+        return instance;
     }
 
     GfxBindingSetHandle MaterialSystem::getTextureBindingSet(const MaterialInstance* instance) const {

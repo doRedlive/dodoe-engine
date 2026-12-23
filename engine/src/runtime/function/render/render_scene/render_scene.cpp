@@ -409,7 +409,6 @@ namespace dodoe {
 
     void RenderScene::resolveBatchMaterialInstances(PrimitiveSceneInfo& info) {
         auto* material_system = m_shared_render_service->getMaterialSystem();
-        UnorderedSet<String> used_instances;
 
         const auto& materials = info.getMaterials();
         auto& batches = info.getMeshBatches();
@@ -422,7 +421,6 @@ namespace dodoe {
         for (Size_t i = 0; i < batches.size(); i++) {
             auto& batch = batches[i];
             if (batch.getMaterialInstance()) {
-                used_instances.insert(batch.getMaterialInstance()->desc.name);
                 continue;
             }
             const ObjectHandle material_handle = i < materials.size() ? materials[i] : ObjectHandle{};
@@ -463,17 +461,10 @@ namespace dodoe {
                 DO_WARN("RenderScene: material resolve failed");
             }
 
-            String instance_name = String(fmt::format("Mat_{}_{}", info.getId().value(), i));
             auto* material_instance = const_cast<MaterialInstance*>(
-                material_system->getOrCreateInstance(instance_name, "GBuffer", overrides));
+                material_system->getOrCreateSharedInstance("GBuffer", overrides));
             batch.setMaterialInstance(material_instance);
-            if (material_instance != nullptr) {
-                used_instances.insert(instance_name);
-            }
         }
-
-        material_system->sweepInstancesWithPrefix(
-            fmt::format("Mat_{}_", info.getId().value()), used_instances);
     }
 
     void RenderScene::updatePrimitiveState(const UUID id) {
@@ -495,7 +486,6 @@ namespace dodoe {
             return;
         }
 
-        const RenderId removed_id = m_primitive_scene_infos[it->second].getId();
         const Size_t remove_index = it->second;
         const Size_t last_index = m_primitive_scene_infos.size() - 1;
         if (remove_index != last_index) {
@@ -505,10 +495,6 @@ namespace dodoe {
         }
         m_primitive_scene_infos.pop_back();
         m_primitive_scene_info_indices.erase(it);
-
-        static const UnorderedSet<String> no_keep;
-        m_shared_render_service->getMaterialSystem()->sweepInstancesWithPrefix(
-            fmt::format("Mat_{}_", removed_id.value()), no_keep);
     }
 
     void RenderScene::upsertSpriteSceneInfo(const UUID id) {
@@ -726,21 +712,31 @@ namespace dodoe {
             const auto* info = findPrimitiveSceneInfo(id);
             if (!info) continue;
 
+            const auto* primitive = findPrimitive(id);
+            const Bool expanded_instances = primitive &&
+                (primitive->getRenderObjectType() == RenderObjectType::InstancedMesh ||
+                 primitive->getRenderObjectType() == RenderObjectType::Foliage);
             const Size_t section_count = info->getSubMeshes().size();
-            if (section_count == 0) continue;
+            const Size_t instance_count = expanded_instances ? info->getInstanceCount() : 1;
+            const Size_t gpu_object_count = section_count * instance_count;
+            auto it = m_primitive_gpu_handles.find(id);
+            if (gpu_object_count == 0) {
+                if (it != m_primitive_gpu_handles.end()) {
+                    for (const GpuObjectHandle handle : it->second) m_gpu_scene->unregisterObject(handle);
+                    m_primitive_gpu_handles.erase(it);
+                }
+                continue;
+            }
 
             PrimitiveUpdateType effective_update = update_type;
-            auto it = m_primitive_gpu_handles.find(id);
-            if (it == m_primitive_gpu_handles.end() || it->second.size() != section_count) {
+            if (it == m_primitive_gpu_handles.end() || it->second.size() != gpu_object_count) {
                 if (it != m_primitive_gpu_handles.end()) {
-                    for (const GpuObjectHandle handle : it->second) {
-                        m_gpu_scene->unregisterObject(handle);
-                    }
+                    for (const GpuObjectHandle handle : it->second) m_gpu_scene->unregisterObject(handle);
                     m_primitive_gpu_handles.erase(it);
                 }
                 DynamicArray<GpuObjectHandle> handles;
-                handles.reserve(section_count);
-                for (Size_t index = 0; index < section_count; ++index) {
+                handles.reserve(gpu_object_count);
+                for (Size_t index = 0; index < gpu_object_count; ++index) {
                     GpuObjectMeta meta{};
                     meta.flags = kGpuObjectFlagValid;
                     handles.push_back(m_gpu_scene->registerObject(GpuObjectType::Primitive, meta));
@@ -751,25 +747,41 @@ namespace dodoe {
 
             const auto& batches = info->getMeshBatches();
             const auto& sections = info->getSubMeshes();
-            for (Size_t section_index = 0; section_index < it->second.size(); ++section_index) {
-                const GpuObjectHandle handle = it->second[section_index];
+            const auto& instance_data = info->getInstanceSceneData();
+            for (Size_t gpu_object_index = 0; gpu_object_index < it->second.size(); ++gpu_object_index) {
+                const Size_t instance_index = expanded_instances ? gpu_object_index / section_count : 0;
+                const Size_t section_index = expanded_instances ? gpu_object_index % section_count : gpu_object_index;
+                const GpuObjectHandle handle = it->second[gpu_object_index];
+                const InstanceSceneData* source_instance = instance_index < instance_data.size()
+                    ? &instance_data[instance_index] : nullptr;
+                const MeshBatch* section_batch = nullptr;
+                for (const auto& batch : batches) {
+                    if (batch.getMaterialIndex() == section_index) {
+                        section_batch = &batch;
+                        break;
+                    }
+                }
 
                 UInt32 material_id = 0;
-                if (section_index < batches.size()) {
-                    const auto* material = batches[section_index].getMaterialInstance();
+                if (section_batch) {
+                    const auto* material = section_batch->getMaterialInstance();
                     if (material) {
                         material_id = static_cast<UInt32>(std::hash<String>{}(material->desc.name));
                     }
                 }
                 m_gpu_scene->updateObjectMeta(handle, info->isVisible() ? kGpuObjectFlagValid : 0u, material_id);
 
-                if (HasAnyFlags(effective_update, PrimitiveUpdateType::TransformChanged | PrimitiveUpdateType::Added)) {
-                    const Matrix4f& transform = info->getWorldTransform();
+                if (HasAnyFlags(effective_update, PrimitiveUpdateType::TransformChanged | PrimitiveUpdateType::Added | PrimitiveUpdateType::ProxyChanged)) {
+                    const Matrix4f& transform = source_instance ? source_instance->model : info->getWorldTransform();
                     m_gpu_scene->updateTransform(handle, transform);
-                    const Vector3f& bounds_min = info->getBoundsMin();
-                    const Vector3f& bounds_max = info->getBoundsMax();
-                    const Vector3f local_center = (bounds_min + bounds_max) * 0.5f;
-                    const Vector3f local_extent = (bounds_max - bounds_min) * 0.5f;
+                    Vector3f local_bounds_min = info->getBoundsMin();
+                    Vector3f local_bounds_max = info->getBoundsMax();
+                    if (expanded_instances && primitive && primitive->getMesh()) {
+                        local_bounds_min = primitive->getMesh()->getBoundsMin();
+                        local_bounds_max = primitive->getMesh()->getBoundsMax();
+                    }
+                    const Vector3f local_center = (local_bounds_min + local_bounds_max) * 0.5f;
+                    const Vector3f local_extent = (local_bounds_max - local_bounds_min) * 0.5f;
                     const Vector3f center = Vector3f(transform * Vector4f(local_center, 1.0f));
                     const Matrix3f linear = Matrix3f(transform);
                     const Matrix3f abs_linear(Math::Abs(linear[0]), Math::Abs(linear[1]), Math::Abs(linear[2]));
@@ -788,17 +800,15 @@ namespace dodoe {
                         gpu_data.start_index = section.index_offset;
                         gpu_data.base_vertex = section.vertex_offset;
                     }
-                    if (section_index < batches.size() &&
-                        !batches[section_index].getElements().empty()) {
-                        const auto& element = batches[section_index].getElements().front();
+                    if (section_batch && !section_batch->getElements().empty()) {
+                        const auto& element = section_batch->getElements().front();
                         gpu_data.mesh_id = static_cast<UInt32>(reinterpret_cast<Size_t>(element.vertex_buffer->getRHI()));
                     }
                     GpuPrimitiveRenderInstance render_instance{};
-                    if (!info->getInstanceSceneData().empty()) {
-                        const auto& source = info->getInstanceSceneData().front();
-                        render_instance.model = source.model;
-                        render_instance.color_tint = source.color_tint;
-                        render_instance.params = source.params;
+                    if (source_instance) {
+                        render_instance.model = source_instance->model;
+                        render_instance.color_tint = source_instance->color_tint;
+                        render_instance.params = source_instance->params;
                     } else {
                         render_instance.model = info->getWorldTransform();
                     }
