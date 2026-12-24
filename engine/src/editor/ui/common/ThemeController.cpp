@@ -123,10 +123,15 @@ void ThemeController::apply(const String& themeName)
 
     qApp->setStyleSheet(styleSheet);
     const QIcon dockPinIcon = editorDockPinIcon();
+    const QIcon tabCloseIcon = editorThemedIcon(QStringLiteral("x.svg"));
     ads::CDockManager::iconProvider().registerCustomIcon(ads::AutoHideIcon, dockPinIcon);
+    ads::CDockManager::iconProvider().registerCustomIcon(ads::TabCloseIcon, tabCloseIcon);
     for (QWidget* widget : QApplication::allWidgets()) {
-        if (widget->objectName() != QStringLiteral("dockAreaAutoHideButton")) continue;
-        if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setIcon(dockPinIcon);
+        if (widget->objectName() == QStringLiteral("dockAreaAutoHideButton")) {
+            if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setIcon(dockPinIcon);
+        } else if (widget->objectName() == QStringLiteral("tabCloseButton")) {
+            if (auto* button = qobject_cast<QAbstractButton*>(widget)) button->setIcon(tabCloseIcon);
+        }
     }
 }
 

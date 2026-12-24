@@ -11,6 +11,7 @@
 #include "ui/inspector/EditorJsonWidget.h"
 #include "ui/inspector/EditorRemoteWidget.h"
 #include "ui/shell/FramelessChrome.h"
+#include "ui/widgets/CollapsibleSection.h"
 
 #include <set>
 
@@ -119,6 +120,7 @@ QString inspectorSectionName(const QString& typeName)
 
 InspectorPanel::InspectorPanel(EditorWorkspaceContext& context, QWidget* parent)
     : QWidget(parent),
+      m_context(context),
       m_viewModel(create_scope<InspectorViewModel>(
           context.documents(), context.selection(), context.assets(), context.events()))
 {
@@ -498,32 +500,10 @@ void InspectorPanel::refresh()
             return nullptr;
         }
         const QString componentName = inspectorSectionName(ToQString(component.typeName));
-        const auto& expandedState = managed ? m_managedComponentExpanded : m_componentExpanded;
-        const bool expanded = (index < expandedState.size()) ? expandedState[index] : true;
-        auto* section = new QWidget(this);
-        section->setObjectName(QStringLiteral("inspectorSection"));
-        section->setAttribute(Qt::WA_StyledBackground, true);
-        auto* sectionLayout = new QVBoxLayout(section);
-        sectionLayout->setContentsMargins(5, 5, 5, 5);
-        sectionLayout->setSpacing(0);
-
-        auto* headerRow = new QWidget(section);
-        headerRow->setObjectName(QStringLiteral("inspectorSectionHeaderRow"));
-        auto* headerRowLayout = new QHBoxLayout(headerRow);
-        headerRowLayout->setContentsMargins(2, 1, 3, 1);
-        headerRowLayout->setSpacing(0);
-
-        auto* header = new QPushButton(headerRow);
-        header->setObjectName(QStringLiteral("inspectorSectionHeader"));
-        header->setText(componentName);
-        header->setIcon(editorIcon(expanded ? QStringLiteral("chevron-down.svg")
-                                             : QStringLiteral("chevron-right.svg")));
-        header->setIconSize(QSize(16, 16));
-        header->setCheckable(true);
-        header->setChecked(expanded);
-        header->setFlat(true);
-        headerRowLayout->addWidget(header, 1);
-
+        const UInt64 entityUuid = entity.uuid;
+        const bool expanded = m_context.panelState().isComponentExpanded(
+            entityUuid, managed, component.typeName, true);
+        auto* section = new CollapsibleSection(componentName, expanded, this);
         auto* sectionMenu = new QMenu(section);
         QAction* copyAction = sectionMenu->addAction(tr("Copy Component"));
         QAction* pasteAction = sectionMenu->addAction(tr("Paste Component Values"));
@@ -560,66 +540,22 @@ void InspectorPanel::refresh()
             QAction* moveUpAction = sectionMenu->addAction(tr("Move Up"));
             moveUpAction->setEnabled(index > 0);
             connect(moveUpAction, &QAction::triggered, this, [this, index]() {
-                if (m_viewModel->moveComponent(index, -1) &&
-                    index > 0 && index < m_componentExpanded.size()) {
-                    const bool wasExpanded = m_componentExpanded[index];
-                    m_componentExpanded[index] = m_componentExpanded[index - 1];
-                    m_componentExpanded[index - 1] = wasExpanded;
-                }
+                m_viewModel->moveComponent(index, -1);
             });
             QAction* moveDownAction = sectionMenu->addAction(tr("Move Down"));
             connect(moveDownAction, &QAction::triggered, this, [this, index]() {
-                if (m_viewModel->moveComponent(index, 1) &&
-                    index + 1 < m_componentExpanded.size()) {
-                    const bool wasExpanded = m_componentExpanded[index];
-                    m_componentExpanded[index] = m_componentExpanded[index + 1];
-                    m_componentExpanded[index + 1] = wasExpanded;
-                }
+                m_viewModel->moveComponent(index, 1);
             });
         }
         sectionMenu->addSeparator();
         QAction* removeAction = sectionMenu->addAction(tr("Remove Component"));
         removeAction->setEnabled(managed || component.typeName != "TransformComponent");
         connect(removeAction, &QAction::triggered, this, [this, index, managed]() {
-            if (managed) {
-                if (index < m_managedComponentExpanded.size()) {
-                    m_managedComponentExpanded.erase(
-                        m_managedComponentExpanded.begin() + static_cast<std::ptrdiff_t>(index));
-                }
-                m_viewModel->removeComponent(index, true);
-            } else {
-                if (index < m_componentExpanded.size()) {
-                    m_componentExpanded.erase(
-                        m_componentExpanded.begin() + static_cast<std::ptrdiff_t>(index));
-                }
-                m_viewModel->removeComponent(index, false);
-            }
+            m_viewModel->removeComponent(index, managed);
         });
 
-        auto* menuBtn = new QToolButton(headerRow);
-        menuBtn->setObjectName(QStringLiteral("inspectorSectionMenu"));
-        menuBtn->setIcon(editorIcon(QStringLiteral("ellipsis.svg")));
-        menuBtn->setIconSize(QSize(16, 16));
-        menuBtn->setToolTip(tr("Component options"));
-        menuBtn->setCursor(Qt::PointingHandCursor);
-        connect(menuBtn, &QToolButton::clicked, menuBtn, [menuBtn, sectionMenu]() {
-            sectionMenu->popup(menuBtn->mapToGlobal(QPoint(0, menuBtn->height())));
-        });
-        headerRowLayout->addWidget(menuBtn);
-
-        header->setContextMenuPolicy(Qt::CustomContextMenu);
-        connect(header, &QWidget::customContextMenuRequested, header, [header, sectionMenu](const QPoint& pos) {
-            sectionMenu->popup(header->mapToGlobal(pos));
-        });
-
-        sectionLayout->addWidget(headerRow);
-
-        auto* body = new QWidget(section);
-        body->setObjectName(QStringLiteral("inspectorSectionBody"));
-        body->setVisible(expanded);
-        auto* bodyLayout = new QVBoxLayout(body);
-        bodyLayout->setContentsMargins(6, 8, 6, 6);
-        bodyLayout->setSpacing(4);
+        section->setHeaderMenu(sectionMenu);
+        QVBoxLayout* bodyLayout = section->bodyLayout();
 
         if (component.hasCustomUI) {
             const String typeName = component.typeName;
@@ -638,12 +574,12 @@ void InspectorPanel::refresh()
                     m_viewModel->dispatchInspectorEvent(typeName, controlId, eventName, value);
                 },
                 std::move(property),
-                body);
+                section->body());
             bodyLayout->addWidget(remote);
         } else {
             auto* editor = component.reflectedFields.empty()
-                ? new EditorJsonWidget(component.value, body)
-                : new EditorJsonWidget(component.value, component.reflectedFields, entity.assets, body);
+                ? new EditorJsonWidget(component.value, section->body())
+                : new EditorJsonWidget(component.value, component.reflectedFields, entity.assets, section->body());
             connect(editor, &EditorJsonWidget::interactiveEditStarted, this,
                 [this]() { m_viewModel->beginInteractiveEdit(); });
             connect(editor, &EditorJsonWidget::interactiveEditFinished, this,
@@ -655,17 +591,10 @@ void InspectorPanel::refresh()
             bodyLayout->addWidget(editor);
         }
 
-        sectionLayout->addWidget(body);
-        connect(header, &QPushButton::toggled, this, [this, index, managed, header, body](bool expanded) {
-            header->setIcon(editorIcon(expanded ? QStringLiteral("chevron-down.svg")
-                                                 : QStringLiteral("chevron-right.svg")));
-            body->setVisible(expanded);
-            auto& state = managed ? m_managedComponentExpanded : m_componentExpanded;
-            if (state.size() <= index) {
-                state.resize(index + 1, true);
-            }
-            state[index] = expanded;
-        });
+        connect(section, &CollapsibleSection::expandedChanged, this,
+                [this, entityUuid, managed, typeName = component.typeName](bool expanded) {
+                    m_context.panelState().setComponentExpanded(entityUuid, managed, typeName, expanded);
+                });
 
         return section;
     };
@@ -715,8 +644,6 @@ void InspectorPanel::refresh()
                 applyFilterToSection(section);
             }
         }
-        m_componentExpanded.resize(entity.nativeComponents.size(), true);
-        m_managedComponentExpanded.resize(entity.managedComponents.size(), true);
     } else {
         for (Size_t i = 0; i < entity.nativeComponents.size(); ++i) {
             if (auto* section = addComponentSection(entity.nativeComponents[i], i, false)) {
@@ -732,9 +659,6 @@ void InspectorPanel::refresh()
                 m_layout->addWidget(section);
             }
         }
-
-        m_componentExpanded.resize(entity.nativeComponents.size(), true);
-        m_managedComponentExpanded.resize(entity.managedComponents.size(), true);
 
         connect(filter, &QLineEdit::textChanged, this, [this, applyFilterToSection](const QString&) {
             for (auto& section : m_nativeSections) if (section) applyFilterToSection(section.data());

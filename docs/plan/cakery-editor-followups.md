@@ -1,5 +1,7 @@
 # Cakery 编辑器后续完善计划
 
+> 对齐 Unity 编辑体验的完整差距评估与需求判定（含材质/动画/粒子/UI 等内容制作工具判定）见 [cakery-unity-editor-alignment.md](cakery-unity-editor-alignment.md)。
+
 本文档承接 [cakery-modify.md](cakery-modify.md) 的差距分析。2026-09 的几轮迭代已经落地了其中的核心闭环,本文记录剩余的交互细节(近期)与工作流方向(中期/远期)。
 
 ## 已完成(截至 2026-09)

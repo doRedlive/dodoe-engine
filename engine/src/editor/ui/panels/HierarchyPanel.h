@@ -49,6 +49,9 @@ private:
     void onSaveAsPrefab();
     void onReparentEntity(UInt64 uuid, UInt64 newParent);
 
+    QString sceneStateKey() const;
+
+    EditorWorkspaceContext& m_context;
     Scope<HierarchyViewModel> m_viewModel;
     QLineEdit* m_filter = nullptr;
     QTreeWidget* m_tree = nullptr;

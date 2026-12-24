@@ -15,6 +15,7 @@
 #include "core/EditorSession.h"
 #include "services/EditorConfig.h"
 #include "services/EditorResourceLocator.h"
+#include "ui/common/PanelStateStore.h"
 #include "ui/common/ThemeController.h"
 
 #include <filesystem>
@@ -44,6 +45,8 @@ public:
     const ThemeController& theme() const { return m_theme; }
     EditorConfig& config() { return m_config; }
     const EditorConfig& config() const { return m_config; }
+    PanelStateStore& panelState() { return m_panelState; }
+    const PanelStateStore& panelState() const { return m_panelState; }
     DomainEventBus& events() { return m_session.events(); }
     const DomainEventBus& events() const { return m_session.events(); }
     EditorCommandBus& commandBus() { return m_session.commandBus(); }
@@ -77,6 +80,7 @@ private:
     EditorResourceLocator& m_resources;
     ThemeController& m_theme;
     EditorConfig& m_config;
+    PanelStateStore m_panelState;
     SelectionController m_selection;
     DocumentController m_documents;
     PlayModeController m_play;

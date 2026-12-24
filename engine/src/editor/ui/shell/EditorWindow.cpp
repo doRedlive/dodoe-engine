@@ -21,7 +21,10 @@
 
 #include "presentation/shell/ShellViewModel.h"
 #include "ui/shell/EditorLayoutController.h"
+#include "ui/shell/EditorViewRegistry.h"
+#include "ui/common/DocumentRecovery.h"
 #include "ui/common/QtStringInterop.h"
+#include "core/document/EditorDocumentSerializer.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/EditorIcons.h"
 #include "core/document/EditorDocumentModel.h"
@@ -40,9 +43,11 @@
 #include <algorithm>
 
 #include <DockAreaWidget.h>
+#include <DockAreaTitleBar.h>
 #include <AutoHideDockContainer.h>
 #include <DockManager.h>
 #include <DockWidget.h>
+#include <DockWidgetTab.h>
 #include <FloatingDockContainer.h>
 #include <ElidingLabel.h>
 #include <IconProvider.h>
@@ -63,6 +68,7 @@
 #include <QFileInfo>
 #include <QHBoxLayout>
 #include <QIcon>
+#include <QInputDialog>
 #include <QKeyEvent>
 #include <QLabel>
 #include <QLineEdit>
@@ -94,6 +100,7 @@
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QUrl>
+#include <QVariant>
 #include <QStringList>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -149,7 +156,8 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     ads::CDockManager::setConfigFlag(ads::CDockManager::AlwaysShowTabs, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::HideSingleCentralWidgetTitleBar, false);
     ads::CDockManager::setConfigFlag(ads::CDockManager::ActiveTabHasCloseButton, false);
-    ads::CDockManager::setConfigFlag(ads::CDockManager::AllTabsHaveCloseButton, false);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::AllTabsHaveCloseButton, true);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::MiddleMouseButtonClosesTab, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasCloseButton, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaCloseButtonClosesTab, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasUndockButton, false);
@@ -162,6 +170,8 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
         ads::DockAreaMenuIcon, editorThemedIcon(QStringLiteral("chevron-down.svg")));
     ads::CDockManager::iconProvider().registerCustomIcon(
         ads::DockAreaCloseIcon, editorThemedIcon(QStringLiteral("x.svg")));
+    ads::CDockManager::iconProvider().registerCustomIcon(
+        ads::TabCloseIcon, editorThemedIcon(QStringLiteral("x.svg")));
     ads::CDockManager::iconProvider().registerCustomIcon(ads::AutoHideIcon, editorDockPinIcon());
     ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::AutoHideFeatureEnabled, true);
     ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::DockAreaHasAutoHideButton, true);
@@ -171,6 +181,8 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     m_dockManager->setContentsMargins(8, 8, 8, 8);
     connect(m_dockManager, &ads::CDockManager::floatingWidgetCreated,
             this, &EditorWindow::setupFloatingDockWindow);
+    connect(m_dockManager, &ads::CDockManager::dockAreaCreated,
+            this, &EditorWindow::setupDockAreaTitleBar);
     qApp->installEventFilter(this);
 
     createTitleBar();
@@ -178,15 +190,26 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     createToolbar();
     createDocks();
     createPanels();
+    registerViews();
     createWindowMenu();
     createStatusBar();
     const QString safeName = QApplication::applicationName().toLower().replace(
         QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("_"));
-    m_layoutController = create_scope<EditorLayoutController>(
-        m_dockManager, safeName + QStringLiteral("_workspace_v2.state"));
+    m_layoutController = create_scope<EditorLayoutController>(m_dockManager, safeName);
     m_layoutController->captureDefault();
-    m_layoutController->restore();
+    restoreWorkspaceLayout();
     startSafePointTimer();
+
+    m_layoutAutosaveTimer = new QTimer(this);
+    m_layoutAutosaveTimer->setInterval(3000);
+    connect(m_layoutAutosaveTimer, &QTimer::timeout, this, &EditorWindow::maybeAutoSaveWorkspace);
+    m_layoutAutosaveTimer->start();
+
+    m_documentRecovery = create_scope<DocumentRecovery>();
+    m_draftAutosaveTimer = new QTimer(this);
+    m_draftAutosaveTimer->setInterval(10000);
+    connect(m_draftAutosaveTimer, &QTimer::timeout, this, &EditorWindow::maybeAutoSaveDraft);
+    m_draftAutosaveTimer->start();
 
     m_assetImportTimer = new QTimer(this);
     m_assetImportTimer->setInterval(100);
@@ -209,7 +232,12 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
         }));
     m_documentViewSubscription = ScopedConnection(
         m_shellViewModel->documentChanged,
-        m_shellViewModel->documentChanged.connect([this]() { updateWindowTitle(); }));
+        m_shellViewModel->documentChanged.connect([this]() {
+            updateWindowTitle();
+            updateWorkspaceTabTitles();
+            maybeClearDraft();
+        }));
+    connect(m_scriptPanel, &ScriptPanel::dirtyChanged, this, &EditorWindow::updateWorkspaceTabTitles);
     m_missingRefsViewSubscription = ScopedConnection(
         m_shellViewModel->missingAssetReferences,
         m_shellViewModel->missingAssetReferences.connect([this](Size_t count) {
@@ -223,12 +251,19 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     updateCameraAction();
     updateGizmoActions(m_shellViewModel->gizmoMode());
     updateWindowTitle();
+    updateWorkspaceTabTitles();
 }
 
 EditorWindow::~EditorWindow()
 {
     m_context.confirmUnsavedChanges = {};
     qApp->removeEventFilter(this);
+    if (m_layoutAutosaveTimer) {
+        m_layoutAutosaveTimer->stop();
+    }
+    if (m_draftAutosaveTimer) {
+        m_draftAutosaveTimer->stop();
+    }
     if (m_safePointTimer) {
         m_safePointTimer->stop();
     }
@@ -398,20 +433,26 @@ void EditorWindow::refreshToolsMenu()
 void EditorWindow::createWindowMenu()
 {
     m_windowMenu = m_menuBar->addMenu(tr("Window"));
-    m_resetLayoutAction = m_windowMenu->addAction(tr("Reset Layout"));
-    connect(m_resetLayoutAction, &QAction::triggered, this, &EditorWindow::resetLayout);
 
-    auto* themes = m_windowMenu->addMenu(tr("Theme"));
+    m_layoutMenu = m_windowMenu->addMenu(tr("Layout"));
+    connect(m_layoutMenu, &QMenu::aboutToShow, this, &EditorWindow::refreshLayoutMenu);
+
+    m_maximizeViewAction = m_windowMenu->addAction(tr("Maximize View"));
+    m_maximizeViewAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
+    connect(m_maximizeViewAction, &QAction::triggered, this, &EditorWindow::toggleMaximizeActiveView);
+    m_windowMenu->addSeparator();
+
+    m_themeMenu = m_windowMenu->addMenu(tr("Theme"));
     const StaticArray<Pair<const char*, const char*>, 3> themeChoices = {{
         {"cakery-light", QT_TR_NOOP("Light")},
         {"cakery-dark", QT_TR_NOOP("Dark")},
         {"cakery-color", QT_TR_NOOP("Dracula")},
     }};
-    auto* themeGroup = new QActionGroup(themes);
+    auto* themeGroup = new QActionGroup(m_themeMenu);
     themeGroup->setExclusive(true);
     const String activeTheme = m_context.config().themeName();
     for (const auto& [themeName, themeLabel] : themeChoices) {
-        auto* action = themes->addAction(tr(themeLabel));
+        auto* action = m_themeMenu->addAction(tr(themeLabel));
         action->setCheckable(true);
         action->setChecked(activeTheme == themeName);
         themeGroup->addAction(action);
@@ -448,9 +489,9 @@ void EditorWindow::populatePanelMenus()
         setupPanelToggle(dock);
         toggleActions.push_back(dock->toggleViewAction());
     }
-    if (m_windowMenu && m_resetLayoutAction) {
-        m_windowMenu->insertActions(m_resetLayoutAction, toggleActions);
-        m_windowMenu->insertSeparator(m_resetLayoutAction);
+    if (m_windowMenu && m_themeMenu) {
+        m_windowMenu->insertActions(m_themeMenu->menuAction(), toggleActions);
+        m_windowMenu->insertSeparator(m_themeMenu->menuAction());
     }
     if (m_settingsMenu) {
         if (m_gameSettingsDock) m_settingsMenu->addAction(m_gameSettingsDock->toggleViewAction());
@@ -560,8 +601,819 @@ void EditorWindow::setupFloatingDockWindow(ads::CFloatingDockContainer* floating
 
 void EditorWindow::resetLayout()
 {
-    if (m_layoutController) {
-        m_layoutController->reset();
+    if (!m_layoutController || m_inWorkspaceStateApply) {
+        return;
+    }
+    if (!m_maximizedViewId.isEmpty()) {
+        restoreMaximizedView();
+    }
+    m_currentPresetName.clear();
+    const QByteArray defaultState = m_layoutController->defaultState();
+    if (!defaultState.isEmpty()) {
+        applyWorkspaceLayoutState(defaultState, QString());
+        saveWorkspaceNow();
+    }
+}
+
+void EditorWindow::registerViews()
+{
+    m_viewRegistry = create_scope<EditorViewRegistry>();
+    m_viewDocks.clear();
+
+    EditorViewDescriptor scene;
+    scene.viewId = QStringLiteral("scene");
+    scene.title = tr("Scene");
+    scene.kind = EditorViewKind::Document;
+    scene.closable = false;
+    scene.movable = false;
+    scene.floatable = false;
+    scene.pinnable = false;
+    scene.autoHideable = false;
+    scene.maximizable = true;
+    scene.mainStackHome = true;
+    registerView(scene, m_sceneDock);
+
+    const auto addTool = [this](const QString& viewId, const QString& title, ads::CDockWidget* dock) {
+        EditorViewDescriptor descriptor;
+        descriptor.viewId = viewId;
+        descriptor.title = title;
+        descriptor.kind = EditorViewKind::Tool;
+        descriptor.autoHideable = true;
+        registerView(descriptor, dock);
+    };
+    addTool(QStringLiteral("hierarchy"), tr("Hierarchy"), m_hierarchyDock);
+    addTool(QStringLiteral("inspector"), tr("Inspector"), m_inspectorDock);
+    addTool(QStringLiteral("project"), tr("Project"), m_projectDock);
+    addTool(QStringLiteral("console"), tr("Console"), m_consoleDock);
+    addTool(QStringLiteral("terminal"), tr("Terminal"), m_terminalDock);
+    addTool(QStringLiteral("history"), tr("History"), m_historyDock);
+    addTool(QStringLiteral("workflow"), tr("Workflow"), m_workflowDock);
+    addTool(QStringLiteral("tilePalette"), tr("Tile Palette"), m_tilePaletteDock);
+    addTool(QStringLiteral("tileLayers"), tr("Tile Layers"), m_tileLayersDock);
+    addTool(QStringLiteral("gameSettings"), tr("Game Settings"), m_gameSettingsDock);
+    addTool(QStringLiteral("engineSettings"), tr("Engine Settings"), m_engineSettingsDock);
+
+    EditorViewDescriptor script;
+    script.viewId = QStringLiteral("script");
+    script.title = tr("Script");
+    script.kind = EditorViewKind::Document;
+    script.closable = true;
+    script.movable = true;
+    script.floatable = true;
+    script.pinnable = true;
+    script.autoHideable = false;
+    script.maximizable = true;
+    script.mainStackHome = true;
+    registerView(script, m_scriptDock);
+}
+
+void EditorWindow::registerView(const EditorViewDescriptor& descriptor, ads::CDockWidget* dock)
+{
+    if (!m_viewRegistry || descriptor.viewId.isEmpty() || !dock) {
+        return;
+    }
+    m_viewRegistry->registerView(descriptor);
+    m_viewDocks.insert(descriptor.viewId, dock);
+    dock->setProperty("cakeryViewId", descriptor.viewId);
+    if (!descriptor.iconName.isEmpty()) {
+        dock->setIcon(editorThemedIcon(descriptor.iconName));
+    }
+    dock->setFeature(ads::CDockWidget::DockWidgetClosable, descriptor.closable);
+    dock->setFeature(ads::CDockWidget::DockWidgetMovable, descriptor.movable);
+    dock->setFeature(ads::CDockWidget::DockWidgetFloatable, descriptor.floatable);
+    dock->setFeature(ads::CDockWidget::DockWidgetPinnable, descriptor.pinnable);
+    setupDockTabContextMenu(dock);
+
+    if (descriptor.kind == EditorViewKind::Document && descriptor.closable) {
+        dock->setFeature(ads::CDockWidget::CustomCloseHandling, true);
+        const QString viewId = descriptor.viewId;
+        connect(dock, &ads::CDockWidget::closeRequested, this, [this, viewId]() {
+            closeView(viewId);
+        });
+    }
+}
+
+ads::CDockWidget* EditorWindow::dockForView(const QString& viewId) const
+{
+    return m_viewDocks.value(viewId, nullptr);
+}
+
+QString EditorWindow::viewIdForDock(const ads::CDockWidget* dock) const
+{
+    if (!dock) {
+        return QString();
+    }
+    for (auto it = m_viewDocks.constBegin(); it != m_viewDocks.constEnd(); ++it) {
+        if (it.value() == dock) {
+            return it.key();
+        }
+    }
+    return QString();
+}
+
+void EditorWindow::setupDockTabContextMenu(ads::CDockWidget* dock)
+{
+    if (!dock) {
+        return;
+    }
+    ads::CDockWidgetTab* tab = dock->tabWidget();
+    if (!tab) {
+        return;
+    }
+    tab->setContextMenuPolicy(Qt::CustomContextMenu);
+    connect(tab, &QWidget::customContextMenuRequested, this, [this, dock, tab](const QPoint& pos) {
+        showTabContextMenu(dock, tab->mapToGlobal(pos));
+    });
+}
+
+void EditorWindow::showTabContextMenu(ads::CDockWidget* dock, const QPoint& globalPos)
+{
+    if (!dock || !m_dockManager) {
+        return;
+    }
+    const QString viewId = viewIdForDock(dock);
+    const EditorViewDescriptor* descriptor = (m_viewRegistry && !viewId.isEmpty())
+        ? m_viewRegistry->find(viewId)
+        : nullptr;
+
+    QMenu menu(this);
+    const bool isMaximized = !m_maximizedViewId.isEmpty() && m_maximizedViewId == viewId;
+
+    auto* maximizeAction = menu.addAction(isMaximized ? tr("Restore View") : tr("Maximize View"));
+    maximizeAction->setEnabled(!descriptor || descriptor->maximizable);
+    connect(maximizeAction, &QAction::triggered, this, [this, viewId]() {
+        if (viewId.isEmpty()) {
+            toggleMaximizeActiveView();
+        } else {
+            toggleMaximizeView(viewId);
+        }
+    });
+
+    if (!viewId.isEmpty() && descriptor && descriptor->autoHideable
+        && dock->features().testFlag(ads::CDockWidget::DockWidgetPinnable)) {
+        auto* autoHideAction = menu.addAction(tr("Auto Hide"));
+        connect(autoHideAction, &QAction::triggered, this, [this, viewId]() {
+            toggleAutoHideView(viewId);
+        });
+    }
+
+    const bool closable = !descriptor || descriptor->closable;
+    if (closable) {
+        menu.addSeparator();
+        auto* closeAction = menu.addAction(tr("Close"));
+        connect(closeAction, &QAction::triggered, this, [this, dock, viewId]() {
+            if (!viewId.isEmpty()) {
+                closeView(viewId);
+            } else if (dock->features().testFlag(ads::CDockWidget::DockWidgetClosable)) {
+                dock->closeDockWidget();
+            }
+        });
+
+        if (ads::CDockAreaWidget* area = dock->dockAreaWidget()) {
+            const auto isClosableTab = [this](ads::CDockWidget* other) {
+                if (!other || other->isClosed()) {
+                    return false;
+                }
+                const QString otherId = viewIdForDock(other);
+                const EditorViewDescriptor* otherDesc = (m_viewRegistry && !otherId.isEmpty())
+                    ? m_viewRegistry->find(otherId)
+                    : nullptr;
+                if (otherDesc) {
+                    return otherDesc->closable;
+                }
+                return other->features().testFlag(ads::CDockWidget::DockWidgetClosable);
+            };
+            int closableOthers = 0;
+            int closableTabs = 0;
+            for (ads::CDockWidget* other : area->dockWidgets()) {
+                if (!isClosableTab(other)) {
+                    continue;
+                }
+                ++closableTabs;
+                if (other != dock) {
+                    ++closableOthers;
+                }
+            }
+            if (closableOthers > 0) {
+                auto* closeOthersAction = menu.addAction(tr("Close Others"));
+                connect(closeOthersAction, &QAction::triggered, this, [this, dock, area]() {
+                    const QList<ads::CDockWidget*> docks = area->dockWidgets();
+                    for (ads::CDockWidget* other : docks) {
+                        if (!other || other == dock || other->isClosed()) {
+                            continue;
+                        }
+                        const QString otherId = viewIdForDock(other);
+                        if (!otherId.isEmpty()) {
+                            closeView(otherId);
+                        } else if (other->features().testFlag(ads::CDockWidget::DockWidgetClosable)) {
+                            other->closeDockWidget();
+                        }
+                    }
+                });
+            }
+            if (closableTabs > 0) {
+                auto* closeAllAction = menu.addAction(tr("Close All"));
+                connect(closeAllAction, &QAction::triggered, this, [this, area]() {
+                    const QList<ads::CDockWidget*> docks = area->dockWidgets();
+                    for (ads::CDockWidget* other : docks) {
+                        if (!other || other->isClosed()) {
+                            continue;
+                        }
+                        const QString otherId = viewIdForDock(other);
+                        if (!otherId.isEmpty()) {
+                            closeView(otherId);
+                        } else if (other->features().testFlag(ads::CDockWidget::DockWidgetClosable)) {
+                            other->closeDockWidget();
+                        }
+                    }
+                });
+            }
+        }
+    }
+
+    if (!menu.isEmpty()) {
+        menu.exec(globalPos);
+    }
+}
+
+bool EditorWindow::openView(const QString& viewId)
+{
+    ads::CDockWidget* dock = dockForView(viewId);
+    if (!dock) {
+        return false;
+    }
+    if (!m_maximizedViewId.isEmpty()) {
+        if (m_maximizedViewId != viewId) {
+            maximizeView(viewId);
+        }
+        return true;
+    }
+    dock->toggleView(true);
+    dock->setAsCurrentTab();
+    if (auto* autoHide = dock->autoHideDockContainer()) {
+        autoHide->collapseView(false);
+    }
+    dock->raise();
+    return true;
+}
+
+bool EditorWindow::closeView(const QString& viewId)
+{
+    ads::CDockWidget* dock = dockForView(viewId);
+    if (!dock || dock->isClosed()) {
+        return false;
+    }
+    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    if (descriptor && !descriptor->closable) {
+        return false;
+    }
+    if (viewId == QStringLiteral("script") && m_scriptPanel && m_scriptPanel->hasUnsavedChanges()) {
+        if (!promptUnsavedScripts()) {
+            return false;
+        }
+    }
+    if (m_maximizedViewId == viewId) {
+        restoreMaximizedView();
+    }
+    dock->closeDockWidget();
+    return true;
+}
+
+void EditorWindow::hideView(const QString& viewId)
+{
+    if (ads::CDockWidget* dock = dockForView(viewId)) {
+        dock->toggleView(false);
+    }
+}
+
+void EditorWindow::toggleAutoHideView(const QString& viewId)
+{
+    if (ads::CDockWidget* dock = dockForView(viewId)) {
+        dock->toggleAutoHide();
+    }
+}
+
+void EditorWindow::toggleMaximizeView(const QString& viewId)
+{
+    if (!m_maximizedViewId.isEmpty() && m_maximizedViewId == viewId) {
+        restoreMaximizedView();
+    } else if (!viewId.isEmpty()) {
+        maximizeView(viewId);
+    } else {
+        toggleMaximizeActiveView();
+    }
+}
+
+void EditorWindow::toggleMaximizeActiveView()
+{
+    if (!m_maximizedViewId.isEmpty()) {
+        restoreMaximizedView();
+        return;
+    }
+    QString target = QStringLiteral("scene");
+    if (m_dockManager) {
+        const QString focusedId = viewIdForDock(m_dockManager->focusedDockWidget());
+        if (!focusedId.isEmpty()) {
+            target = focusedId;
+        }
+    }
+    maximizeView(target);
+}
+
+void EditorWindow::hideAllViewsExcept(const QString& keepViewId)
+{
+    for (auto it = m_viewDocks.constBegin(); it != m_viewDocks.constEnd(); ++it) {
+        ads::CDockWidget* dock = it.value();
+        if (!dock || it.key() == keepViewId || dock->isClosed()) {
+            continue;
+        }
+        dock->toggleView(false);
+    }
+    for (auto& [id, dock] : m_editorWindowDocks) {
+        Q_UNUSED(id);
+        if (dock && !dock->isClosed()) {
+            dock->toggleView(false);
+        }
+    }
+}
+
+void EditorWindow::maximizeView(const QString& viewId)
+{
+    if (!m_dockManager || m_inWorkspaceStateApply) {
+        return;
+    }
+    ads::CDockWidget* target = dockForView(viewId);
+    if (!target) {
+        return;
+    }
+    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    if (descriptor && !descriptor->maximizable) {
+        return;
+    }
+    if (!m_maximizedViewId.isEmpty() && m_maximizedViewId == viewId) {
+        return;
+    }
+
+    if (m_maximizedViewId.isEmpty()) {
+        m_preMaximizeState = m_dockManager->saveState(1);
+    } else {
+        m_inWorkspaceStateApply = true;
+        m_dockManager->restoreState(m_preMaximizeState, 1);
+        m_inWorkspaceStateApply = false;
+    }
+
+    m_inWorkspaceStateApply = true;
+    if (target->autoHideDockContainer()) {
+        target->toggleAutoHide();
+    }
+    hideAllViewsExcept(viewId);
+    target->toggleView(true);
+    target->setAsCurrentTab();
+    target->raise();
+    m_maximizedViewId = viewId;
+    m_inWorkspaceStateApply = false;
+    updateMaximizeViewAction();
+}
+
+void EditorWindow::restoreMaximizedView()
+{
+    if (m_maximizedViewId.isEmpty() || !m_dockManager) {
+        return;
+    }
+    const QByteArray snapshot = m_preMaximizeState;
+    m_maximizedViewId.clear();
+    m_preMaximizeState.clear();
+    if (!snapshot.isEmpty()) {
+        m_inWorkspaceStateApply = true;
+        m_dockManager->restoreState(snapshot, 1);
+        m_inWorkspaceStateApply = false;
+    }
+    updateMaximizeViewAction();
+}
+
+void EditorWindow::setupDockAreaTitleBar(ads::CDockAreaWidget* area)
+{
+    if (!area || area->property("cakeryMaximizeButtonInstalled").toBool()) {
+        return;
+    }
+    ads::CDockAreaTitleBar* titleBar = area->titleBar();
+    if (!titleBar) {
+        return;
+    }
+    area->setProperty("cakeryMaximizeButtonInstalled", true);
+    auto* button = new QToolButton(titleBar);
+    button->setObjectName(QStringLiteral("dockAreaMaximizeButton"));
+    button->setIcon(editorThemedIcon(QStringLiteral("maximize-2.svg")));
+    button->setIconSize(QSize(12, 12));
+    button->setToolTip(tr("Maximize View"));
+    button->setAutoRaise(true);
+    button->setProperty("cakeryDockArea", QVariant::fromValue<qulonglong>(
+        static_cast<qulonglong>(reinterpret_cast<quintptr>(area))));
+
+    int insertIndex = -1;
+    if (ads::CTitleBarButton* closeButton = titleBar->button(ads::TitleBarButtonClose)) {
+        insertIndex = titleBar->indexOf(closeButton);
+    }
+    titleBar->insertWidget(insertIndex, button);
+
+    connect(button, &QToolButton::clicked, this, [this, area]() {
+        ads::CDockWidget* current = area ? area->currentDockWidget() : nullptr;
+        const QString viewId = viewIdForDock(current);
+        if (!viewId.isEmpty()) {
+            toggleMaximizeView(viewId);
+        } else if (!m_maximizedViewId.isEmpty()) {
+            restoreMaximizedView();
+        } else {
+            maximizeView(QStringLiteral("scene"));
+        }
+    });
+    connect(area, &ads::CDockAreaWidget::currentChanged, button, [this, button, area](int) {
+        if (!area || !button) {
+            return;
+        }
+        const QString viewId = viewIdForDock(area->currentDockWidget());
+        const bool maximized = !viewId.isEmpty() && m_maximizedViewId == viewId;
+        button->setIcon(editorThemedIcon(maximized ? QStringLiteral("minimize-2.svg")
+                                                    : QStringLiteral("maximize-2.svg")));
+        button->setToolTip(maximized ? tr("Restore View") : tr("Maximize View"));
+    });
+}
+
+void EditorWindow::updateDockAreaMaximizeButtons()
+{
+    const QList<QToolButton*> buttons = findChildren<QToolButton*>(
+        QStringLiteral("dockAreaMaximizeButton"));
+    for (QToolButton* button : buttons) {
+        if (!button) {
+            continue;
+        }
+        const qulonglong rawArea = button->property("cakeryDockArea").value<qulonglong>();
+        auto* area = reinterpret_cast<ads::CDockAreaWidget*>(static_cast<quintptr>(rawArea));
+        if (!area) {
+            continue;
+        }
+        const QString viewId = viewIdForDock(area->currentDockWidget());
+        const bool maximized = !viewId.isEmpty() && m_maximizedViewId == viewId;
+        button->setIcon(editorThemedIcon(maximized ? QStringLiteral("minimize-2.svg")
+                                                    : QStringLiteral("maximize-2.svg")));
+        button->setToolTip(maximized ? tr("Restore View") : tr("Maximize View"));
+    }
+}
+
+void EditorWindow::updateMaximizeViewAction()
+{
+    if (m_maximizeViewAction) {
+        m_maximizeViewAction->setText(m_maximizedViewId.isEmpty() ? tr("Maximize View") : tr("Restore View"));
+    }
+    updateDockAreaMaximizeButtons();
+}
+
+ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QString& title,
+                                                const QString& iconName, QWidget* content)
+{
+    if (viewId.isEmpty() || !m_dockManager || !m_sceneDock) {
+        return nullptr;
+    }
+    if (ads::CDockWidget* existing = dockForView(viewId)) {
+        openView(viewId);
+        return existing;
+    }
+    if (!m_viewRegistry) {
+        m_viewRegistry = create_scope<EditorViewRegistry>();
+    }
+
+    auto* dock = new ads::CDockWidget(m_dockManager, title);
+    dock->setObjectName(QStringLiteral("Document_") + viewId);
+    if (content) {
+        dock->setWidget(content, ads::CDockWidget::ForceNoScrollArea);
+    }
+    dock->setFeature(ads::CDockWidget::DockWidgetFocusable, true);
+
+    EditorViewDescriptor descriptor;
+    descriptor.viewId = viewId;
+    descriptor.title = title;
+    descriptor.iconName = iconName;
+    descriptor.kind = EditorViewKind::Document;
+    descriptor.closable = true;
+    descriptor.movable = true;
+    descriptor.floatable = true;
+    descriptor.pinnable = true;
+    descriptor.autoHideable = false;
+    descriptor.maximizable = true;
+    descriptor.mainStackHome = true;
+    registerView(descriptor, dock);
+
+    m_dockManager->addDockWidgetTabToArea(dock, m_sceneDock->dockAreaWidget());
+    openView(viewId);
+    return dock;
+}
+
+void EditorWindow::setDocumentDirty(const QString& viewId, bool dirty)
+{
+    ads::CDockWidget* dock = dockForView(viewId);
+    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    if (!dock || !descriptor) {
+        return;
+    }
+    const QString title = descriptor->title + (dirty ? QStringLiteral(" *") : QString());
+    if (dock->windowTitle() != title) {
+        dock->setWindowTitle(title);
+    }
+}
+
+void EditorWindow::updateWorkspaceTabTitles()
+{
+    setDocumentDirty(QStringLiteral("scene"),
+                     m_shellViewModel && m_shellViewModel->hasDocument() && m_shellViewModel->isDirty());
+    setDocumentDirty(QStringLiteral("script"),
+                     m_scriptPanel && m_scriptPanel->hasUnsavedChanges());
+}
+
+void EditorWindow::refreshLayoutMenu()
+{
+    if (!m_layoutMenu || !m_layoutController) {
+        return;
+    }
+    m_layoutMenu->clear();
+
+    auto* defaultLayoutAction = m_layoutMenu->addAction(tr("Default Layout"));
+    connect(defaultLayoutAction, &QAction::triggered, this, [this]() {
+        m_currentPresetName.clear();
+        resetLayout();
+    });
+
+    const QStringList presetNames = m_layoutController->listPresetNames();
+    if (!presetNames.isEmpty()) {
+        m_layoutMenu->addSeparator();
+        for (const QString& name : presetNames) {
+            auto* presetAction = m_layoutMenu->addAction(name);
+            presetAction->setCheckable(true);
+            presetAction->setChecked(name == m_currentPresetName);
+            connect(presetAction, &QAction::triggered, this, [this, name]() {
+                loadLayoutPreset(name);
+            });
+        }
+    }
+
+    m_layoutMenu->addSeparator();
+    auto* saveAsAction = m_layoutMenu->addAction(tr("Save Layout As..."));
+    connect(saveAsAction, &QAction::triggered, this, &EditorWindow::saveLayoutPresetAs);
+
+    m_resetLayoutAction = m_layoutMenu->addAction(tr("Reset Layout"));
+    connect(m_resetLayoutAction, &QAction::triggered, this, [this]() {
+        m_currentPresetName.clear();
+        resetLayout();
+    });
+}
+
+void EditorWindow::saveLayoutPresetAs()
+{
+    if (!m_layoutController) {
+        return;
+    }
+    bool accepted = false;
+    const QString name = QInputDialog::getText(this, tr("Save Layout"), tr("Layout name:"),
+                                               QLineEdit::Normal, m_currentPresetName,
+                                               &accepted).trimmed();
+    if (!accepted || name.isEmpty()) {
+        return;
+    }
+    if (!EditorLayoutController::isValidPresetName(name)) {
+        QMessageBox::warning(this, tr("Save Layout"),
+            tr("Layout names cannot be empty, longer than 48 characters, or contain \\ / : * ? \" < > |"));
+        return;
+    }
+    const QByteArray state = captureWorkspaceAdsState();
+    if (state.isEmpty() || !m_layoutController->savePreset(name, state, m_maximizedViewId)) {
+        QMessageBox::warning(this, tr("Save Layout"),
+                             tr("Could not save the layout preset '%1'.").arg(name));
+        return;
+    }
+    m_currentPresetName = name;
+    statusBar()->showMessage(tr("Layout saved: %1").arg(name), 3000);
+}
+
+bool EditorWindow::loadLayoutPreset(const QString& name)
+{
+    if (!m_layoutController) {
+        return false;
+    }
+    QByteArray state;
+    QString maximizedView;
+    if (!m_layoutController->loadPreset(name, state, maximizedView)) {
+        QMessageBox::warning(this, tr("Load Layout"),
+                             tr("Could not load the layout preset '%1'.").arg(name));
+        return false;
+    }
+    m_currentPresetName = name;
+    applyWorkspaceLayoutState(state, maximizedView);
+    saveWorkspaceNow();
+    return true;
+}
+
+void EditorWindow::restoreWorkspaceLayout()
+{
+    if (!m_layoutController) {
+        return;
+    }
+    QByteArray adsState;
+    QString maximizedView;
+    if (m_layoutController->loadLast(adsState, maximizedView)) {
+        applyWorkspaceLayoutState(adsState, maximizedView);
+    }
+    m_lastSavedWorkspaceState = captureWorkspaceAdsState();
+    m_lastSavedMaximizedView = m_maximizedViewId;
+}
+
+void EditorWindow::reloadProjectWorkspaceLayout()
+{
+    if (!m_layoutController) {
+        return;
+    }
+    QByteArray adsState;
+    QString maximizedView;
+    if (!m_layoutController->loadLast(adsState, maximizedView)) {
+        return;
+    }
+    if (adsState == captureWorkspaceAdsState() && maximizedView == m_maximizedViewId) {
+        return;
+    }
+    applyWorkspaceLayoutState(adsState, maximizedView);
+    m_lastSavedWorkspaceState = captureWorkspaceAdsState();
+    m_lastSavedMaximizedView = m_maximizedViewId;
+}
+
+void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const QString& maximizedView)
+{
+    if (!m_dockManager || adsState.isEmpty() || m_inWorkspaceStateApply) {
+        return;
+    }
+    m_inWorkspaceStateApply = true;
+    m_maximizedViewId.clear();
+    m_preMaximizeState.clear();
+    const bool restored = m_dockManager->restoreState(adsState, 1);
+    m_inWorkspaceStateApply = false;
+
+    if (!restored) {
+        if (m_layoutController) {
+            const QByteArray defaultState = m_layoutController->defaultState();
+            if (!defaultState.isEmpty() && adsState != defaultState) {
+                applyWorkspaceLayoutState(defaultState, QString());
+            } else if (!defaultState.isEmpty()) {
+                m_inWorkspaceStateApply = true;
+                m_dockManager->restoreState(defaultState, 1);
+                m_inWorkspaceStateApply = false;
+            }
+        }
+        updateMaximizeViewAction();
+        return;
+    }
+
+    if (!maximizedView.isEmpty()) {
+        const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(maximizedView) : nullptr;
+        if (descriptor && descriptor->maximizable) {
+            maximizeView(maximizedView);
+        }
+    }
+    updateMaximizeViewAction();
+    updateWorkspaceTabTitles();
+}
+
+QByteArray EditorWindow::captureWorkspaceAdsState() const
+{
+    if (!m_dockManager) {
+        return QByteArray();
+    }
+    if (!m_maximizedViewId.isEmpty() && !m_preMaximizeState.isEmpty()) {
+        return m_preMaximizeState;
+    }
+    return m_dockManager->saveState(1);
+}
+
+void EditorWindow::maybeAutoSaveWorkspace()
+{
+    if (!m_layoutController || m_inWorkspaceStateApply) {
+        return;
+    }
+    const QByteArray state = captureWorkspaceAdsState();
+    if (state.isEmpty()) {
+        return;
+    }
+    if (state == m_lastSavedWorkspaceState && m_maximizedViewId == m_lastSavedMaximizedView) {
+        return;
+    }
+    if (m_layoutController->saveLast(state, m_maximizedViewId)) {
+        m_lastSavedWorkspaceState = state;
+        m_lastSavedMaximizedView = m_maximizedViewId;
+    }
+}
+
+void EditorWindow::saveWorkspaceNow()
+{
+    if (!m_layoutController || m_inWorkspaceStateApply) {
+        return;
+    }
+    const QByteArray state = captureWorkspaceAdsState();
+    if (state.isEmpty()) {
+        return;
+    }
+    if (m_layoutController->saveLast(state, m_maximizedViewId)) {
+        m_lastSavedWorkspaceState = state;
+        m_lastSavedMaximizedView = m_maximizedViewId;
+    }
+}
+
+void EditorWindow::maybeAutoSaveDraft()
+{
+    if (!m_documentRecovery || !m_shellViewModel || m_suppressDraftCleanup) {
+        return;
+    }
+    const auto& model = m_context.documentModel();
+    if (!model.hasDocument() || !model.isDirty()) {
+        return;
+    }
+    if (m_shellViewModel->playState() != PlayState::Edit) {
+        return;
+    }
+    const QString projectRoot = ToQString(m_context.session().project().rootPath);
+    const QString documentPath = ToQString(m_shellViewModel->documentPath());
+    if (projectRoot.isEmpty() || documentPath.isEmpty()) {
+        return;
+    }
+    try {
+        const Json document = EditorDocumentSerializer::toJson(model.document());
+        m_documentRecovery->saveDraft(projectRoot, documentPath, document);
+    } catch (const std::exception&) {
+    }
+}
+
+void EditorWindow::maybeClearDraft()
+{
+    if (m_suppressDraftCleanup || !m_documentRecovery || !m_shellViewModel) {
+        return;
+    }
+    if (!m_shellViewModel->hasDocument() || m_shellViewModel->isDirty()) {
+        return;
+    }
+    removeCurrentDraft();
+}
+
+void EditorWindow::removeCurrentDraft()
+{
+    if (!m_documentRecovery || !m_shellViewModel) {
+        return;
+    }
+    const QString projectRoot = ToQString(m_context.session().project().rootPath);
+    const QString documentPath = ToQString(m_shellViewModel->documentPath());
+    if (!projectRoot.isEmpty() && !documentPath.isEmpty()) {
+        m_documentRecovery->removeDraft(projectRoot, documentPath);
+    }
+}
+
+void EditorWindow::recoverProjectDrafts(const QString& projectRoot)
+{
+    if (!m_documentRecovery || projectRoot.isEmpty()) {
+        return;
+    }
+    const QList<DocumentDraftInfo> drafts = m_documentRecovery->listDrafts(projectRoot);
+    for (const DocumentDraftInfo& draft : drafts) {
+        if (draft.documentPath.isEmpty()) {
+            continue;
+        }
+        QMessageBox box(this);
+        box.setIcon(QMessageBox::Question);
+        box.setWindowTitle(tr("Recover Unsaved Scene"));
+        box.setText(tr("Cakery found unsaved changes for \"%1\".")
+                        .arg(QFileInfo(draft.documentPath).fileName()));
+        box.setInformativeText(tr("Draft saved at %1. Recover the scene?").arg(draft.savedAt));
+        QPushButton* recover = box.addButton(tr("Recover"), QMessageBox::AcceptRole);
+        QPushButton* discard = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
+        box.setDefaultButton(recover);
+        box.exec();
+        if (box.clickedButton() == recover) {
+            Json documentJson;
+            EditorDocument document;
+            const bool parsed = m_documentRecovery->loadDraftDocument(draft, documentJson)
+                && EditorDocumentSerializer::fromJson(documentJson, document);
+            if (!parsed || !m_context.session().restoreRecoveredDocument(
+                    ToDodoeString(draft.documentPath), document)) {
+                if (m_console) {
+                    m_console->append(ConsoleLogLevel::Warning,
+                                      tr("Could not recover the draft for \"%1\".").arg(draft.documentPath),
+                                      QStringLiteral("Recovery"));
+                }
+                continue;
+            }
+            if (m_console) {
+                m_console->append(ConsoleLogLevel::Info,
+                                  tr("Recovered unsaved scene \"%1\" from draft.").arg(draft.documentPath),
+                                  QStringLiteral("Recovery"));
+            }
+        } else if (box.clickedButton() == discard) {
+            m_documentRecovery->removeDraft(projectRoot, draft.documentPath);
+        } else {
+            break;
+        }
     }
 }
 
@@ -1403,23 +2255,32 @@ bool EditorWindow::promptUnsavedChanges()
             }
         }
     }
-    if (m_scriptPanel && m_scriptPanel->hasUnsavedChanges()) {
-        QMessageBox box(this);
-        box.setIcon(QMessageBox::Question);
-        box.setWindowTitle(tr("Unsaved Scripts"));
-        box.setText(tr("Open scripts have unsaved changes. Save them before continuing?"));
-        QPushButton* save = box.addButton(tr("Save All"), QMessageBox::AcceptRole);
-        QPushButton* discard = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
-        QPushButton* cancel = box.addButton(tr("Cancel"), QMessageBox::RejectRole);
-        box.exec();
-        if (box.clickedButton() == cancel || box.clickedButton() == nullptr) {
-            return false;
-        }
-        if (box.clickedButton() == save) {
-            m_scriptPanel->saveAll();
-        } else if (box.clickedButton() == discard) {
-            m_scriptPanel->discardAll();
-        }
+    if (!promptUnsavedScripts()) {
+        return false;
+    }
+    return true;
+}
+
+bool EditorWindow::promptUnsavedScripts()
+{
+    if (!m_scriptPanel || !m_scriptPanel->hasUnsavedChanges()) {
+        return true;
+    }
+    QMessageBox box(this);
+    box.setIcon(QMessageBox::Question);
+    box.setWindowTitle(tr("Unsaved Scripts"));
+    box.setText(tr("Open scripts have unsaved changes. Save them before continuing?"));
+    QPushButton* save = box.addButton(tr("Save All"), QMessageBox::AcceptRole);
+    QPushButton* discard = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
+    QPushButton* cancel = box.addButton(tr("Cancel"), QMessageBox::RejectRole);
+    box.exec();
+    if (box.clickedButton() == cancel || box.clickedButton() == nullptr) {
+        return false;
+    }
+    if (box.clickedButton() == save) {
+        m_scriptPanel->saveAll();
+    } else if (box.clickedButton() == discard) {
+        m_scriptPanel->discardAll();
     }
     return true;
 }
@@ -1472,10 +2333,16 @@ bool EditorWindow::enterWorkspace(const QString& projectPath)
     if (projectInfo.isFile()) {
         project.projectFile = ToDodoeString(projectPath);
     }
+    m_suppressDraftCleanup = true;
     if (!m_shellViewModel->openProject(project)) {
+        m_suppressDraftCleanup = false;
         return false;
     }
     m_context.resources().setProjectRoot(FsPath(project.rootPath));
+    if (m_layoutController) {
+        m_layoutController->setProjectRoot(ToQString(project.rootPath));
+        reloadProjectWorkspaceLayout();
+    }
     if (m_projectLabel) {
         m_projectLabel->setText(QFileInfo(ToQString(project.rootPath)).fileName());
         m_projectLabel->setToolTip(ToQString(project.rootPath));
@@ -1509,6 +2376,7 @@ bool EditorWindow::enterWorkspace(const QString& projectPath)
                                   ToQString(m_shellViewModel->diagnostic()),
                                   QStringLiteral("Backend"));
             }
+            m_suppressDraftCleanup = false;
             return false;
         }
     }
@@ -1518,6 +2386,8 @@ bool EditorWindow::enterWorkspace(const QString& projectPath)
     if (m_scriptPanel) {
         m_scriptPanel->reopenProject();
     }
+    recoverProjectDrafts(ToQString(project.rootPath));
+    m_suppressDraftCleanup = false;
     return true;
 }
 
@@ -1538,9 +2408,14 @@ void EditorWindow::closeEvent(QCloseEvent* event)
         return;
     }
     m_closed = true;
-    if (m_layoutController) {
-        m_layoutController->save();
+    if (m_layoutAutosaveTimer) {
+        m_layoutAutosaveTimer->stop();
     }
+    if (m_draftAutosaveTimer) {
+        m_draftAutosaveTimer->stop();
+    }
+    saveWorkspaceNow();
+    removeCurrentDraft();
     if (m_safePointTimer) {
         m_safePointTimer->stop();
     }

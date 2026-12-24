@@ -269,6 +269,16 @@ void EditorDocumentModel::restoreDocument(const EditorDocument& document, bool d
     notifyChanged();
 }
 
+void EditorDocumentModel::restoreRecoveredDocument(const EditorDocument& document,
+                                                   const FsPath& path, bool dirty) {
+    m_document = document;
+    SyncHierarchyComponents(m_document);
+    m_path = path;
+    m_hasDocument = true;
+    m_dirty = dirty;
+    notifyChanged();
+}
+
 void EditorDocumentModel::newScene(const String& name, bool orthographic) {
     m_document = makeDefaultScene(name, orthographic);
     m_path.clear();

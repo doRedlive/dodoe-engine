@@ -41,6 +41,7 @@ private:
     bool canUpdateComponentSections() const;
     void updateSectionsSnapshot();
 
+    EditorWorkspaceContext& m_context;
     Scope<InspectorViewModel> m_viewModel;
     QVBoxLayout* m_layout = nullptr;
     QScrollArea* m_scroll = nullptr;
@@ -50,8 +51,6 @@ private:
     bool m_filterFocused = false;
     int m_scrollPosition = 0;
     QPointer<QLineEdit> m_nameEdit = nullptr;
-    DynamicArray<bool> m_componentExpanded;
-    DynamicArray<bool> m_managedComponentExpanded;
     DynamicArray<QPointer<QWidget>> m_nativeSections;
     DynamicArray<QPointer<QWidget>> m_managedSections;
     DynamicArray<Size_t> m_nativeSectionIndices;

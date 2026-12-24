@@ -4,6 +4,7 @@
 
 #include <QMainWindow>
 #include <QByteArray>
+#include <QHash>
 #include <QString>
 
 #include <utility>
@@ -24,6 +25,7 @@ class QToolBar;
 class QToolButton;
 
 namespace ads {
+class CDockAreaWidget;
 class CDockManager;
 class CDockWidget;
 class CFloatingDockContainer;
@@ -34,7 +36,10 @@ namespace cakery {
 
 enum class GizmoMode;
 
+struct EditorViewDescriptor;
+class DocumentRecovery;
 class EditorLayoutController;
+class EditorViewRegistry;
 class EditorWorkspaceContext;
 class ShellViewModel;
 class ConsolePanel;
@@ -56,6 +61,19 @@ public:
     ~EditorWindow() override;
 
     bool enterWorkspace(const QString& projectPath);
+
+    bool openView(const QString& viewId);
+    bool closeView(const QString& viewId);
+    void hideView(const QString& viewId);
+    void toggleAutoHideView(const QString& viewId);
+    void toggleMaximizeView(const QString& viewId);
+    void maximizeView(const QString& viewId);
+    void restoreMaximizedView();
+    QString maximizedViewId() const { return m_maximizedViewId; }
+
+    ads::CDockWidget* openDocumentTab(const QString& viewId, const QString& title,
+                                      const QString& iconName, QWidget* content);
+    void setDocumentDirty(const QString& viewId, bool dirty);
 
 signals:
     void returnToProjectManagerRequested();
@@ -92,9 +110,35 @@ private:
     void updateWindowTitle();
     void showMissingAssetReferences(Size_t count);
     bool promptUnsavedChanges();
+    bool promptUnsavedScripts();
     void updateAssetImportProgress();
     void refreshUndoRedoActions();
     void resetLayout();
+    void registerViews();
+    void registerView(const EditorViewDescriptor& descriptor, ads::CDockWidget* dock);
+    ads::CDockWidget* dockForView(const QString& viewId) const;
+    QString viewIdForDock(const ads::CDockWidget* dock) const;
+    void setupDockTabContextMenu(ads::CDockWidget* dock);
+    void showTabContextMenu(ads::CDockWidget* dock, const QPoint& globalPos);
+    void hideAllViewsExcept(const QString& keepViewId);
+    void toggleMaximizeActiveView();
+    void setupDockAreaTitleBar(ads::CDockAreaWidget* area);
+    void updateDockAreaMaximizeButtons();
+    void updateMaximizeViewAction();
+    void updateWorkspaceTabTitles();
+    void refreshLayoutMenu();
+    void saveLayoutPresetAs();
+    bool loadLayoutPreset(const QString& name);
+    void restoreWorkspaceLayout();
+    void reloadProjectWorkspaceLayout();
+    void applyWorkspaceLayoutState(const QByteArray& adsState, const QString& maximizedView);
+    QByteArray captureWorkspaceAdsState() const;
+    void maybeAutoSaveWorkspace();
+    void saveWorkspaceNow();
+    void maybeAutoSaveDraft();
+    void maybeClearDraft();
+    void removeCurrentDraft();
+    void recoverProjectDrafts(const QString& projectRoot);
     void toggleMaximize();
     void updateMaximizeButton();
     bool overInteractiveChild(const QPoint& pos) const;
@@ -103,6 +147,9 @@ private:
     EditorWorkspaceContext& m_context;
     Scope<ShellViewModel> m_shellViewModel;
     Scope<EditorLayoutController> m_layoutController;
+    Scope<EditorViewRegistry> m_viewRegistry;
+    Scope<DocumentRecovery> m_documentRecovery;
+    QHash<QString, ads::CDockWidget*> m_viewDocks;
     ads::CDockManager* m_dockManager = nullptr;
     ads::CDockWidget* m_sceneDock = nullptr;
     ads::CDockWidget* m_hierarchyDock = nullptr;
@@ -134,11 +181,23 @@ private:
     QMenuBar* m_menuBar = nullptr;
     QMenu* m_settingsMenu = nullptr;
     QMenu* m_windowMenu = nullptr;
+    QMenu* m_layoutMenu = nullptr;
+    QMenu* m_themeMenu = nullptr;
     QMenu* m_toolsMenu = nullptr;
     QMenu* m_editorWindowsMenu = nullptr;
     QTimer* m_editorWindowTimer = nullptr;
     DynamicArray<Pair<QString, ads::CDockWidget*>> m_editorWindowDocks;
     QAction* m_resetLayoutAction = nullptr;
+    QAction* m_maximizeViewAction = nullptr;
+    QTimer* m_layoutAutosaveTimer = nullptr;
+    QTimer* m_draftAutosaveTimer = nullptr;
+    QString m_maximizedViewId;
+    QByteArray m_preMaximizeState;
+    QString m_currentPresetName;
+    QByteArray m_lastSavedWorkspaceState;
+    QString m_lastSavedMaximizedView;
+    bool m_inWorkspaceStateApply = false;
+    bool m_suppressDraftCleanup = false;
     QToolButton* m_maxButton = nullptr;
     QAction* m_undoAction = nullptr;
     QAction* m_redoAction = nullptr;

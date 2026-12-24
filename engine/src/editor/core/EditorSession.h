@@ -55,6 +55,7 @@ public:
     bool openProject(ProjectDescriptor project);
     bool openDocument(const String& documentPath);
     bool saveDocument(const String& documentPath);
+    bool restoreRecoveredDocument(const String& documentPath, const EditorDocument& document);
     bool setStartScene(const String& path);
     String startScenePath() const;
     bool execute(EditorOperation command);

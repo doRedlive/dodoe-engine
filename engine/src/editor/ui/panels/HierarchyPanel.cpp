@@ -5,6 +5,7 @@
 #include "HierarchyPanel.h"
 
 #include "presentation/hierarchy/HierarchyViewModel.h"
+#include "core/document/EditorDocumentModel.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
 #include "ui/common/EditorIcons.h"
@@ -156,6 +157,7 @@ private:
 
 HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
     : QWidget(parent),
+      m_context(context),
       m_viewModel(create_scope<HierarchyViewModel>(
           context.documents(), context.selection(), context.assets(), context.events()))
 {
@@ -205,6 +207,16 @@ HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
     });
     connect(m_tree, &QTreeWidget::customContextMenuRequested, this, &HierarchyPanel::onContextMenu);
     connect(m_filter, &QLineEdit::textChanged, this, [this](const QString&) { applyFilter(); });
+    connect(m_tree, &QTreeWidget::itemExpanded, this, [this](QTreeWidgetItem* item) {
+        if (item) {
+            m_context.panelState().setHierarchyExpanded(sceneStateKey(), ItemUuid(item), true);
+        }
+    });
+    connect(m_tree, &QTreeWidget::itemCollapsed, this, [this](QTreeWidgetItem* item) {
+        if (item) {
+            m_context.panelState().setHierarchyExpanded(sceneStateKey(), ItemUuid(item), false);
+        }
+    });
 
     const auto addShortcut = [this](const QKeySequence& key, auto&& slot) {
         auto* shortcut = new QShortcut(key, m_tree);
@@ -231,6 +243,15 @@ HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
 
 HierarchyPanel::~HierarchyPanel() = default;
 
+QString HierarchyPanel::sceneStateKey() const
+{
+    const auto& documents = m_context.documentModel();
+    if (documents.hasDocument() && !documents.path().empty()) {
+        return ToQString(documents.path().string());
+    }
+    return QStringLiteral("untitled");
+}
+
 void HierarchyPanel::refresh()
 {
     UnorderedSet<UInt64> expanded;
@@ -240,6 +261,7 @@ void HierarchyPanel::refresh()
         }
     }
     const int scrollPosition = m_tree->verticalScrollBar()->value();
+    const QString sceneKey = sceneStateKey();
 
     QSignalBlocker blocker(m_tree);
     m_tree->clear();
@@ -251,7 +273,12 @@ void HierarchyPanel::refresh()
         item->setData(0, Qt::UserRole, QString::number(node.uuid));
         item->setFlags(item->flags() | Qt::ItemIsEditable | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
         item->setSelected(m_viewModel->isSelected(node.uuid));
-        if (expanded.contains(node.uuid)) {
+        bool nodeExpanded = expanded.contains(node.uuid);
+        bool storedExpanded = false;
+        if (m_context.panelState().hierarchyExpanded(sceneKey, node.uuid, storedExpanded)) {
+            nodeExpanded = storedExpanded;
+        }
+        if (nodeExpanded) {
             item->setExpanded(true);
         }
         if (!node.children.empty()) {

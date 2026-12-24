@@ -160,6 +160,10 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/services/ProjectConfig.h
     ${CMAKE_CURRENT_SOURCE_DIR}/services/ProjectConfig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/EditorWorkspaceContext.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/PanelStateStore.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/PanelStateStore.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/DocumentRecovery.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/DocumentRecovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/EditorIcons.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/QtStringInterop.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/ThemeController.h
@@ -185,6 +189,8 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/workflow/WorkflowViewModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorLayoutController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorLayoutController.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorViewRegistry.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorViewRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorWindow.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorWindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/SceneSurface.h
@@ -212,6 +218,8 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/panels/WorkflowPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/widgets/WorkflowGraphView.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/widgets/WorkflowGraphView.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/widgets/CollapsibleSection.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/widgets/CollapsibleSection.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/panels/InspectorPanel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/panels/InspectorPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/panels/ProjectPanel.h

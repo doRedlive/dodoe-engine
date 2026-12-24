@@ -232,6 +232,22 @@ bool EditorSession::saveDocument(const String& documentPath)
     return m_documentModel.save(target);
 }
 
+bool EditorSession::restoreRecoveredDocument(const String& documentPath, const EditorDocument& document)
+{
+    if (m_state != EditorSessionState::Ready && m_state != EditorSessionState::Degraded) {
+        return false;
+    }
+    if (documentPath.empty()) {
+        return false;
+    }
+    m_documentModel.restoreRecoveredDocument(document, FsPath(documentPath.c_str()), true);
+    m_selection.clear();
+    m_history.clear();
+    refreshManagedComponentSchema();
+    notifyDocumentChanged();
+    return true;
+}
+
 bool EditorSession::setStartScene(const String& path)
 {
     return m_backend && m_backend->setStartScene(path);

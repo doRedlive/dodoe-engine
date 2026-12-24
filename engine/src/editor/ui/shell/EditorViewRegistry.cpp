@@ -1,0 +1,41 @@
+// do@Redlive
+
+#include "dopch.h"
+
+#include "EditorViewRegistry.h"
+
+#include <algorithm>
+
+namespace cakery {
+
+void EditorViewRegistry::registerView(const EditorViewDescriptor& descriptor)
+{
+    if (descriptor.viewId.isEmpty()) {
+        return;
+    }
+    const auto existing = std::find_if(m_views.begin(), m_views.end(),
+        [&descriptor](const EditorViewDescriptor& entry) {
+            return entry.viewId == descriptor.viewId;
+        });
+    if (existing != m_views.end()) {
+        *existing = descriptor;
+        return;
+    }
+    m_views.push_back(descriptor);
+}
+
+bool EditorViewRegistry::contains(const QString& viewId) const
+{
+    return find(viewId) != nullptr;
+}
+
+const EditorViewDescriptor* EditorViewRegistry::find(const QString& viewId) const
+{
+    const auto existing = std::find_if(m_views.begin(), m_views.end(),
+        [&viewId](const EditorViewDescriptor& entry) {
+            return entry.viewId == viewId;
+        });
+    return existing == m_views.end() ? nullptr : &(*existing);
+}
+
+} // namespace cakery
