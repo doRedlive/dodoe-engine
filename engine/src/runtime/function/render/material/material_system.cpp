@@ -58,7 +58,7 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("MaterialSystem::shutdown", "shutdown");
         DO_INFO("MaterialSystem: releasing {} instance(s) and {} template(s)", m_instances.size(), m_templates.size());
         m_instances.clear();
-        m_shared_instance_buckets.clear();
+        m_shared_instance_owners.clear();
         m_next_shared_instance_id = 0;
         m_templates.clear();
         m_shader_library = nullptr;
@@ -503,6 +503,12 @@ namespace dodoe {
             return nullptr;
         }
 
+        const auto* tmpl = findTemplate(template_name);
+        if (!tmpl) {
+            DO_ERROR("MaterialSystem::getOrCreateInstance template not found: {}", template_name);
+            return nullptr;
+        }
+
         auto it = m_instances.find(name);
         if (it != m_instances.end()) {
             MaterialInstance& existing = it->second;
@@ -512,8 +518,10 @@ namespace dodoe {
             }
             existing.desc.template_name = template_name;
             existing.desc.param_overrides = param_overrides;
+            existing.tpl = tmpl;
             existing.resolved = false;
             existing.gpu_ready = false;
+            existing.texture_binding_set = {};
             if (!resolveInstance(name)) {
                 return nullptr;
             }
@@ -536,46 +544,47 @@ namespace dodoe {
         return findInstance(name);
     }
 
-    UInt64 MaterialSystem::computeSharedInstanceHash(
-        const String& template_name,
-        const UnorderedMap<String, MaterialParamValue>& param_overrides) const {
-        Size_t template_hash = 0;
-        hash_combine(template_hash, template_name);
-        Size_t params_hash = 0;
-        for (const auto& [name, value] : param_overrides) {
-            Size_t entry_hash = 0;
-            hash_combine(entry_hash, name);
-            const auto* bytes = reinterpret_cast<const UInt8*>(&value);
-            for (Size_t i = 0; i < sizeof(MaterialParamValue); ++i) {
-                hash_combine(entry_hash, bytes[i]);
-            }
-            params_hash ^= entry_hash + 0x9e3779b97f4a7c15ull + (params_hash << 6) + (params_hash >> 2);
-        }
-        return static_cast<UInt64>(template_hash ^ (params_hash + 0x9e3779b97f4a7c15ull + (template_hash << 6) + (template_hash >> 2)));
-    }
-
     const MaterialInstance* MaterialSystem::getOrCreateSharedInstance(
         const String& template_name,
+        const UInt64 owner_key,
         const UnorderedMap<String, MaterialParamValue>& param_overrides) {
         DO_PROFILE_SCOPE_CATEGORY("MaterialSystem::getOrCreateSharedInstance", "material");
         if (template_name.empty()) {
             DO_ERROR("MaterialSystem::getOrCreateSharedInstance: template name is required");
             return nullptr;
         }
+        const auto* tmpl = findTemplate(template_name);
+        if (!tmpl) {
+            DO_ERROR("MaterialSystem::getOrCreateSharedInstance template not found: {}", template_name);
+            return nullptr;
+        }
 
-        const UInt64 hash = computeSharedInstanceHash(template_name, param_overrides);
-        auto bucket_it = m_shared_instance_buckets.find(hash);
-        if (bucket_it != m_shared_instance_buckets.end()) {
-            for (const String& name : bucket_it->second) {
-                const auto it = m_instances.find(name);
-                if (it == m_instances.end()) {
-                    continue;
+        const auto owner_it = m_shared_instance_owners.find(owner_key);
+        if (owner_it != m_shared_instance_owners.end()) {
+            const auto inst_it = m_instances.find(owner_it->second);
+            if (inst_it != m_instances.end()) {
+                MaterialInstance& instance = inst_it->second;
+                const Bool same_desc = instance.desc.template_name == template_name &&
+                    ParamsEqual(instance.desc.param_overrides, param_overrides);
+                if (same_desc) {
+                    if (!instance.resolved) {
+                        resolveInstance(instance.desc.name);
+                    }
+                    return &instance;
                 }
-                if (it->second.desc.template_name == template_name &&
-                    ParamsEqual(it->second.desc.param_overrides, param_overrides)) {
-                    return &it->second;
+                const String instance_name = instance.desc.name;
+                instance.desc.template_name = template_name;
+                instance.desc.param_overrides = param_overrides;
+                instance.tpl = tmpl;
+                instance.resolved = false;
+                instance.gpu_ready = false;
+                instance.texture_binding_set = {};
+                if (!resolveInstance(instance_name)) {
+                    return nullptr;
                 }
+                return findInstance(instance_name);
             }
+            m_shared_instance_owners.erase(owner_it);
         }
 
         const String name = "Mat_Shared_" + template_name + "_" + std::to_string(m_next_shared_instance_id++);
@@ -593,7 +602,7 @@ namespace dodoe {
         if (!instance) {
             return nullptr;
         }
-        m_shared_instance_buckets[hash].push_back(name);
+        m_shared_instance_owners[owner_key] = name;
         return instance;
     }
 

@@ -19,6 +19,10 @@ namespace dodoe {
     }
 
     void PrimitiveRenderObject::appendInstanceSceneData(DynamicArray<InstanceSceneData>& out_instance_scene_data, const Matrix4f& world_transform) const {
+        const auto* lod = activeLOD();
+        if (!lod || !lod->isValid()) {
+            return;
+        }
         InstanceSceneData instance_scene_data{};
         instance_scene_data.model = world_transform;
         instance_scene_data.prev_model = world_transform;

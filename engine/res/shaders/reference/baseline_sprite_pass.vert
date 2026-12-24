@@ -18,6 +18,8 @@ layout(location = 2) flat out uint v_TexIndex;
 layout(set = DOE_SET_VIEW, binding = DOE_VIEW_BINDING_CONSTANTS) uniform SpriteCameraUBO
 {
     mat4 u_ViewProjection;
+    vec4 u_CameraRight;
+    vec4 u_CameraUp;
 };
 
 void main()
@@ -25,6 +27,7 @@ void main()
     vec2 position = i_Transform.xy;
     vec2 scale = i_Transform.zw;
     float rotation = i_RotationTexIndex.x;
+    float worldZ = i_RotationTexIndex.y;
     uint texIndex = floatBitsToUint(i_RotationTexIndex.z);
     vec2 uvMin = i_UVRect.xy;
     vec2 uvMax = i_UVRect.zw;
@@ -33,7 +36,8 @@ void main()
     float c = cos(rotation);
     float s = sin(rotation);
     mat2 rotationMatrix = mat2(c, -s, s, c);
-    vec2 worldPosition = rotationMatrix * (a_Position.xy * scale) + position;
+    vec2 rotatedLocalPosition = rotationMatrix * (a_Position.xy * scale);
+    vec2 worldPosition = rotatedLocalPosition + position;
 
     vec2 uv = a_UV;
     const uint flags = floatBitsToUint(i_ColorData.w);
@@ -47,5 +51,12 @@ void main()
         float((packedColor >> 8u) & 0xFFu) / 255.0,
         float((packedColor >> 0u) & 0xFFu) / 255.0);
     v_TexIndex = texIndex;
-    gl_Position = u_ViewProjection * vec4(worldPosition, 0.0, 1.0);
+    if ((flags & (1u << 9u)) != 0u) {
+        vec3 billboardPosition = vec3(position, worldZ)
+            + u_CameraRight.xyz * rotatedLocalPosition.x
+            + u_CameraUp.xyz * rotatedLocalPosition.y;
+        gl_Position = u_ViewProjection * vec4(billboardPosition, 1.0);
+    } else {
+        gl_Position = u_ViewProjection * vec4(worldPosition, worldZ, 1.0);
+    }
 }

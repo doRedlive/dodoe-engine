@@ -21,8 +21,15 @@
 #include "runtime/function/render/render_settings.h"
 #include "runtime/function/render/shader/shader_library.h"
 #include "runtime/function/graphics/gfx_pipeline_cache.h"
+#include "runtime/core/math/math.h"
 
 namespace dodoe {
+
+    struct alignas(16) SpriteCameraData {
+        Matrix4f view_projection{1.0f};
+        Vector4f camera_right{1.0f, 0.0f, 0.0f, 0.0f};
+        Vector4f camera_up{0.0f, 1.0f, 0.0f, 0.0f};
+    };
 
     struct SpritePassParameters {
         RenderGraphTextureHandle color_target{};
@@ -117,13 +124,17 @@ namespace dodoe {
 
                 RenderGraphBufferDesc vp_desc{};
                 vp_desc.desc = GfxBufferDesc()
-                    .setByteSize(sizeof(Matrix4f))
+                    .setByteSize(sizeof(SpriteCameraData))
                     .setIsConstantBuffer(true)
                     .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
-                    .setDebugName("RDG SpriteVP");
-                parameters.vp_buffer = pass_builder.createTransientBuffer(vp_desc, "SpriteVpBuffer");
-                const Matrix4f projection = context.view.getViewProjectionMatrix();
-                pass_builder.uploadBuffer(parameters.vp_buffer, &projection, sizeof(projection));
+                    .setDebugName("RDG SpriteCamera");
+                parameters.vp_buffer = pass_builder.createTransientBuffer(vp_desc, "SpriteCameraBuffer");
+                SpriteCameraData camera_data{};
+                camera_data.view_projection = context.view.getViewProjectionMatrix();
+                const Matrix4f camera_world = Math::Inverse(context.view.getViewMatrix());
+                camera_data.camera_right = Vector4f(Math::Normalize(Vector3f(camera_world[0])), 0.0f);
+                camera_data.camera_up = Vector4f(Math::Normalize(Vector3f(camera_world[1])), 0.0f);
+                pass_builder.uploadBuffer(parameters.vp_buffer, &camera_data, sizeof(camera_data));
                 pass_builder.readBuffer(parameters.vp_buffer, RenderGraphBufferUsage::Constant);
 
                 UnorderedSet<UInt32> texture_slots;

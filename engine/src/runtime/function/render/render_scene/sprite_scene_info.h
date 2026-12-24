@@ -51,6 +51,7 @@ namespace dodoe {
     constexpr UInt32 kSpriteFlagOutline      = 1 << 6;
     constexpr UInt32 kSpriteFlagFlipDiagonal = 1 << 7;
     constexpr UInt32 kSpriteFlagShear        = 1 << 8;
+    constexpr UInt32 kSpriteFlagBillboard    = 1 << 9;
 
     struct QuadVertex {
         Float px, py, pz;

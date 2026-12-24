@@ -7,6 +7,8 @@
 #include "cached_mesh_draw_command.h"
 #include "mesh_draw_list.h"
 
+#include <iterator>
+
 namespace dodoe {
 
     struct MeshPassThreadLocalCommandStorage {
@@ -65,14 +67,22 @@ namespace dodoe {
         }
 
         void mergeThreadLocal(const Size_t view_index,
-                              const DynamicArray<MeshPassThreadLocalCommandStorage>& local_storages) {
+                              DynamicArray<MeshPassThreadLocalCommandStorage>& local_storages) {
             DO_ASSERT(view_index < m_draw_lists.size(), "MeshPassCommandStorage merge view index out of range");
             if (view_index >= m_draw_lists.size()) {
                 return;
             }
             auto& destination = m_draw_lists[view_index].sources;
+            Size_t total_size = destination.size();
             for (const auto& local : local_storages) {
-                destination.insert(destination.end(), local.sources.begin(), local.sources.end());
+                total_size += local.sources.size();
+            }
+            destination.reserve(total_size);
+            for (auto& local : local_storages) {
+                destination.insert(destination.end(),
+                    std::make_move_iterator(local.sources.begin()),
+                    std::make_move_iterator(local.sources.end()));
+                local.sources.clear();
             }
         }
 

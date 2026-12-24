@@ -50,14 +50,16 @@ namespace dodoe {
                 const Bool canMergeIndexRange = contiguous_index_range &&
                     source.instance.instance_offset == previous.instance.instance_offset &&
                     previous_args.instanceCount == current_args.instanceCount;
-                const Bool has_frame_lifetime = previous.lifetime == CommandLifetime::Frame ||
-                    source.lifetime == CommandLifetime::Frame;
-                if (has_frame_lifetime && previous.command.canMergeWith(source.command) &&
+                if (previous.command.canMergeWith(source.command) &&
                     IsSamePrimitiveShaderData(previous.shader_data, source.shader_data) &&
                     (canMergeInstances || canMergeIndexRange)) {
                     previous.command.mergeDrawArguments(source.command);
-                    previous.lifetime = CommandLifetime::Frame;
+                    if (previous.lifetime == CommandLifetime::Frame ||
+                        source.lifetime == CommandLifetime::Frame) {
+                        previous.lifetime = CommandLifetime::Frame;
+                    }
                     previous.has_cache_key = false;
+                    previous.sort_key = previous.command.getSortKey(0);
                     continue;
                 }
             }
@@ -82,7 +84,7 @@ namespace dodoe {
             for (auto& source : sources) {
                 if (source.lifetime == CommandLifetime::Cached && source.has_cache_key) {
                     source.instance.cmd_index = cache.findOrCreate(
-                        source.cache_key, MeshDrawCommand(source.command), source.shader_data);
+                        source.cache_key, source.command, source.shader_data);
                 }
             }
         }
@@ -99,15 +101,22 @@ namespace dodoe {
             if (sources.size() > 1) {
                 std::stable_sort(sources.begin(), sources.end(),
                     [](const MeshDrawCommandSource& lhs, const MeshDrawCommandSource& rhs) {
-                        const Bool transparent = lhs.command.getPassType() == MeshPassType::Transparent;
-                        if (transparent && lhs.instance.sort_depth != rhs.instance.sort_depth) {
-                            return lhs.instance.sort_depth > rhs.instance.sort_depth;
+                        const Bool lhs_transparent =
+                            lhs.command.getPassType() == MeshPassType::Transparent;
+                        const Bool rhs_transparent =
+                            rhs.command.getPassType() == MeshPassType::Transparent;
+                        if (lhs_transparent != rhs_transparent) {
+                            return !lhs_transparent;
                         }
-                        if (transparent && lhs.instance.depth_bucket != rhs.instance.depth_bucket) {
-                            return lhs.instance.depth_bucket > rhs.instance.depth_bucket;
+                        if (lhs_transparent) {
+                            if (lhs.instance.sort_depth != rhs.instance.sort_depth) {
+                                return lhs.instance.sort_depth > rhs.instance.sort_depth;
+                            }
+                            if (lhs.instance.depth_bucket != rhs.instance.depth_bucket) {
+                                return lhs.instance.depth_bucket > rhs.instance.depth_bucket;
+                            }
                         }
-                        return lhs.command.getSortKey(transparent ? lhs.instance.depth_bucket : 0) <
-                            rhs.command.getSortKey(transparent ? rhs.instance.depth_bucket : 0);
+                        return lhs.sort_key < rhs.sort_key;
                     });
                 for (UInt32 source_index = 0; source_index < sources.size(); ++source_index) {
                     sources[source_index].instance.cmd_index = source_index;
@@ -122,7 +131,12 @@ namespace dodoe {
             gpu_buckets.clear();
             for (UInt32 source_index = 0; source_index < sources.size(); ++source_index) {
                 const auto key = sources[source_index].command.getBucketKey();
-                if (gpu_buckets.empty() || !(gpu_buckets.back().key == key)) {
+                const Bool same_bucket = !gpu_buckets.empty() &&
+                    gpu_buckets.back().key == key &&
+                    IsSamePrimitiveShaderData(
+                        sources[gpu_buckets.back().first_source].shader_data,
+                        sources[source_index].shader_data);
+                if (!same_bucket) {
                     gpu_buckets.push_back(MeshDrawGpuBucket{
                         key, sources[source_index].command, source_index, 1});
                 } else {

@@ -464,13 +464,16 @@ namespace dodoe {
     };
 
     struct GfxDrawState {
+        static constexpr UInt32 kMaxBindingSets = 8;
+        static constexpr UInt32 kMaxVertexBuffers = 4;
+
         GfxGraphicsPipelineHandle pipeline{};
         GfxFramebufferHandle framebuffer{};
         GfxViewportState viewport{};
         GfxColor blend_constant_color{};
         UInt8 dynamic_stencil_ref_value{0};
-        DynamicArray<GfxBindingSetHandle> bindings{};
-        DynamicArray<GfxVertexBindingDesc> vertex_buffers{};
+        cutie::static_vector<GfxBindingSetHandle, kMaxBindingSets> bindings{};
+        cutie::static_vector<GfxVertexBindingDesc, kMaxVertexBuffers> vertex_buffers{};
         GfxIndexBindingDesc index_buffer{};
         GfxBufferHandle indirect_params{};
         GfxBufferHandle indirect_count_buffer{};
@@ -488,8 +491,10 @@ namespace dodoe {
     };
 
     struct GfxComputeDispatchState {
+        static constexpr UInt32 kMaxBindingSets = 4;
+
         GfxComputePipelineHandle pipeline{};
-        DynamicArray<GfxBindingSetHandle> bindings{};
+        cutie::static_vector<GfxBindingSetHandle, kMaxBindingSets> bindings{};
         GfxBufferHandle indirect_params{};
 
         GfxComputeDispatchState& setPipeline(GfxComputePipelineHandle value) { pipeline = value; return *this; }

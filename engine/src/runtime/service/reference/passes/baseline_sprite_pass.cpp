@@ -20,6 +20,12 @@ namespace dodoe {
 
     namespace {
         constexpr UInt32 kInitialInstanceCapacity = 256;
+
+        struct alignas(16) BaselineSpriteCameraData {
+            Matrix4f view_projection{1.0f};
+            Vector4f camera_right{1.0f, 0.0f, 0.0f, 0.0f};
+            Vector4f camera_up{0.0f, 1.0f, 0.0f, 0.0f};
+        };
     }
 
     Bool BaselineSpritePass::initialize(const BaselinePassContext& context) {
@@ -69,7 +75,7 @@ namespace dodoe {
             baseline::FindShader(m_shader_library, "reference/baseline_sprite_pass.vert"));
 
         GfxBufferDesc vp_desc;
-        vp_desc.setByteSize(sizeof(Matrix4f))
+        vp_desc.setByteSize(sizeof(BaselineSpriteCameraData))
             .setIsConstantBuffer(true)
             .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
             .setDebugName("BaselineSpriteVP");
@@ -230,8 +236,12 @@ namespace dodoe {
         RenderFrameCounters::Self().addBarrier(); m_command_list->commitBarriers();
         m_command_list->writeBuffer(m_instance_buffer.Get(), instances.data(),
             instances.size() * sizeof(SpriteInstance));
-        const Matrix4f view_projection = view.getViewProjectionMatrix();
-        m_command_list->writeBuffer(m_vp_buffer.Get(), &view_projection, sizeof(view_projection));
+        BaselineSpriteCameraData camera_data{};
+        camera_data.view_projection = view.getViewProjectionMatrix();
+        const Matrix4f camera_world = Math::Inverse(view.getViewMatrix());
+        camera_data.camera_right = Vector4f(Math::Normalize(Vector3f(camera_world[0])), 0.0f);
+        camera_data.camera_up = Vector4f(Math::Normalize(Vector3f(camera_world[1])), 0.0f);
+        m_command_list->writeBuffer(m_vp_buffer.Get(), &camera_data, sizeof(camera_data));
         if (!m_quad_buffers_initialized) {
             m_command_list->writeBuffer(m_quad_vertex_buffer.Get(), kQuadVertices, sizeof(kQuadVertices));
             m_command_list->writeBuffer(m_quad_index_buffer.Get(), kQuadIndices, sizeof(kQuadIndices));

@@ -68,7 +68,7 @@ namespace dodoe {
 
     UInt32 MeshDrawCommandCache::findOrCreate(
         const MeshDrawCommandCacheKey& key,
-        MeshDrawCommand&& cmd,
+        const MeshDrawCommand& cmd,
         const PrimitiveMeshDrawShaderData& shader_data) {
         const auto exact = m_key_to_index.find(key);
         if (exact != m_key_to_index.end()) {
@@ -82,7 +82,7 @@ namespace dodoe {
             const UInt32 index = loose->second;
             m_key_to_index.erase(m_keys[index]);
             m_keys[index] = key;
-            m_commands[index] = std::move(cmd);
+            m_commands[index] = cmd;
             m_shader_data[index] = shader_data;
             m_last_used_frame[index] = m_frame_index;
             m_key_to_index[key] = index;
@@ -90,7 +90,7 @@ namespace dodoe {
         }
 
         const UInt32 index = static_cast<UInt32>(m_commands.size());
-        m_commands.push_back(std::move(cmd));
+        m_commands.push_back(cmd);
         m_shader_data.push_back(shader_data);
         m_last_used_frame.push_back(m_frame_index);
         m_keys.push_back(key);

@@ -22,6 +22,8 @@
 #include "runtime/function/render/render_settings.h"
 #include "runtime/function/render/render_service/binding_resource_cache.h"
 #include "runtime/function/render/mesh_draw/lit_mesh_processor.h"
+#include "runtime/function/render/mesh_draw/mesh_batch.h"
+#include "runtime/function/render/material/material_system.h"
 #include "runtime/function/render/render_pipeline/shadow/shadow_system.h"
 #include "runtime/core/context/system_context.h"
 #include "runtime/core/thread/thread_pool.h"
@@ -64,6 +66,55 @@ namespace dodoe {
                 relevance.setRelevant(pass_type, primitive.hasRelevantBatch(pass_type));
             }
             return relevance;
+        }
+
+        struct InstancePackingKey {
+            Size_t material{0};
+            Size_t vertex_buffer{0};
+            Size_t index_buffer{0};
+            UInt32 index_count{0};
+            UInt32 start_index{0};
+            Int32 base_vertex{0};
+            UInt32 primitive_index{0};
+        };
+
+        static InstancePackingKey MakeInstancePackingKey(const PrimitiveSceneInfo& primitive,
+                                                         const UInt32 primitive_index) {
+            InstancePackingKey key{};
+            key.primitive_index = primitive_index;
+            for (const auto& batch : primitive.getMeshBatches()) {
+                if (!batch.isValid()) {
+                    continue;
+                }
+                if (!batch.isRelevant(MeshPassType::Opaque) && !batch.isRelevant(MeshPassType::Transparent)) {
+                    continue;
+                }
+                const auto* material = batch.getMaterialInstance();
+                key.material = material
+                    ? static_cast<Size_t>(std::hash<String>{}(material->desc.name)) : 0;
+                for (const auto& element : batch.getElements()) {
+                    if (!element.isValid()) {
+                        continue;
+                    }
+                    key.vertex_buffer = reinterpret_cast<Size_t>(element.vertex_buffer.get());
+                    key.index_buffer = reinterpret_cast<Size_t>(element.index_buffer.get());
+                    key.index_count = element.index_count;
+                    key.start_index = element.index_offset;
+                    key.base_vertex = static_cast<Int32>(element.vertex_offset);
+                    return key;
+                }
+            }
+            return key;
+        }
+
+        static Bool IsLessInstancePackingKey(const InstancePackingKey& lhs, const InstancePackingKey& rhs) {
+            if (lhs.material != rhs.material) return lhs.material < rhs.material;
+            if (lhs.vertex_buffer != rhs.vertex_buffer) return lhs.vertex_buffer < rhs.vertex_buffer;
+            if (lhs.index_buffer != rhs.index_buffer) return lhs.index_buffer < rhs.index_buffer;
+            if (lhs.index_count != rhs.index_count) return lhs.index_count < rhs.index_count;
+            if (lhs.start_index != rhs.start_index) return lhs.start_index < rhs.start_index;
+            if (lhs.base_vertex != rhs.base_vertex) return lhs.base_vertex < rhs.base_vertex;
+            return lhs.primitive_index < rhs.primitive_index;
         }
 
     } // namespace
@@ -122,25 +173,52 @@ namespace dodoe {
                 view_family.getDeltaSeconds(), 0.0f, 0.0f);
             Size_t total_instance_count = 0;
             for (const auto* primitive : mesh_ext.visible_primitives) {
-                if (primitive) { primitive->advanceMotionFrame(); }
-                total_instance_count += primitive ? primitive->getInstanceCount() : 1;
+                if (primitive) {
+                    primitive->advanceMotionFrame();
+                    total_instance_count += primitive->getInstanceSceneData().size();
+                } else {
+                    total_instance_count += 1;
+                }
             }
+            mesh_ext.instance_scene_data.clear();
             mesh_ext.instance_scene_data.reserve(total_instance_count);
             mesh_ext.primitive_instance_offsets.resize(mesh_ext.visible_primitives.size());
-            UInt32 instance_offset = 0;
-            for (Size_t primitive_index = 0; primitive_index < mesh_ext.visible_primitives.size(); ++primitive_index) {
+
+            const Size_t visible_count = mesh_ext.visible_primitives.size();
+            DynamicArray<UInt32> packing_order;
+            packing_order.resize(visible_count);
+            DynamicArray<InstancePackingKey> packing_keys;
+            packing_keys.resize(visible_count);
+            for (Size_t primitive_index = 0; primitive_index < visible_count; ++primitive_index) {
+                packing_order[primitive_index] = static_cast<UInt32>(primitive_index);
                 const auto* primitive = mesh_ext.visible_primitives[primitive_index];
-                mesh_ext.primitive_instance_offsets[primitive_index] = instance_offset;
                 if (primitive) {
-                    instance_offset += primitive->getInstanceCount();
-                    for (const auto& inst_data : primitive->getInstanceSceneData()) {
-                        mesh_ext.instance_scene_data.push_back(inst_data);
-                    }
+                    packing_keys[primitive_index] = MakeInstancePackingKey(
+                        *primitive, static_cast<UInt32>(primitive_index));
                 } else {
-                    instance_offset += 1;
-                    InstanceSceneData inst_scene_data{};
-                    mesh_ext.instance_scene_data.push_back(inst_scene_data);
+                    InstancePackingKey key{};
+                    key.primitive_index = static_cast<UInt32>(primitive_index);
+                    packing_keys[primitive_index] = key;
                 }
+            }
+            std::sort(packing_order.begin(), packing_order.end(),
+                [&packing_keys](const UInt32 lhs, const UInt32 rhs) {
+                    return IsLessInstancePackingKey(packing_keys[lhs], packing_keys[rhs]);
+                });
+
+            UInt32 instance_offset = 0;
+            for (const UInt32 primitive_index : packing_order) {
+                mesh_ext.primitive_instance_offsets[primitive_index] = instance_offset;
+                const auto* primitive = mesh_ext.visible_primitives[primitive_index];
+                if (!primitive) {
+                    mesh_ext.instance_scene_data.push_back(InstanceSceneData{});
+                    instance_offset += 1;
+                    continue;
+                }
+                const auto& instances = primitive->getInstanceSceneData();
+                instance_offset += static_cast<UInt32>(instances.size());
+                mesh_ext.instance_scene_data.insert(
+                    mesh_ext.instance_scene_data.end(), instances.begin(), instances.end());
             }
             auto& ext = view.getOrCreateExtension<MeshViewExtension>();
             ext.primitive_mesh_pass_relevance.clear();

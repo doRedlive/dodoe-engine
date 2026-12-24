@@ -16,6 +16,7 @@
 namespace dodoe {
     namespace {
         constexpr UInt32 kVolatileConstantBufferVersions = 4096;
+        constexpr UInt32 kPrimitiveConstantBufferVersions = 16384;
 
         GfxGraphicsPipelineDesc MakeLitPipelineDesc(const MeshPassPipelineContext& context,
                                                     const GfxBindingLayoutHandle& global_binding_layout,
@@ -139,7 +140,7 @@ namespace dodoe {
                 .setByteSize(static_cast<UInt32>(sizeof(PrimitiveMeshDrawShaderData)))
                 .setIsConstantBuffer(true)
                 .setIsVolatile(true)
-                .setMaxVersions(kVolatileConstantBufferVersions)
+                .setMaxVersions(kPrimitiveConstantBufferVersions)
                 .setDebugName("LitMeshProcessor Primitive ConstantBuffer"));
         m_global_binding_set = binding_cache.getOrCreate(
             GetRenderResourceCommands(),

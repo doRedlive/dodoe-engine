@@ -24,6 +24,10 @@ namespace dodoe {
         cutie::BufferHandle m_vertex_buffer{};
         cutie::BufferHandle m_index_buffer{};
         cutie::BufferHandle m_constant_buffer{};
+        UInt32 m_vertex_capacity{0};
+        UInt32 m_index_capacity{0};
+
+        void ensureBufferCapacity(UInt32 vertex_count, UInt32 index_count);
 
     public:
         Bool initialize(const BaselinePassContext& context) override;

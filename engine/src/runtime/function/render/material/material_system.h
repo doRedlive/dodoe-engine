@@ -145,6 +145,7 @@ namespace dodoe {
 
         const MaterialInstance* getOrCreateSharedInstance(
             const String& template_name,
+            const UInt64 owner_key,
             const UnorderedMap<String, MaterialParamValue>& param_overrides);
 
         GfxBindingSetHandle getTextureBindingSet(const MaterialInstance* instance) const;
@@ -175,8 +176,6 @@ namespace dodoe {
 
         static bool ParamsEqual(const UnorderedMap<String, MaterialParamValue>& a,
                                 const UnorderedMap<String, MaterialParamValue>& b);
-        UInt64 computeSharedInstanceHash(const String& template_name,
-                                         const UnorderedMap<String, MaterialParamValue>& param_overrides) const;
         void getResolvedParams(const String& instance_name,
                                UnorderedMap<String, MaterialParamValue>& out_params) const;
 
@@ -188,7 +187,7 @@ namespace dodoe {
 
         UnorderedMap<String, MaterialTemplate> m_templates{};
         UnorderedMap<String, MaterialInstance> m_instances{};
-        UnorderedMap<UInt64, DynamicArray<String>> m_shared_instance_buckets{};
+        UnorderedMap<UInt64, String> m_shared_instance_owners{};
         UInt64 m_next_shared_instance_id{0};
 
         ShaderLibrary* m_shader_library{nullptr};

@@ -20,6 +20,8 @@ layout(location = 4) out float v_ShapeParam;
 layout(set = DOE_SET_VIEW, binding = DOE_VIEW_BINDING_CONSTANTS) uniform SpriteCameraUBO
 {
     mat4 u_ViewProjection;
+    vec4 u_CameraRight;
+    vec4 u_CameraUp;
 };
 
 void main()
@@ -40,7 +42,8 @@ void main()
     mat2 rotationMatrix = mat2(c, -s, s, c);
     vec2 localPosition = a_Position.xy * scale;
     if ((flags & 256u) != 0u) { localPosition.x += a_Position.y * shapeParam; }
-    vec2 worldPosition = rotationMatrix * localPosition + position;
+    vec2 rotatedLocalPosition = rotationMatrix * localPosition;
+    vec2 worldPosition = rotatedLocalPosition + position;
 
     vec2 uv = a_UV;
     if ((flags & 1u) != 0u) { uv.x = 1.0 - uv.x; }  // kSpriteFlagFlipX
@@ -57,5 +60,12 @@ void main()
     v_TexIndex = texIndex;
     v_Flags = flags;
     v_ShapeParam = shapeParam;
-    gl_Position = u_ViewProjection * vec4(worldPosition, worldZ, 1.0);
+    if ((flags & (1u << 9u)) != 0u) {
+        vec3 billboardPosition = vec3(position, worldZ)
+            + u_CameraRight.xyz * rotatedLocalPosition.x
+            + u_CameraUp.xyz * rotatedLocalPosition.y;
+        gl_Position = u_ViewProjection * vec4(billboardPosition, 1.0);
+    } else {
+        gl_Position = u_ViewProjection * vec4(worldPosition, worldZ, 1.0);
+    }
 }

@@ -4,7 +4,7 @@
 
 #include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/object/pptr.h"
-#include "runtime/function/world/particle_effect.h"
+#include "runtime/function/particle/particle_effect.h"
 #include "runtime/resource/asset/types/particle_effect_asset.h"
 
 REFLECTION_TYPE(ParticleEmitterComponent)

@@ -5,7 +5,7 @@
 #include "runtime/function/world/systems/system.h"
 #include "runtime/function/world/components.h"
 
-#include <mutex>
+#include <array>
 #include <variant>
 
 namespace dodoe {
@@ -36,6 +36,11 @@ namespace dodoe {
     };
 
     class ParticleRunSystem final : public System {
+        struct ParticleTrailHistory {
+            std::array<Vector3f, 12> points{};
+            Size_t count{0};
+        };
+
         struct ParticlePool {
             DynamicArray<Vector3f> position;
             DynamicArray<Vector3f> velocity;
@@ -44,6 +49,8 @@ namespace dodoe {
             DynamicArray<Float> base_size;
             DynamicArray<Float> rotation;
             DynamicArray<Vector4f> base_color;
+            DynamicArray<ParticleTrailHistory> trail_history;
+            Bool has_trails{false};
         };
 
         struct EmitterRuntime {
@@ -56,6 +63,8 @@ namespace dodoe {
             UInt64 rng_state{1};
             UInt32 pending_burst{0};
             UUID render_batch_id{};
+            ParticleRendererKind submitted_renderer{ParticleRendererKind::Sprite};
+            Bool render_batch_submitted{false};
         };
 
         struct EffectRuntime {
@@ -74,6 +83,7 @@ namespace dodoe {
         };
 
         enum class CommandKind : UInt8 { Play, Pause, Resume, Stop, Restart, Burst, SetParameter };
+        enum class InstanceInitResult : UInt8 { Initialized, WaitingForResource, Failed };
         struct Command {
             CommandKind kind{CommandKind::Play};
             ParticleHandle handle{};
@@ -85,7 +95,6 @@ namespace dodoe {
             ParticleValue value{0.0f};
         };
 
-        mutable std::mutex m_mutex;
         DynamicArray<Command> m_commands;
         UnorderedMap<UUID, EffectRuntime> m_instances;
         UnorderedMap<UUID, ParticleHandle> m_auto_handles;
@@ -111,15 +120,23 @@ namespace dodoe {
     private:
         void enqueue(Command command);
         void consumeCommands(Registry& reg);
-        Bool initializeInstance(Registry& reg, const Command& command);
+        InstanceInitResult initializeInstance(Registry& reg, const Command& command);
         void updateInstance(EffectRuntime& instance, const Matrix4f& world_transform, Float dt);
         void simulateStep(EffectRuntime& instance, const Matrix4f& world_transform, Float dt);
         void emitParticle(EffectRuntime& instance, EmitterRuntime& emitter, const Matrix4f& world_transform);
         void submitEmitter(EffectRuntime& instance, EmitterRuntime& emitter, const Matrix4f& world_transform);
+        void submitSpriteEmitter(EffectRuntime& instance, EmitterRuntime& emitter, const Matrix4f& world_transform);
+        void submitMeshEmitter(EmitterRuntime& emitter, const Matrix4f& world_transform);
         void removeInstance(EffectRuntime& instance);
-        static Float random01(EmitterRuntime& emitter);
-        static Float randomRange(EmitterRuntime& emitter, const ParticleFloatRange& range);
-        static void swapRemove(ParticlePool& pool, Size_t index);
+        static Vector3f TransformPoint(const Matrix4f& matrix, const Vector3f& point);
+        static Vector3f TransformVector(const Matrix4f& matrix, const Vector3f& vector);
+        static UInt32 PackColor(const Vector4f& color);
+        static Vector4f EvaluateColor(const DynamicArray<ParticleColorKey>& keys, Float time, const Vector4f& fallback);
+        static Float EvaluateSize(const DynamicArray<ParticleFloatKey>& keys, Float time);
+        static Float Random01(EmitterRuntime& emitter);
+        static Float RandomRange(EmitterRuntime& emitter, const ParticleFloatRange& range);
+        static void SwapRemove(ParticlePool& pool, Size_t index);
+        static void RemoveEmitterBatch(EmitterRuntime& emitter);
     };
 
 } // namespace dodoe

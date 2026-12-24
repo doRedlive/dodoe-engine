@@ -461,8 +461,13 @@ namespace dodoe {
                 DO_WARN("RenderScene: material resolve failed");
             }
 
+            UInt64 material_owner_key = 0;
+            if (material_handle.isAssigned()) {
+                material_owner_key = (static_cast<UInt64>(material_handle.generation) << 32) |
+                    static_cast<UInt64>(static_cast<UInt32>(material_handle.id));
+            }
             auto* material_instance = const_cast<MaterialInstance*>(
-                material_system->getOrCreateSharedInstance("GBuffer", overrides));
+                material_system->getOrCreateSharedInstance("GBuffer", material_owner_key, overrides));
             batch.setMaterialInstance(material_instance);
         }
     }

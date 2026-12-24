@@ -23,6 +23,8 @@ namespace dodoe {
         DriveMode mode{ DriveMode::Animated };
         META(Enable)
         bool enabled{ true };
+        META(Enable)
+        float ragdoll_blend{ 1.0f };
     };
 
 } // dodoe

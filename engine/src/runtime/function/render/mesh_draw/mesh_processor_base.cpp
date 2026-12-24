@@ -8,6 +8,8 @@
 #include "runtime/function/render/material/material_system.h"
 #include "../render_scene/primitive_scene_info.h"
 
+#include <cstring>
+
 namespace dodoe {
 
     const GfxBindingLayoutHandle& MeshPassProcessor::getPrimitiveBindingLayout() const {
@@ -119,7 +121,7 @@ namespace dodoe {
             const UInt32 primitive_first_instance = context.primitive_instance_offsets &&
                 primitive_index < context.primitive_instance_offsets->size()
                 ? (*context.primitive_instance_offsets)[primitive_index] : first_instance;
-            first_instance += primitive->getInstanceCount();
+            first_instance += static_cast<UInt32>(primitive->getInstanceSceneData().size());
             const Bool is_dynamic = primitive->getMobility() == PrimitiveMobility::Movable;
             if (!shouldDrawPrimitive(*primitive)) {
                 continue;
@@ -222,6 +224,8 @@ namespace dodoe {
                         source.cache_key = cache_key;
                         source.has_cache_key = true;
                     }
+                    source.sort_key = source.command.getSortKey(
+                        m_pass_type == MeshPassType::Transparent ? source.instance.depth_bucket : 0);
                     source.instance.cmd_index = static_cast<UInt32>(context.command_sources.size());
                     context.command_sources.push_back(std::move(source));
                 }
@@ -244,8 +248,9 @@ namespace dodoe {
             return;
         }
 
-        for (Size_t source_index = 0; source_index < sources.size(); ++source_index) {
-            const auto& source = sources[source_index];
+        Bool has_last_shader_data = false;
+        PrimitiveMeshDrawShaderData last_shader_data{};
+        for (const auto& source : sources) {
             const MeshDrawCommand* command = &source.command;
             if (source.lifetime == CommandLifetime::Cached && source.has_cache_key && cached_commands &&
                 source.instance.cmd_index < cached_commands->size()) {
@@ -260,32 +265,44 @@ namespace dodoe {
             }
 
             if (primitive_cb) {
-                command_list.writeBuffer(primitive_cb, &source.shader_data,
-                    sizeof(PrimitiveMeshDrawShaderData));
-            }
-
-            auto binding_sets = cmd.getBindingSets();
-            if (pass_binding_set && *pass_binding_set) {
-                binding_sets[static_cast<Size_t>(ShaderParameterSet::Pass)] = *pass_binding_set;
-            }
-            DynamicArray<GfxBindingSetHandle> binding_set_list{};
-            for (const auto& binding_set : binding_sets) {
-                if (binding_set) {
-                    binding_set_list.push_back(binding_set);
+                if (!has_last_shader_data ||
+                    std::memcmp(&last_shader_data, &source.shader_data,
+                        sizeof(PrimitiveMeshDrawShaderData)) != 0) {
+                    command_list.writeBuffer(primitive_cb, &source.shader_data,
+                        sizeof(PrimitiveMeshDrawShaderData));
+                    last_shader_data = source.shader_data;
+                    has_last_shader_data = true;
                 }
             }
 
-            DynamicArray<GfxVertexBindingDesc> vertex_bindings = cmd.getVertexBindings();
+            GfxDrawState draw_state{};
+            draw_state.setFramebuffer(framebuffer)
+                .setPipeline(cmd.getPipeline())
+                .setViewport(viewport_state)
+                .setIndexBuffer(cmd.getIndexBinding());
+            const auto& binding_sets = cmd.getBindingSets();
+            for (Size_t set_index = 0; set_index < binding_sets.size(); ++set_index) {
+                GfxBindingSetHandle binding_set = binding_sets[set_index];
+                if (pass_binding_set && *pass_binding_set &&
+                    set_index == static_cast<Size_t>(ShaderParameterSet::Pass)) {
+                    binding_set = *pass_binding_set;
+                }
+                if (binding_set) {
+                    draw_state.addBindingSet(binding_set);
+                }
+            }
+            for (const auto& vertex_binding : cmd.getVertexBindings()) {
+                draw_state.addVertexBuffer(vertex_binding);
+            }
             if (primitive_scene_buffer) {
-                vertex_bindings.push_back(
+                draw_state.addVertexBuffer(
                     GfxVertexBindingDesc()
                         .setBuffer(primitive_scene_buffer)
                         .setSlot(1)
                         .setOffset(source.instance.instance_offset));
             }
 
-            command_list.setGraphicsState(framebuffer, cmd.getPipeline(), binding_set_list,
-                viewport_state, vertex_bindings, cmd.getIndexBinding());
+            command_list.setGraphicsState(draw_state);
             command_list.drawIndexed(cmd.getDrawArguments());
         }
     }

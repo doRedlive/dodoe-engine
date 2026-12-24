@@ -166,6 +166,7 @@ namespace dodoe {
     struct MeshDrawCommandSource {
         MeshDrawCommand command{};
         MeshDrawInstance instance{};
+        MeshDrawSortKey sort_key{};
         PrimitiveMeshDrawShaderData shader_data{};
         CommandLifetime lifetime{CommandLifetime::Frame};
         MeshDrawCommandCacheKey cache_key{};
@@ -177,10 +178,17 @@ namespace dodoe {
 
 template <>
 struct std::hash<dodoe::MeshDrawCommandCacheKey> {
-    dodoe::Size_t operator()(const dodoe::MeshDrawCommandCacheKey& k) const {
-        return k.batch_hash ^ (k.material_hash << 1) ^
-            static_cast<dodoe::Size_t>(k.material_revision << 2) ^
-            (k.pass_hash << 3) ^ (k.pipeline_hash << 5) ^
-            (k.processor_state_hash << 7);
+    dodoe::Size_t operator()(const dodoe::MeshDrawCommandCacheKey& k) const noexcept {
+        dodoe::Size_t seed = 0;
+        const auto mix = [&seed](const dodoe::Size_t value) {
+            seed ^= value + static_cast<dodoe::Size_t>(0x9e3779b97f4a7c15ull) + (seed << 6) + (seed >> 2);
+        };
+        mix(k.batch_hash);
+        mix(k.material_hash);
+        mix(static_cast<dodoe::Size_t>(k.material_revision));
+        mix(k.pass_hash);
+        mix(k.pipeline_hash);
+        mix(k.processor_state_hash);
+        return seed;
     }
 };

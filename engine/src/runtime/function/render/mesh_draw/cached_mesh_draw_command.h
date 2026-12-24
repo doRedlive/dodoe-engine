@@ -38,7 +38,7 @@ namespace dodoe {
 
         [[nodiscard]] Bool tryGetIndex(const MeshDrawCommandCacheKey& key, UInt32& index) const;
         [[nodiscard]] UInt32 findOrCreate(const MeshDrawCommandCacheKey& key,
-                                          MeshDrawCommand&& cmd,
+                                          const MeshDrawCommand& cmd,
                                           const PrimitiveMeshDrawShaderData& shader_data);
         void beginFrame();
         void invalidate();

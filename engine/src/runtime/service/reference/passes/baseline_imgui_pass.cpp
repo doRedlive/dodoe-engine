@@ -53,15 +53,18 @@ namespace dodoe {
                 baseline::FindShader(m_shader_library, "reference/baseline_imgui_pass.vert"));
         }
 
+        m_vertex_capacity = kImGuiVertexCapacity;
+        m_index_capacity = kImGuiIndexCapacity;
+
         GfxBufferDesc vb_desc;
-        vb_desc.setByteSize(static_cast<UInt64>(kImGuiVertexCapacity) * sizeof(ImDrawVert))
+        vb_desc.setByteSize(static_cast<UInt64>(m_vertex_capacity) * sizeof(ImDrawVert))
             .setIsVertexBuffer(true)
             .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
             .setDebugName("BaselineImGuiVB");
         m_vertex_buffer = m_device->createBuffer(vb_desc);
 
         GfxBufferDesc ib_desc;
-        ib_desc.setByteSize(static_cast<UInt64>(kImGuiIndexCapacity) * sizeof(ImDrawIdx))
+        ib_desc.setByteSize(static_cast<UInt64>(m_index_capacity) * sizeof(ImDrawIdx))
             .setIsIndexBuffer(true)
             .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
             .setDebugName("BaselineImGuiIB");
@@ -84,6 +87,8 @@ namespace dodoe {
         m_vertex_buffer = nullptr;
         m_index_buffer = nullptr;
         m_constant_buffer = nullptr;
+        m_vertex_capacity = 0;
+        m_index_capacity = 0;
         m_sampler = nullptr;
         m_shader_library = nullptr;
         m_command_list = nullptr;
@@ -159,10 +164,7 @@ namespace dodoe {
         if (total_vertex_count == 0 || total_index_count == 0) {
             return;
         }
-        if (total_vertex_count > kImGuiVertexCapacity || total_index_count > kImGuiIndexCapacity) {
-            DO_ERROR("BaselineImGuiPass: transient UI buffers are too small");
-            return;
-        }
+        ensureBufferCapacity(total_vertex_count, total_index_count);
 
         m_command_list->beginMarker("Baseline.ImGui");
         m_command_list->setBufferState(m_vertex_buffer.Get(), GfxResourceStates::CopyDest);
@@ -267,6 +269,37 @@ namespace dodoe {
             global_index_offset += static_cast<UInt32>(list.indices.size() * sizeof(ImDrawIdx));
         }
         m_command_list->endMarker();
+    }
+
+    void BaselineImGuiPass::ensureBufferCapacity(const UInt32 vertex_count, const UInt32 index_count) {
+        if (vertex_count <= m_vertex_capacity && index_count <= m_index_capacity) {
+            return;
+        }
+        if (!m_device) {
+            return;
+        }
+
+        m_device->waitForIdle();
+
+        const UInt32 vertex_capacity = std::max(vertex_count, m_vertex_capacity > 0 ? m_vertex_capacity * 2u : vertex_count);
+        const UInt32 index_capacity = std::max(index_count, m_index_capacity > 0 ? m_index_capacity * 2u : index_count);
+
+        if (vertex_capacity > m_vertex_capacity) {
+            m_vertex_buffer = m_device->createBuffer(GfxBufferDesc()
+                .setByteSize(static_cast<UInt64>(vertex_capacity) * sizeof(ImDrawVert))
+                .setIsVertexBuffer(true)
+                .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
+                .setDebugName("BaselineImGuiVB"));
+            m_vertex_capacity = vertex_capacity;
+        }
+        if (index_capacity > m_index_capacity) {
+            m_index_buffer = m_device->createBuffer(GfxBufferDesc()
+                .setByteSize(static_cast<UInt64>(index_capacity) * sizeof(ImDrawIdx))
+                .setIsIndexBuffer(true)
+                .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
+                .setDebugName("BaselineImGuiIB"));
+            m_index_capacity = index_capacity;
+        }
     }
 
 } // namespace dodoe
