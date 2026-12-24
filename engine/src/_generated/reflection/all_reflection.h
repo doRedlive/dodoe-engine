@@ -14,18 +14,27 @@
 #include "_generated\reflection\circle_renderer_component.reflection.gen.h"
 #include "_generated\reflection\collider2d_component.reflection.gen.h"
 #include "_generated\reflection\component_res.reflection.gen.h"
+#include "_generated\reflection\convex_hull_collider_component.reflection.gen.h"
+#include "_generated\reflection\cylinder_collider_component.reflection.gen.h"
 #include "_generated\reflection\decal_renderer_component.reflection.gen.h"
 #include "_generated\reflection\entity_res.reflection.gen.h"
 #include "_generated\reflection\foliage_renderer_component.reflection.gen.h"
 #include "_generated\reflection\hierarchy_component.reflection.gen.h"
 #include "_generated\reflection\id_component.reflection.gen.h"
+#include "_generated\reflection\instanced_mesh_renderer_component.reflection.gen.h"
 #include "_generated\reflection\joint2d_component.reflection.gen.h"
+#include "_generated\reflection\joint3d_component.reflection.gen.h"
 #include "_generated\reflection\light_component.reflection.gen.h"
 #include "_generated\reflection\line_renderer_component.reflection.gen.h"
 #include "_generated\reflection\lua_script_component.reflection.gen.h"
 #include "_generated\reflection\material_asset.reflection.gen.h"
+#include "_generated\reflection\mesh_collider_component.reflection.gen.h"
 #include "_generated\reflection\mesh_renderer_component.reflection.gen.h"
+#include "_generated\reflection\particle_effect_asset.reflection.gen.h"
+#include "_generated\reflection\particle_emitter_component.reflection.gen.h"
+#include "_generated\reflection\physics_material_asset.reflection.gen.h"
 #include "_generated\reflection\prefab_instance_component.reflection.gen.h"
+#include "_generated\reflection\python_script_component.reflection.gen.h"
 #include "_generated\reflection\rect_renderer_component.reflection.gen.h"
 #include "_generated\reflection\render_settings.reflection.gen.h"
 #include "_generated\reflection\rigidbody2d_component.reflection.gen.h"
@@ -58,18 +67,27 @@ inline void RegisterAllReflection() {
     RegisterAllCircleRendererComponentReflection();
     RegisterAllCollider2dComponentReflection();
     RegisterAllComponentResReflection();
+    RegisterAllConvexHullColliderComponentReflection();
+    RegisterAllCylinderColliderComponentReflection();
     RegisterAllDecalRendererComponentReflection();
     RegisterAllEntityResReflection();
     RegisterAllFoliageRendererComponentReflection();
     RegisterAllHierarchyComponentReflection();
     RegisterAllIdComponentReflection();
+    RegisterAllInstancedMeshRendererComponentReflection();
     RegisterAllJoint2dComponentReflection();
+    RegisterAllJoint3dComponentReflection();
     RegisterAllLightComponentReflection();
     RegisterAllLineRendererComponentReflection();
     RegisterAllLuaScriptComponentReflection();
     RegisterAllMaterialAssetReflection();
+    RegisterAllMeshColliderComponentReflection();
     RegisterAllMeshRendererComponentReflection();
+    RegisterAllParticleEffectAssetReflection();
+    RegisterAllParticleEmitterComponentReflection();
+    RegisterAllPhysicsMaterialAssetReflection();
     RegisterAllPrefabInstanceComponentReflection();
+    RegisterAllPythonScriptComponentReflection();
     RegisterAllRectRendererComponentReflection();
     RegisterAllRenderSettingsReflection();
     RegisterAllRigidbody2dComponentReflection();

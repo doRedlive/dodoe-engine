@@ -25,6 +25,15 @@ namespace dodoe {
             "getComponent", [this](const Entity& entity, const ComponentType& type) {
                 return getComponent(entity, type);
             },
+            "addComponent", [this](const Entity& entity, const ComponentType& type) {
+                return addComponent(entity, type);
+            },
+            "removeComponent", [this](const Entity& entity, const ComponentType& type) {
+                return removeComponent(entity, type);
+            },
+            "hasComponent", [this](const Entity& entity, const ComponentType& type) {
+                return hasComponent(entity, type);
+            },
             "destroy", [](const Entity& entity) {
                 if (!IsLuaEntityAlive(entity) || !entity.hasComponent<IDComponent>()) return false;
                 entity.getScene()->destroyEntity(entity);

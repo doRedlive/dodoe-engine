@@ -24,6 +24,7 @@
 #include "systems/light_run_sys.h"
 #include "systems/line_renderer_run_sys.h"
 #include "systems/sky_light_run_sys.h"
+#include "systems/instanced_mesh_renderer_run_sys.h"
 #include "systems/mesh_renderer_run_sys.h"
 #include "systems/physics2d_run_sys.h"
 #include "systems/physics3d_run_sys.h"
@@ -36,8 +37,17 @@
 #if defined(DODOE_LUA_ENABLED)
 #include "systems/lua_script_run_sys.h"
 #endif
+#if defined(DODOE_PYTHON_ENABLED)
+#include "systems/python_script_run_sys.h"
+#include "runtime/function/script/python/python_script_extension.h"
+#include "runtime/function/script/script_system.h"
+#endif
 #include "components/animator_component.h"
 #include "components/joint2d_component.h"
+#include "components/joint3d_component.h"
+#include "components/cylinder_collider_component.h"
+#include "components/convex_hull_collider_component.h"
+#include "components/mesh_collider_component.h"
 
 namespace dodoe {
 
@@ -152,6 +162,10 @@ namespace dodoe {
             reg.ensurePoolExists<BoxColliderComponent>();
             reg.ensurePoolExists<SphereColliderComponent>();
             reg.ensurePoolExists<CapsuleColliderComponent>();
+            reg.ensurePoolExists<CylinderColliderComponent>();
+            reg.ensurePoolExists<ConvexHullColliderComponent>();
+            reg.ensurePoolExists<MeshColliderComponent>();
+            reg.ensurePoolExists<Joint3DComponent>();
             reg.ensurePoolExists<FoliageRendererComponent>();
             reg.ensurePoolExists<IDComponent>();
             reg.ensurePoolExists<MeshRendererComponent>();
@@ -293,6 +307,9 @@ namespace dodoe {
 #if defined(DODOE_LUA_ENABLED)
         Ref<System> lua_scripts = create_ref<LuaScriptRunSystem>();
 #endif
+#if defined(DODOE_PYTHON_ENABLED)
+        Ref<System> python_scripts = create_ref<PythonScriptRunSystem>();
+#endif
         Ref<System> animator = create_ref<AnimatorRunSystem>();
         Ref<System> camera_system = create_ref<CameraRunSystem>();
         Ref<System> light_system = create_ref<LightRunSystem>();
@@ -303,6 +320,7 @@ namespace dodoe {
         Ref<System> audio_play = create_ref<AudioPlayRunSystem>();
         Ref<System> foliage_renderer = is_2d_only ? nullptr : create_ref<FoliageRendererRunSystem>();
         Ref<System> mesh_system = is_2d_only ? nullptr : create_ref<MeshRendererRunSystem>();
+        Ref<System> instanced_mesh_system = is_2d_only ? nullptr : create_ref<InstancedMeshRendererRunSystem>();
         Ref<System> decal_renderer = is_2d_only ? nullptr : create_ref<DecalRendererRunSystem>();
         Ref<System> sprite_renderer = create_ref<SpriteRendererRunSystem>();
         Ref<System> particle_runtime = create_ref<ParticleRunSystem>();
@@ -316,6 +334,9 @@ namespace dodoe {
 #if defined(DODOE_LUA_ENABLED)
         registerGameplaySystem(lua_scripts);
 #endif
+#if defined(DODOE_PYTHON_ENABLED)
+        registerGameplaySystem(python_scripts);
+#endif
         registerRuntimeSystem(animator);
         registerRuntimeSystem(camera_system);
         registerRuntimeSystem(light_system);
@@ -326,6 +347,7 @@ namespace dodoe {
         registerRuntimeSystem(audio_play);
         registerRuntimeSystem(foliage_renderer);
         registerRuntimeSystem(mesh_system);
+        registerRuntimeSystem(instanced_mesh_system);
         registerRuntimeSystem(decal_renderer);
         registerRuntimeSystem(sprite_renderer);
         registerRuntimeSystem(particle_runtime);
@@ -345,6 +367,7 @@ namespace dodoe {
         registerSimulationSystem(audio_play);
         registerSimulationSystem(foliage_renderer);
         registerSimulationSystem(mesh_system);
+        registerSimulationSystem(instanced_mesh_system);
         registerSimulationSystem(decal_renderer);
         registerSimulationSystem(sprite_renderer);
         registerSimulationSystem(particle_simulation);

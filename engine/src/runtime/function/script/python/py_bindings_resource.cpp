@@ -73,9 +73,9 @@ namespace dodoe::py_bindings {
             })
             .def("getName", &Object::getName)
             .def("getTypeName", [](const Object& object) { return String(object.getObjectTypeName()); })
-            .def_property_readonly("instanceId", [](const Object& object) { return object.getInstanceID(); })
+            .def_property_readonly("instance_id", [](const Object& object) { return object.getInstanceID(); })
             .def_property_readonly("generation", [](const Object& object) { return object.getGeneration(); })
-            .def_property_readonly("typeName", [](const Object& object) { return String(object.getObjectTypeName()); })
+            .def_property_readonly("type_name", [](const Object& object) { return String(object.getObjectTypeName()); })
             .def_property_readonly("valid", [](const Object& object) {
                 return Object::isAlive(object.getInstanceID(), object.getGeneration());
             })
@@ -96,19 +96,19 @@ namespace dodoe::py_bindings {
             }, py::arg("path"), py::return_value_policy::reference);
 
         py::class_<TextureCubemap, Texture>(m, "TextureCubemap")
-            .def_property_readonly("faceSize", [](const TextureCubemap& texture) { return texture.getFaceSize(); })
+            .def_property_readonly("face_size", [](const TextureCubemap& texture) { return texture.getFaceSize(); })
             .def_static("load", [](const String& path) -> TextureCubemap* {
                 return LoadResourceObject<TextureCubemap>(path);
             }, py::arg("path"), py::return_value_policy::reference);
 
         py::class_<Sprite, Object>(m, "Sprite")
-            .def_property_readonly("pixelsPerUnit", [](const Sprite& sprite) { return sprite.getPixelsPerUnit(); })
-            .def_property_readonly("uvMinX", [](const Sprite& sprite) { return sprite.getUVMinX(); })
-            .def_property_readonly("uvMinY", [](const Sprite& sprite) { return sprite.getUVMinY(); })
-            .def_property_readonly("uvMaxX", [](const Sprite& sprite) { return sprite.getUVMaxX(); })
-            .def_property_readonly("uvMaxY", [](const Sprite& sprite) { return sprite.getUVMaxY(); })
-            .def_property_readonly("naturalSize", [](const Sprite& sprite) { return sprite.getNaturalSize(); })
-            .def_property_readonly("atlasIndex", [](const Sprite& sprite) { return sprite.getAtlasIndex(); })
+            .def_property_readonly("pixels_per_unit", [](const Sprite& sprite) { return sprite.getPixelsPerUnit(); })
+            .def_property_readonly("uv_min_x", [](const Sprite& sprite) { return sprite.getUVMinX(); })
+            .def_property_readonly("uv_min_y", [](const Sprite& sprite) { return sprite.getUVMinY(); })
+            .def_property_readonly("uv_max_x", [](const Sprite& sprite) { return sprite.getUVMaxX(); })
+            .def_property_readonly("uv_max_y", [](const Sprite& sprite) { return sprite.getUVMaxY(); })
+            .def_property_readonly("natural_size", [](const Sprite& sprite) { return sprite.getNaturalSize(); })
+            .def_property_readonly("atlas_index", [](const Sprite& sprite) { return sprite.getAtlasIndex(); })
             .def_property("texture",
                 [](const Sprite& sprite) -> py::object {
                     Texture2D* texture = sprite.getTexture().getAs<Texture2D>();
@@ -140,7 +140,7 @@ namespace dodoe::py_bindings {
             .def_property("roughness",
                 [](const Material& material) { return material.getRoughness(); },
                 [](Material& material, Float value) { material.setRoughness(value); })
-            .def_property("baseColorTexture",
+            .def_property("base_color_texture",
                 [](const Material& material) -> py::object {
                     Texture2D* texture = material.getBaseColorTexture().getAs<Texture2D>();
                     if (!texture) return py::none();
@@ -150,7 +150,7 @@ namespace dodoe::py_bindings {
                     Texture2D* texture = value.is_none() ? nullptr : value.cast<Texture2D*>();
                     material.setBaseColorTexture(texture ? PPtr<Texture2D>(texture) : PPtr<Texture2D>{});
                 })
-            .def_property("normalTexture",
+            .def_property("normal_texture",
                 [](const Material& material) -> py::object {
                     Texture2D* texture = material.getNormalTexture().getAs<Texture2D>();
                     if (!texture) return py::none();
@@ -160,7 +160,7 @@ namespace dodoe::py_bindings {
                     Texture2D* texture = value.is_none() ? nullptr : value.cast<Texture2D*>();
                     material.setNormalTexture(texture ? PPtr<Texture2D>(texture) : PPtr<Texture2D>{});
                 })
-            .def_property("metallicRoughnessTexture",
+            .def_property("metallic_roughness_texture",
                 [](const Material& material) -> py::object {
                     Texture2D* texture = material.getMetallicRoughnessTexture().getAs<Texture2D>();
                     if (!texture) return py::none();
@@ -170,7 +170,7 @@ namespace dodoe::py_bindings {
                     Texture2D* texture = value.is_none() ? nullptr : value.cast<Texture2D*>();
                     material.setMetallicRoughnessTexture(texture ? PPtr<Texture2D>(texture) : PPtr<Texture2D>{});
                 })
-            .def_property("emissiveTexture",
+            .def_property("emissive_texture",
                 [](const Material& material) -> py::object {
                     Texture2D* texture = material.getEmissiveTexture().getAs<Texture2D>();
                     if (!texture) return py::none();
@@ -192,8 +192,8 @@ namespace dodoe::py_bindings {
 
         py::class_<Mesh, Object>(m, "Mesh")
             .def_property("name", &Mesh::getName, &Mesh::setName)
-            .def_property_readonly("boundsMin", [](const Mesh& mesh) { return mesh.getBoundsMin(); })
-            .def_property_readonly("boundsMax", [](const Mesh& mesh) { return mesh.getBoundsMax(); })
+            .def_property_readonly("bounds_min", [](const Mesh& mesh) { return mesh.getBoundsMin(); })
+            .def_property_readonly("bounds_max", [](const Mesh& mesh) { return mesh.getBoundsMax(); })
             .def_property_readonly("skinned", [](const Mesh& mesh) { return mesh.isSkinned(); })
             .def_static("load", [](const String& path) -> Mesh* {
                 return LoadResourceObject<Mesh>(path);
@@ -201,10 +201,10 @@ namespace dodoe::py_bindings {
 
         py::class_<AudioClip, Object>(m, "AudioClip")
             .def_property_readonly("valid", [](const AudioClip& clip) { return clip.isValid(); })
-            .def_property_readonly("frameCount", [](const AudioClip& clip) { return clip.getFrameCount(); })
-            .def_property_readonly("sampleRate", [](const AudioClip& clip) { return clip.getSampleRate(); })
-            .def_property_readonly("channelCount", [](const AudioClip& clip) { return clip.getChannelCount(); })
-            .def_property_readonly("durationSeconds", [](const AudioClip& clip) { return clip.getDurationSeconds(); })
+            .def_property_readonly("frame_count", [](const AudioClip& clip) { return clip.getFrameCount(); })
+            .def_property_readonly("sample_rate", [](const AudioClip& clip) { return clip.getSampleRate(); })
+            .def_property_readonly("channel_count", [](const AudioClip& clip) { return clip.getChannelCount(); })
+            .def_property_readonly("duration_seconds", [](const AudioClip& clip) { return clip.getDurationSeconds(); })
             .def_static("load", [](const String& path) -> AudioClip* {
                 return LoadResourceObject<AudioClip>(path);
             }, py::arg("path"), py::return_value_policy::reference);
@@ -213,10 +213,10 @@ namespace dodoe::py_bindings {
             .def_property("loop",
                 [](const Anim2DClip& clip) { return clip.getLoop(); },
                 [](Anim2DClip& clip, Bool value) { clip.setLoop(value); })
-            .def_property("frameMs",
+            .def_property("frame_ms",
                 [](const Anim2DClip& clip) { return clip.getFrameMs(); },
                 [](Anim2DClip& clip, Float value) { clip.setFrameMs(value); })
-            .def_property_readonly("totalDurationMs", [](const Anim2DClip& clip) { return clip.totalDurationMs(); })
+            .def_property_readonly("total_duration_ms", [](const Anim2DClip& clip) { return clip.totalDurationMs(); })
             .def("loadFromJson", [](Anim2DClip& clip, const String& path) {
                 return clip.loadFromJson(ResolveAssetPath(path));
             })
@@ -228,10 +228,10 @@ namespace dodoe::py_bindings {
             }, py::arg("path"), py::return_value_policy::reference);
 
         py::class_<AnimatorController, Object>(m, "AnimatorController")
-            .def_property_readonly("stateCount", [](const AnimatorController& controller) { return controller.getStateCount(); })
-            .def_property_readonly("parameterCount", [](const AnimatorController& controller) { return controller.getParameterCount(); })
-            .def_property_readonly("transitionCount", [](const AnimatorController& controller) { return controller.getTransitionCount(); })
-            .def_property("defaultState",
+            .def_property_readonly("state_count", [](const AnimatorController& controller) { return controller.getStateCount(); })
+            .def_property_readonly("parameter_count", [](const AnimatorController& controller) { return controller.getParameterCount(); })
+            .def_property_readonly("transition_count", [](const AnimatorController& controller) { return controller.getTransitionCount(); })
+            .def_property("default_state",
                 [](const AnimatorController& controller) { return controller.getDefaultState(); },
                 [](AnimatorController& controller, Size_t value) { controller.setDefaultState(value); })
             .def("findState", [](const AnimatorController& controller, const String& name) {
@@ -246,15 +246,15 @@ namespace dodoe::py_bindings {
 
         py::class_<Tileset, Object>(m, "Tileset")
             .def_readwrite("name", &Tileset::name)
-            .def_readwrite("firstGid", &Tileset::first_gid)
-            .def_readwrite("tileWidth", &Tileset::tile_width)
-            .def_readwrite("tileHeight", &Tileset::tile_height)
+            .def_readwrite("first_gid", &Tileset::first_gid)
+            .def_readwrite("tile_width", &Tileset::tile_width)
+            .def_readwrite("tile_height", &Tileset::tile_height)
             .def_readwrite("columns", &Tileset::columns)
-            .def_readwrite("tileCount", &Tileset::tile_count)
+            .def_readwrite("tile_count", &Tileset::tile_count)
             .def_readwrite("margin", &Tileset::margin)
             .def_readwrite("spacing", &Tileset::spacing)
-            .def_readwrite("imagePath", &Tileset::image_path)
-            .def_readwrite("textureId", &Tileset::texture_id)
+            .def_readwrite("image_path", &Tileset::image_path)
+            .def_readwrite("texture_id", &Tileset::texture_id)
             .def_static("load", [](const String& path) -> Tileset* {
                 return LoadResourceObject<Tileset>(path);
             }, py::arg("path"), py::return_value_policy::reference);

@@ -1,6 +1,7 @@
 #if defined(DODOE_LUA_ENABLED)
 
 #include "runtime/function/script/lua/lua_script_bindings.h"
+#include "runtime/function/script/lua/lua_script_bindings_custom.h"
 #include "runtime/function/world/components.h"
 
 namespace dodoe {
@@ -24,10 +25,17 @@ namespace dodoe {
         sol::table components = lua.create_table();
 {{#class_defines}}
         {
+{{#is_component}}
             using ComponentView = LuaScriptBindings::ComponentInstance<{{class_name}}>;
             auto component_type = lua.new_usertype<ComponentView>("{{class_name}}", sol::no_constructor);
+{{/is_component}}
+{{^is_component}}
+            auto component_type = lua.new_usertype<{{class_name}}>("{{class_name}}",
+                sol::constructors<{{class_name}}()>());
+{{/is_component}}
 {{#field_defines}}
             component_type["{{field_name}}"] = sol::property(
+{{#is_component}}
                 [](ComponentView& view) -> {{&field_type_cpp}} {
                     auto* component = view.get();
                     return component ? {{&field_type_cpp}}({{&getter_expression}}) : {{&field_type_cpp}}{};
@@ -35,8 +43,22 @@ namespace dodoe {
                 [](ComponentView& view, const {{&field_type_cpp}}& value) {
                     if (auto* component = view.get()) { {{&setter_statement}} }
                 });
+{{/is_component}}
+{{^is_component}}
+                []({{class_name}}& self) -> {{&field_type_cpp}} {
+                    auto* component = &self;
+                    return {{&field_type_cpp}}({{&getter_expression}});
+                },
+                []({{class_name}}& self, const {{&field_type_cpp}}& value) {
+                    auto* component = &self;
+                    {{&setter_statement}}
+                });
+{{/is_component}}
 {{/field_defines}}
+{{#is_component}}
+            LuaComponentBindingCustomizer<{{class_name}}>::apply(component_type, lua);
             bindings.registerComponentType<{{class_name}}>(components, "{{class_name}}");
+{{/is_component}}
         }
 {{/class_defines}}
         sol::table dodoe_api = lua["dodoe"];

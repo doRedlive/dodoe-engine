@@ -49,6 +49,7 @@ namespace dodoe {
         lua.open_libraries(sol::lib::base,
                            sol::lib::coroutine,
                            sol::lib::math,
+                           sol::lib::package,
                            sol::lib::string,
                            sol::lib::table,
                            sol::lib::utf8);
@@ -62,6 +63,8 @@ namespace dodoe {
     void LuaScriptRunSystem::start(Registry& registry) {
 #if defined(DODOE_LUA_ENABLED)
         if (initializeLua()) {
+            ConfigureLuaModuleSearch(m_state);
+            ResetLuaProjectModules(m_state);
             synchronizeRegistry(registry, false);
             startScripts(registry);
         }
@@ -257,7 +260,8 @@ namespace dodoe {
                         DO_ERROR("Lua behaviour '{}' must inherit from ScriptBehaviour", path.string());
                     } else {
                         sol::protected_function constructor = constructor_object.as<sol::protected_function>();
-                        sol::protected_function_result instance_result = constructor(behaviour_class, entity);
+                        sol::protected_function_result instance_result =
+                            constructor(behaviour_class, sol::pass_as_value(entity));
                         if (!instance_result.valid()) {
                             sol::error error = instance_result;
                             DO_ERROR("Lua behaviour '{}' construction failed: {}", path.string(), error.what());

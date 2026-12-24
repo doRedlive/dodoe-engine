@@ -3,6 +3,7 @@
 #pragma once
 
 #include "runtime/function/script/script_extension.h"
+#include "runtime/function/world/entity.h"
 
 namespace dodoe {
 
@@ -18,9 +19,14 @@ namespace dodoe {
         void onRuntimeFinalize() override;
 
         Bool executeFile(const FsPath& path);
+        Bool loadEntityBehaviour(UInt64 instance_key, Entity entity, const FsPath& path);
+        void invokeEntityBehaviour(UInt64 instance_key, const char* callback_name, float dt = 0.0f, bool pass_dt = false);
+        void unloadEntityBehaviour(UInt64 instance_key, bool invoke_finalize = true);
+        void clearProjectModules();
 
     private:
         struct PythonState;
+        void ensureProjectPaths();
         void loadMainScript();
         Bool invokeMainCallback(const char* callback_name, float dt = 0.0f, bool pass_dt = false);
 

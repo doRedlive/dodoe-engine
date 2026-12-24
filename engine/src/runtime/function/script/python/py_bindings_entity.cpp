@@ -91,10 +91,10 @@ namespace dodoe::py_bindings {
                 [](Entity& self, const String& value) {
                     if (self.hasComponent<IDComponent>()) self.getComponent<IDComponent>().setName(value);
                 })
-            .def_property("activeSelf",
+            .def_property("active_self",
                 [](const Entity& self) { return self.activeSelf(); },
                 [](Entity& self, Bool value) { self.setActive(value); })
-            .def_property_readonly("activeInHierarchy", [](const Entity& self) { return self.activeInHierarchy(); })
+            .def_property_readonly("active_in_hierarchy", [](const Entity& self) { return self.activeInHierarchy(); })
             .def_property_readonly("scene", [](Entity& self) -> py::object {
                 Scene* scene = self.getScene();
                 if (!scene) return py::none();
@@ -130,7 +130,7 @@ namespace dodoe::py_bindings {
                 }
                 return result;
             })
-            .def_property_readonly("childCount", [](const Entity& self) {
+            .def_property_readonly("child_count", [](const Entity& self) {
                 if (!self.hasComponent<HierarchyComponent>()) return 0;
                 return static_cast<int>(self.getComponent<HierarchyComponent>().children.size());
             })

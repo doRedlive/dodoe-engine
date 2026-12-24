@@ -52,19 +52,49 @@ set (PARSER_INPUT ${CMAKE_BINARY_DIR}/parser_header.h)
 ### BUILDING ====================================================================================
 set(PRECOMPILE_TARGET "DodoePreCompile")
 
-# Called first time when building target 
-add_custom_target(${PRECOMPILE_TARGET} ALL
-
-# COMMAND # (DEBUG: DON'T USE )
-#     this will make configure_file() is called on each compile
-#   ${CMAKE_COMMAND} -E touch ${PRECOMPILE_PARAM_IN_PATH}a
-
-COMMAND
-  ${CMAKE_COMMAND} -DINPUT_LIST_FILE="${DODOE_PRECOMPILE_PARAMS_PATH}" -DOUTPUT_HEADER_FILE="${PARSER_INPUT}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/precompile/generate_parser_header.cmake"
-COMMAND
-  ${PRECOMPILE_PARSER} "*"  "${PARSER_INPUT}"  "${ENGINE_ROOT_DIR}/src" ${sys_include} "DODOE" 0
-COMMAND
-  python "${ENGINE_ROOT_DIR}/tools/splice_generated.py" "${ENGINE_ROOT_DIR}/src/scriptcore/Source/NativeCalls.cs" "${ENGINE_ROOT_DIR}/src/_generated/script/NativeBindings.generated.cs" "NATIVE_BINDINGS_GENERATED_START" "NATIVE_BINDINGS_GENERATED_END"
-COMMAND
-  python "${ENGINE_ROOT_DIR}/tools/splice_generated.py" "${ENGINE_ROOT_DIR}/src/runtime/function/script/script_glue.cpp" "${ENGINE_ROOT_DIR}/src/_generated/script/script_glue_bindings.generated.h" "NATIVE_BINDINGS_GENERATED_START" "NATIVE_BINDINGS_GENERATED_END"
+file(GLOB_RECURSE DODOE_CODEGEN_INPUTS CONFIGURE_DEPENDS
+    "${ENGINE_ROOT_DIR}/src/*.h"
+    "${ENGINE_ROOT_DIR}/src/*.hpp"
+    "${ENGINE_ROOT_DIR}/src/*.cpp"
+    "${ENGINE_ROOT_DIR}/src/*.c"
 )
+list(FILTER DODOE_CODEGEN_INPUTS EXCLUDE REGEX "[\\\\/]_generated[\\\\/]|[\\\\/]3rd_party[\\\\/]")
+
+file(GLOB DODOE_CODEGEN_TEMPLATES CONFIGURE_DEPENDS
+    "${_ENGINE_DIR}/template/*.mustache"
+)
+
+set(DODOE_CODEGEN_STAMP "${CMAKE_BINARY_DIR}/dodoe_codegen.stamp")
+set(DODOE_CODEGEN_INPUTS_MANIFEST "${CMAKE_BINARY_DIR}/dodoe_codegen_inputs.txt")
+
+set(_dodoe_codegen_deps
+    ${DODOE_CODEGEN_INPUTS}
+    ${DODOE_CODEGEN_TEMPLATES}
+    "${DODOE_PRECOMPILE_PARAMS_PATH}"
+)
+if(EXISTS "${PRECOMPILE_PARSER}")
+    list(APPEND _dodoe_codegen_deps "${PRECOMPILE_PARSER}")
+endif()
+
+file(WRITE "${DODOE_CODEGEN_INPUTS_MANIFEST}.tmp" "${_dodoe_codegen_deps}")
+configure_file("${DODOE_CODEGEN_INPUTS_MANIFEST}.tmp" "${DODOE_CODEGEN_INPUTS_MANIFEST}" COPYONLY)
+file(REMOVE "${DODOE_CODEGEN_INPUTS_MANIFEST}.tmp")
+list(APPEND _dodoe_codegen_deps "${DODOE_CODEGEN_INPUTS_MANIFEST}")
+
+add_custom_command(
+    OUTPUT "${DODOE_CODEGEN_STAMP}"
+    COMMAND
+        ${CMAKE_COMMAND} "-DINPUT_LIST_FILE=${DODOE_PRECOMPILE_PARAMS_PATH}" "-DOUTPUT_HEADER_FILE=${PARSER_INPUT}" -P "${CMAKE_CURRENT_SOURCE_DIR}/src/precompile/generate_parser_header.cmake"
+    COMMAND
+        ${PRECOMPILE_PARSER} "*" "${PARSER_INPUT}" "${ENGINE_ROOT_DIR}/src" ${sys_include} "DODOE" 0
+    COMMAND
+        ${CMAKE_COMMAND} "-DTARGET_FILE=${ENGINE_ROOT_DIR}/src/scriptcore/Source/NativeCalls.cs" "-DGENERATED_FILE=${ENGINE_ROOT_DIR}/src/_generated/script/NativeBindings.generated.cs" -DSTART_MARKER=NATIVE_BINDINGS_GENERATED_START -DEND_MARKER=NATIVE_BINDINGS_GENERATED_END -P "${CMAKE_CURRENT_SOURCE_DIR}/src/precompile/splice_generated.cmake"
+    COMMAND
+        ${CMAKE_COMMAND} "-DTARGET_FILE=${ENGINE_ROOT_DIR}/src/runtime/function/script/script_glue.cpp" "-DGENERATED_FILE=${ENGINE_ROOT_DIR}/src/_generated/script/script_glue_bindings.generated.h" -DSTART_MARKER=NATIVE_BINDINGS_GENERATED_START -DEND_MARKER=NATIVE_BINDINGS_GENERATED_END -P "${CMAKE_CURRENT_SOURCE_DIR}/src/precompile/splice_generated.cmake"
+    COMMAND ${CMAKE_COMMAND} -E touch "${DODOE_CODEGEN_STAMP}"
+    DEPENDS ${_dodoe_codegen_deps}
+    COMMENT "Running Dodoe codegen (reflection/script bindings)"
+    VERBATIM
+)
+
+add_custom_target(${PRECOMPILE_TARGET} ALL DEPENDS "${DODOE_CODEGEN_STAMP}")

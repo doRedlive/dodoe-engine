@@ -1,5 +1,7 @@
 #include "common/precompiled.h"
 
+#include <iterator>
+
 #include "meta_utils.h"
 
 static int parse_flag = 0;
@@ -373,6 +375,30 @@ namespace Utils
         {
             fs::create_directories(out_path.parent_path());
         }
+
+        const std::string new_content = outpu_string + "\n";
+        if (fs::exists(out_path))
+        {
+            std::ifstream existing_stream(output_file, std::ios_base::in | std::ios_base::binary);
+            std::string   existing_content((std::istreambuf_iterator<char>(existing_stream)),
+                                           std::istreambuf_iterator<char>());
+            existing_stream.close();
+
+            std::string normalized_content;
+            normalized_content.reserve(existing_content.size());
+            for (char c : existing_content)
+            {
+                if (c != '\r')
+                {
+                    normalized_content.push_back(c);
+                }
+            }
+            if (normalized_content == new_content)
+            {
+                return;
+            }
+        }
+
         std::fstream output_file_stream(output_file, std::ios_base::out);
 
         output_file_stream << outpu_string << std::endl;

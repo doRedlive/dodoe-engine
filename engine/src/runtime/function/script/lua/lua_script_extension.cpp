@@ -33,6 +33,7 @@ namespace dodoe {
         lua.open_libraries(sol::lib::base,
                            sol::lib::coroutine,
                            sol::lib::math,
+                           sol::lib::package,
                            sol::lib::string,
                            sol::lib::table,
                            sol::lib::utf8);
@@ -67,6 +68,8 @@ namespace dodoe {
             DO_WARN("Lua runtime start skipped: Lua state is not initialized");
             return;
         }
+        ConfigureLuaModuleSearch(m_state);
+        ResetLuaProjectModules(m_state);
         DO_INFO("Lua runtime started; searching for project Scripts/main.lua");
         loadMainScript();
         if (m_main_loaded) {

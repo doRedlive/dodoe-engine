@@ -108,6 +108,8 @@ internal static unsafe partial class NativeCalls
 // === GENERATED BINDINGS START (do not edit manually) ===
         public delegate* unmanaged<ulong, bool> native_AnimationDriveModeComponent_enabled_get;
         public delegate* unmanaged<ulong, bool, void> native_AnimationDriveModeComponent_enabled_set;
+        public delegate* unmanaged<ulong, float> native_AnimationDriveModeComponent_ragdoll_blend_get;
+        public delegate* unmanaged<ulong, float, void> native_AnimationDriveModeComponent_ragdoll_blend_set;
         public delegate* unmanaged<ulong, int> native_AnimatorComponent_controller_get;
         public delegate* unmanaged<ulong, int, void> native_AnimatorComponent_controller_set;
         public delegate* unmanaged<ulong, float> native_AnimatorComponent_speed_get;
@@ -150,6 +152,8 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_BoxColliderComponent_friction_set;
         public delegate* unmanaged<ulong, float> native_BoxColliderComponent_restitution_get;
         public delegate* unmanaged<ulong, float, void> native_BoxColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_BoxColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_BoxColliderComponent_material_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_zoom_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_zoom_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_fov_get;
@@ -182,6 +186,8 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_CapsuleColliderComponent_friction_set;
         public delegate* unmanaged<ulong, float> native_CapsuleColliderComponent_restitution_get;
         public delegate* unmanaged<ulong, float, void> native_CapsuleColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_CapsuleColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_CapsuleColliderComponent_material_set;
         public delegate* unmanaged<ulong, float> native_CircleRendererComponent_radius_get;
         public delegate* unmanaged<ulong, float, void> native_CircleRendererComponent_radius_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_CircleRendererComponent_color_get;
@@ -274,6 +280,46 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_PolygonCollider2DComponent_restitution_set;
         public delegate* unmanaged<ulong, float> native_PolygonCollider2DComponent_restitution_threshold_get;
         public delegate* unmanaged<ulong, float, void> native_PolygonCollider2DComponent_restitution_threshold_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_ConvexHullColliderComponent_offset_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_ConvexHullColliderComponent_offset_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_ConvexHullColliderComponent_rotation_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_ConvexHullColliderComponent_rotation_set;
+        public delegate* unmanaged<ulong, bool> native_ConvexHullColliderComponent_is_sensor_get;
+        public delegate* unmanaged<ulong, bool, void> native_ConvexHullColliderComponent_is_sensor_set;
+        public delegate* unmanaged<ulong, uint> native_ConvexHullColliderComponent_layer_get;
+        public delegate* unmanaged<ulong, uint, void> native_ConvexHullColliderComponent_layer_set;
+        public delegate* unmanaged<ulong, uint> native_ConvexHullColliderComponent_mask_get;
+        public delegate* unmanaged<ulong, uint, void> native_ConvexHullColliderComponent_mask_set;
+        public delegate* unmanaged<ulong, float> native_ConvexHullColliderComponent_density_get;
+        public delegate* unmanaged<ulong, float, void> native_ConvexHullColliderComponent_density_set;
+        public delegate* unmanaged<ulong, float> native_ConvexHullColliderComponent_friction_get;
+        public delegate* unmanaged<ulong, float, void> native_ConvexHullColliderComponent_friction_set;
+        public delegate* unmanaged<ulong, float> native_ConvexHullColliderComponent_restitution_get;
+        public delegate* unmanaged<ulong, float, void> native_ConvexHullColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_ConvexHullColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_ConvexHullColliderComponent_material_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_CylinderColliderComponent_offset_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_CylinderColliderComponent_offset_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_CylinderColliderComponent_rotation_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_CylinderColliderComponent_rotation_set;
+        public delegate* unmanaged<ulong, float> native_CylinderColliderComponent_radius_get;
+        public delegate* unmanaged<ulong, float, void> native_CylinderColliderComponent_radius_set;
+        public delegate* unmanaged<ulong, float> native_CylinderColliderComponent_half_height_get;
+        public delegate* unmanaged<ulong, float, void> native_CylinderColliderComponent_half_height_set;
+        public delegate* unmanaged<ulong, bool> native_CylinderColliderComponent_is_sensor_get;
+        public delegate* unmanaged<ulong, bool, void> native_CylinderColliderComponent_is_sensor_set;
+        public delegate* unmanaged<ulong, uint> native_CylinderColliderComponent_layer_get;
+        public delegate* unmanaged<ulong, uint, void> native_CylinderColliderComponent_layer_set;
+        public delegate* unmanaged<ulong, uint> native_CylinderColliderComponent_mask_get;
+        public delegate* unmanaged<ulong, uint, void> native_CylinderColliderComponent_mask_set;
+        public delegate* unmanaged<ulong, float> native_CylinderColliderComponent_density_get;
+        public delegate* unmanaged<ulong, float, void> native_CylinderColliderComponent_density_set;
+        public delegate* unmanaged<ulong, float> native_CylinderColliderComponent_friction_get;
+        public delegate* unmanaged<ulong, float, void> native_CylinderColliderComponent_friction_set;
+        public delegate* unmanaged<ulong, float> native_CylinderColliderComponent_restitution_get;
+        public delegate* unmanaged<ulong, float, void> native_CylinderColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_CylinderColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_CylinderColliderComponent_material_set;
         public delegate* unmanaged<ulong, int> native_DecalRendererComponent_texture_get;
         public delegate* unmanaged<ulong, int, void> native_DecalRendererComponent_texture_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_DecalRendererComponent_tint_get;
@@ -312,6 +358,22 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, ulong, void> native_HierarchyComponent_parent_uuid_set;
         public delegate* unmanaged<ulong, int> native_HierarchyComponent_child_count_get;
         public delegate* unmanaged<ulong, int, void> native_HierarchyComponent_child_count_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_InstancedMeshRendererInstance_position_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_InstancedMeshRendererInstance_position_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_InstancedMeshRendererInstance_rotation_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_InstancedMeshRendererInstance_rotation_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_InstancedMeshRendererInstance_scale_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_InstancedMeshRendererInstance_scale_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_InstancedMeshRendererInstance_color_tint_get;
+        public delegate* unmanaged<ulong, float, float, float, float, void> native_InstancedMeshRendererInstance_color_tint_set;
+        public delegate* unmanaged<ulong, int> native_InstancedMeshRendererComponent_mesh_get;
+        public delegate* unmanaged<ulong, int, void> native_InstancedMeshRendererComponent_mesh_set;
+        public delegate* unmanaged<ulong, int> native_InstancedMeshRendererComponent_section_index_get;
+        public delegate* unmanaged<ulong, int, void> native_InstancedMeshRendererComponent_section_index_set;
+        public delegate* unmanaged<ulong, bool> native_InstancedMeshRendererComponent_visible_get;
+        public delegate* unmanaged<ulong, bool, void> native_InstancedMeshRendererComponent_visible_set;
+        public delegate* unmanaged<ulong, bool> native_InstancedMeshRendererComponent_cast_shadow_get;
+        public delegate* unmanaged<ulong, bool, void> native_InstancedMeshRendererComponent_cast_shadow_set;
         public delegate* unmanaged<ulong, ulong> native_DistanceJoint2DComponent_target_entity_get;
         public delegate* unmanaged<ulong, ulong, void> native_DistanceJoint2DComponent_target_entity_set;
         public delegate* unmanaged<ulong, float*, float*, void> native_DistanceJoint2DComponent_local_anchor_a_get;
@@ -396,6 +458,42 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_WheelJoint2DComponent_motor_speed_set;
         public delegate* unmanaged<ulong, float> native_WheelJoint2DComponent_max_motor_torque_get;
         public delegate* unmanaged<ulong, float, void> native_WheelJoint2DComponent_max_motor_torque_set;
+        public delegate* unmanaged<ulong, ulong> native_Joint3DComponent_target_entity_get;
+        public delegate* unmanaged<ulong, ulong, void> native_Joint3DComponent_target_entity_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_local_anchor_a_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_local_anchor_a_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_local_anchor_b_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_local_anchor_b_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_axis_a_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_axis_a_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_axis_b_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_axis_b_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_normal_a_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_normal_a_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_Joint3DComponent_normal_b_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_Joint3DComponent_normal_b_set;
+        public delegate* unmanaged<ulong, bool> native_Joint3DComponent_enable_limit_get;
+        public delegate* unmanaged<ulong, bool, void> native_Joint3DComponent_enable_limit_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_lower_limit_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_lower_limit_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_upper_limit_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_upper_limit_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_cone_angle_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_cone_angle_set;
+        public delegate* unmanaged<ulong, bool> native_Joint3DComponent_enable_motor_get;
+        public delegate* unmanaged<ulong, bool, void> native_Joint3DComponent_enable_motor_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_motor_velocity_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_motor_velocity_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_motor_max_force_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_motor_max_force_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_spring_frequency_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_spring_frequency_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_spring_damping_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_spring_damping_set;
+        public delegate* unmanaged<ulong, float> native_Joint3DComponent_break_impulse_get;
+        public delegate* unmanaged<ulong, float, void> native_Joint3DComponent_break_impulse_set;
+        public delegate* unmanaged<ulong, bool> native_Joint3DComponent_collide_bodies_get;
+        public delegate* unmanaged<ulong, bool, void> native_Joint3DComponent_collide_bodies_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_DirectionalLightComponent_color_get;
         public delegate* unmanaged<ulong, float, float, float, float, void> native_DirectionalLightComponent_color_set;
         public delegate* unmanaged<ulong, float> native_DirectionalLightComponent_intensity_get;
@@ -428,6 +526,28 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_LineRendererComponent_thickness_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_LineRendererComponent_color_get;
         public delegate* unmanaged<ulong, float, float, float, float, void> native_LineRendererComponent_color_set;
+        public delegate* unmanaged<ulong, int> native_MeshColliderComponent_mesh_get;
+        public delegate* unmanaged<ulong, int, void> native_MeshColliderComponent_mesh_set;
+        public delegate* unmanaged<ulong, bool> native_MeshColliderComponent_convex_get;
+        public delegate* unmanaged<ulong, bool, void> native_MeshColliderComponent_convex_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_MeshColliderComponent_offset_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_MeshColliderComponent_offset_set;
+        public delegate* unmanaged<ulong, float*, float*, float*, void> native_MeshColliderComponent_rotation_get;
+        public delegate* unmanaged<ulong, float, float, float, void> native_MeshColliderComponent_rotation_set;
+        public delegate* unmanaged<ulong, bool> native_MeshColliderComponent_is_sensor_get;
+        public delegate* unmanaged<ulong, bool, void> native_MeshColliderComponent_is_sensor_set;
+        public delegate* unmanaged<ulong, uint> native_MeshColliderComponent_layer_get;
+        public delegate* unmanaged<ulong, uint, void> native_MeshColliderComponent_layer_set;
+        public delegate* unmanaged<ulong, uint> native_MeshColliderComponent_mask_get;
+        public delegate* unmanaged<ulong, uint, void> native_MeshColliderComponent_mask_set;
+        public delegate* unmanaged<ulong, float> native_MeshColliderComponent_density_get;
+        public delegate* unmanaged<ulong, float, void> native_MeshColliderComponent_density_set;
+        public delegate* unmanaged<ulong, float> native_MeshColliderComponent_friction_get;
+        public delegate* unmanaged<ulong, float, void> native_MeshColliderComponent_friction_set;
+        public delegate* unmanaged<ulong, float> native_MeshColliderComponent_restitution_get;
+        public delegate* unmanaged<ulong, float, void> native_MeshColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_MeshColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_MeshColliderComponent_material_set;
         public delegate* unmanaged<ulong, int> native_MeshRendererComponent_mesh_get;
         public delegate* unmanaged<ulong, int, void> native_MeshRendererComponent_mesh_set;
         public delegate* unmanaged<ulong, int> native_MeshRendererComponent_section_index_get;
@@ -436,6 +556,16 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, bool, void> native_MeshRendererComponent_visible_set;
         public delegate* unmanaged<ulong, bool> native_MeshRendererComponent_cast_shadow_get;
         public delegate* unmanaged<ulong, bool, void> native_MeshRendererComponent_cast_shadow_set;
+        public delegate* unmanaged<ulong, int> native_ParticleEmitterComponent_effect_get;
+        public delegate* unmanaged<ulong, int, void> native_ParticleEmitterComponent_effect_set;
+        public delegate* unmanaged<ulong, bool> native_ParticleEmitterComponent_play_on_awake_get;
+        public delegate* unmanaged<ulong, bool, void> native_ParticleEmitterComponent_play_on_awake_set;
+        public delegate* unmanaged<ulong, float> native_ParticleEmitterComponent_time_scale_get;
+        public delegate* unmanaged<ulong, float, void> native_ParticleEmitterComponent_time_scale_set;
+        public delegate* unmanaged<ulong, uint> native_ParticleEmitterComponent_seed_get;
+        public delegate* unmanaged<ulong, uint, void> native_ParticleEmitterComponent_seed_set;
+        public delegate* unmanaged<ulong, bool> native_ParticleEmitterComponent_simulate_when_hidden_get;
+        public delegate* unmanaged<ulong, bool, void> native_ParticleEmitterComponent_simulate_when_hidden_set;
         public delegate* unmanaged<ulong, int> native_PrefabInstanceComponent_prefab_get;
         public delegate* unmanaged<ulong, int, void> native_PrefabInstanceComponent_prefab_set;
         public delegate* unmanaged<ulong, float*, float*, float*, void> native_PrefabInstanceComponent_position_get;
@@ -446,6 +576,10 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, float, float, void> native_PrefabInstanceComponent_scale_set;
         public delegate* unmanaged<ulong, byte*> native_PrefabInstanceComponent_overrides_get;
         public delegate* unmanaged<ulong, byte*, void> native_PrefabInstanceComponent_overrides_set;
+        public delegate* unmanaged<ulong, byte*> native_PythonScriptComponent_script_path_get;
+        public delegate* unmanaged<ulong, byte*, void> native_PythonScriptComponent_script_path_set;
+        public delegate* unmanaged<ulong, bool> native_PythonScriptComponent_enabled_get;
+        public delegate* unmanaged<ulong, bool, void> native_PythonScriptComponent_enabled_set;
         public delegate* unmanaged<ulong, float*, float*, void> native_RectRendererComponent_size_get;
         public delegate* unmanaged<ulong, float, float, void> native_RectRendererComponent_size_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_RectRendererComponent_color_get;
@@ -474,6 +608,10 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, bool, void> native_RigidbodyComponent_is_bullet_set;
         public delegate* unmanaged<ulong, bool> native_RigidbodyComponent_enabled_get;
         public delegate* unmanaged<ulong, bool, void> native_RigidbodyComponent_enabled_set;
+        public delegate* unmanaged<ulong, uint> native_RigidbodyComponent_motion_lock_flags_get;
+        public delegate* unmanaged<ulong, uint, void> native_RigidbodyComponent_motion_lock_flags_set;
+        public delegate* unmanaged<ulong, bool> native_RigidbodyComponent_emit_contact_events_get;
+        public delegate* unmanaged<ulong, bool, void> native_RigidbodyComponent_emit_contact_events_set;
         public delegate* unmanaged<ulong, int> native_SkyLightComponent_cubemap_get;
         public delegate* unmanaged<ulong, int, void> native_SkyLightComponent_cubemap_set;
         public delegate* unmanaged<ulong, float> native_SkyLightComponent_intensity_get;
@@ -496,6 +634,8 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, void> native_SphereColliderComponent_friction_set;
         public delegate* unmanaged<ulong, float> native_SphereColliderComponent_restitution_get;
         public delegate* unmanaged<ulong, float, void> native_SphereColliderComponent_restitution_set;
+        public delegate* unmanaged<ulong, int> native_SphereColliderComponent_material_get;
+        public delegate* unmanaged<ulong, int, void> native_SphereColliderComponent_material_set;
         public delegate* unmanaged<ulong, int> native_SpriteRendererComponent_sprite_get;
         public delegate* unmanaged<ulong, int, void> native_SpriteRendererComponent_sprite_set;
         public delegate* unmanaged<ulong, bool> native_SpriteRendererComponent_flip_get;
@@ -548,6 +688,10 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, float, float, float, void> native_TransformComponent_scale_set;
 // === GENERATED BINDINGS END ===
 // === NATIVE_BINDINGS_GENERATED_END ===
+        public delegate* unmanaged<ulong, int> native_InstancedMeshRendererComponent_instance_count_get;
+        public delegate* unmanaged<ulong, int, float*, void> native_InstancedMeshRendererComponent_instance_get;
+        public delegate* unmanaged<ulong, InstancedMeshRendererInstance*, int, void> native_InstancedMeshRendererComponent_instances_set;
+        public delegate* unmanaged<ulong, void> native_InstancedMeshRendererComponent_instances_clear;
         public delegate* unmanaged<byte*, ulong>                                           native_create_entity;
         public delegate* unmanaged<ulong, void>                                            native_destroy_entity;
         public delegate* unmanaged<ulong, int, int, int, int, void>                         native_tilemap_set_data;
@@ -1458,5 +1602,40 @@ internal static unsafe partial class NativeCalls
     {
         var f = b->native_spriterenderercomponent_visible_set;
         if (f != null) f(entityId, value);
+    }
+
+    internal static int InstancedMeshRendererComponent_InstanceCount_Get(ulong entityId)
+    {
+        return b->native_InstancedMeshRendererComponent_instance_count_get(entityId);
+    }
+
+    internal static InstancedMeshRendererInstance InstancedMeshRendererComponent_Instance_Get(ulong entityId, int index)
+    {
+        float* data = stackalloc float[13];
+        for (int i = 0; i < 13; ++i)
+        {
+            data[i] = 0.0f;
+        }
+        b->native_InstancedMeshRendererComponent_instance_get(entityId, index, data);
+        return new InstancedMeshRendererInstance
+        {
+            Position = new Vector3f(data[0], data[1], data[2]),
+            Rotation = new Vector3f(data[3], data[4], data[5]),
+            Scale = new Vector3f(data[6], data[7], data[8]),
+            ColorTint = new Color(data[9], data[10], data[11], data[12])
+        };
+    }
+
+    internal static void InstancedMeshRendererComponent_SetInstances(ulong entityId, InstancedMeshRendererInstance[] instances)
+    {
+        fixed (InstancedMeshRendererInstance* data = instances)
+        {
+            b->native_InstancedMeshRendererComponent_instances_set(entityId, data, instances?.Length ?? 0);
+        }
+    }
+
+    internal static void InstancedMeshRendererComponent_ClearInstances(ulong entityId)
+    {
+        b->native_InstancedMeshRendererComponent_instances_clear(entityId);
     }
 }

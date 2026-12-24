@@ -27,6 +27,9 @@ public:
             if (json_context.contains("enabled")) {
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
             }
+            if (json_context.contains("ragdoll_blend")) {
+                dodoe::Serializer::read(json_context.at("ragdoll_blend"), obj->ragdoll_blend);
+            }
         }
         return obj;
     }
@@ -36,6 +39,7 @@ public:
         dodoe::Json j = dodoe::Json::object();
         j["mode"] = dodoe::Serializer::write(obj->mode);
         j["enabled"] = dodoe::Serializer::write(obj->enabled);
+        j["ragdoll_blend"] = dodoe::Serializer::write(obj->ragdoll_blend);
         return j;
     }
 
@@ -84,6 +88,26 @@ public:
                 []() -> const char* { return "bool"; },
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
+                [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("Enable", "");
+                }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2fieldmap(
+            TypeName(),
+            new dodoe::FieldFuncTuple(
+                [](void* instance, void* value) {
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<AnimationDriveModeComponent*>(instance)->ragdoll_blend)>>;
+                    static_cast<AnimationDriveModeComponent*>(instance)->ragdoll_blend = *static_cast<FieldType*>(value);
+                },
+                [](void* instance) -> void* {
+                    return &(static_cast<AnimationDriveModeComponent*>(instance)->ragdoll_blend);
+                },
+                []() -> const char* { return "AnimationDriveModeComponent"; },
+                []() -> const char* { return "ragdoll_blend"; },
+                []() -> const char* { return "float"; },
+                []() -> bool { return false; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }

@@ -27,6 +27,7 @@ add_compile_definitions($<$<BOOL:${DODOE_SHIPPING}>:DODOE_SHIPPING=1>)
 
 if(MSVC)
     add_compile_definitions(_ENABLE_EXTENDED_ALIGNED_STORAGE)
+    add_compile_options(/MP)
 endif()
 
 if(WIN32 AND NOT DEFINED CMAKE_PREFIX_PATH AND NOT DEFINED Qt6_DIR)

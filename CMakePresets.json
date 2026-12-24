@@ -63,7 +63,7 @@
       "cacheVariables": {
         "DODOE_EDITOR": "OFF",
         "DODOE_SCRIPTING": "OFF",
-        "DODOE_CODEGEN": "OFF",
+        "DODOE_CODEGEN": "ON",
         "DODOE_LUA_ENABLED": "ON",
         "DODOE_PYTHON_ENABLED": "ON",
         "DODOE_BUILD_TESTS": "OFF"

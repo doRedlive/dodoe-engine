@@ -15,6 +15,16 @@ internal static unsafe partial class NativeCalls
         b->native_AnimationDriveModeComponent_enabled_set(entityId, v);
     }
 
+    internal static float AnimationDriveModeComponent_RagdollBlend_Get(ulong entityId)
+    {
+        return b->native_AnimationDriveModeComponent_ragdoll_blend_get(entityId);
+    }
+
+    internal static void AnimationDriveModeComponent_RagdollBlend_Set(ulong entityId, float v)
+    {
+        b->native_AnimationDriveModeComponent_ragdoll_blend_set(entityId, v);
+    }
+
     internal static int AnimatorComponent_Controller_Get(ulong entityId)
     {
         return b->native_AnimatorComponent_controller_get(entityId);
@@ -225,6 +235,16 @@ internal static unsafe partial class NativeCalls
         b->native_BoxColliderComponent_restitution_set(entityId, v);
     }
 
+    internal static int BoxColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_BoxColliderComponent_material_get(entityId);
+    }
+
+    internal static void BoxColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_BoxColliderComponent_material_set(entityId, v);
+    }
+
     internal static float CameraComponent_Zoom_Get(ulong entityId)
     {
         return b->native_CameraComponent_zoom_get(entityId);
@@ -383,6 +403,16 @@ internal static unsafe partial class NativeCalls
     internal static void CapsuleColliderComponent_Restitution_Set(ulong entityId, float v)
     {
         b->native_CapsuleColliderComponent_restitution_set(entityId, v);
+    }
+
+    internal static int CapsuleColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_CapsuleColliderComponent_material_get(entityId);
+    }
+
+    internal static void CapsuleColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_CapsuleColliderComponent_material_set(entityId, v);
     }
 
     internal static float CircleRendererComponent_Radius_Get(ulong entityId)
@@ -845,6 +875,206 @@ internal static unsafe partial class NativeCalls
         b->native_PolygonCollider2DComponent_restitution_threshold_set(entityId, v);
     }
 
+    internal static Vector3f ConvexHullColliderComponent_Offset_Get(ulong entityId)
+    {
+        float x, y, z; b->native_ConvexHullColliderComponent_offset_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void ConvexHullColliderComponent_Offset_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_ConvexHullColliderComponent_offset_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f ConvexHullColliderComponent_Rotation_Get(ulong entityId)
+    {
+        float x, y, z; b->native_ConvexHullColliderComponent_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void ConvexHullColliderComponent_Rotation_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_ConvexHullColliderComponent_rotation_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static bool ConvexHullColliderComponent_IsSensor_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_is_sensor_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_IsSensor_Set(ulong entityId, bool v)
+    {
+        b->native_ConvexHullColliderComponent_is_sensor_set(entityId, v);
+    }
+
+    internal static uint ConvexHullColliderComponent_Layer_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_layer_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Layer_Set(ulong entityId, uint v)
+    {
+        b->native_ConvexHullColliderComponent_layer_set(entityId, v);
+    }
+
+    internal static uint ConvexHullColliderComponent_Mask_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_mask_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Mask_Set(ulong entityId, uint v)
+    {
+        b->native_ConvexHullColliderComponent_mask_set(entityId, v);
+    }
+
+    internal static float ConvexHullColliderComponent_Density_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_density_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Density_Set(ulong entityId, float v)
+    {
+        b->native_ConvexHullColliderComponent_density_set(entityId, v);
+    }
+
+    internal static float ConvexHullColliderComponent_Friction_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_friction_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Friction_Set(ulong entityId, float v)
+    {
+        b->native_ConvexHullColliderComponent_friction_set(entityId, v);
+    }
+
+    internal static float ConvexHullColliderComponent_Restitution_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_restitution_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Restitution_Set(ulong entityId, float v)
+    {
+        b->native_ConvexHullColliderComponent_restitution_set(entityId, v);
+    }
+
+    internal static int ConvexHullColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_ConvexHullColliderComponent_material_get(entityId);
+    }
+
+    internal static void ConvexHullColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_ConvexHullColliderComponent_material_set(entityId, v);
+    }
+
+    internal static Vector3f CylinderColliderComponent_Offset_Get(ulong entityId)
+    {
+        float x, y, z; b->native_CylinderColliderComponent_offset_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void CylinderColliderComponent_Offset_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_CylinderColliderComponent_offset_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f CylinderColliderComponent_Rotation_Get(ulong entityId)
+    {
+        float x, y, z; b->native_CylinderColliderComponent_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void CylinderColliderComponent_Rotation_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_CylinderColliderComponent_rotation_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static float CylinderColliderComponent_Radius_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_radius_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Radius_Set(ulong entityId, float v)
+    {
+        b->native_CylinderColliderComponent_radius_set(entityId, v);
+    }
+
+    internal static float CylinderColliderComponent_HalfHeight_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_half_height_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_HalfHeight_Set(ulong entityId, float v)
+    {
+        b->native_CylinderColliderComponent_half_height_set(entityId, v);
+    }
+
+    internal static bool CylinderColliderComponent_IsSensor_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_is_sensor_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_IsSensor_Set(ulong entityId, bool v)
+    {
+        b->native_CylinderColliderComponent_is_sensor_set(entityId, v);
+    }
+
+    internal static uint CylinderColliderComponent_Layer_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_layer_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Layer_Set(ulong entityId, uint v)
+    {
+        b->native_CylinderColliderComponent_layer_set(entityId, v);
+    }
+
+    internal static uint CylinderColliderComponent_Mask_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_mask_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Mask_Set(ulong entityId, uint v)
+    {
+        b->native_CylinderColliderComponent_mask_set(entityId, v);
+    }
+
+    internal static float CylinderColliderComponent_Density_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_density_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Density_Set(ulong entityId, float v)
+    {
+        b->native_CylinderColliderComponent_density_set(entityId, v);
+    }
+
+    internal static float CylinderColliderComponent_Friction_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_friction_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Friction_Set(ulong entityId, float v)
+    {
+        b->native_CylinderColliderComponent_friction_set(entityId, v);
+    }
+
+    internal static float CylinderColliderComponent_Restitution_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_restitution_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Restitution_Set(ulong entityId, float v)
+    {
+        b->native_CylinderColliderComponent_restitution_set(entityId, v);
+    }
+
+    internal static int CylinderColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_CylinderColliderComponent_material_get(entityId);
+    }
+
+    internal static void CylinderColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_CylinderColliderComponent_material_set(entityId, v);
+    }
+
     internal static int DecalRendererComponent_Texture_Get(ulong entityId)
     {
         return b->native_DecalRendererComponent_texture_get(entityId);
@@ -1033,6 +1263,86 @@ internal static unsafe partial class NativeCalls
     internal static void HierarchyComponent_ChildCount_Set(ulong entityId, int v)
     {
         b->native_HierarchyComponent_child_count_set(entityId, v);
+    }
+
+    internal static Vector3f InstancedMeshRendererInstance_Position_Get(ulong entityId)
+    {
+        float x, y, z; b->native_InstancedMeshRendererInstance_position_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void InstancedMeshRendererInstance_Position_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_InstancedMeshRendererInstance_position_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f InstancedMeshRendererInstance_Rotation_Get(ulong entityId)
+    {
+        float x, y, z; b->native_InstancedMeshRendererInstance_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void InstancedMeshRendererInstance_Rotation_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_InstancedMeshRendererInstance_rotation_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f InstancedMeshRendererInstance_Scale_Get(ulong entityId)
+    {
+        float x, y, z; b->native_InstancedMeshRendererInstance_scale_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void InstancedMeshRendererInstance_Scale_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_InstancedMeshRendererInstance_scale_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Color InstancedMeshRendererInstance_ColorTint_Get(ulong entityId)
+    {
+        float r, g, bl, a; b->native_InstancedMeshRendererInstance_color_tint_get(entityId, &r, &g, &bl, &a); return new Color(r, g, bl, a);
+    }
+
+    internal static void InstancedMeshRendererInstance_ColorTint_Set(ulong entityId, ref Color v)
+    {
+        b->native_InstancedMeshRendererInstance_color_tint_set(entityId, v.r, v.g, v.b, v.a);
+    }
+
+    internal static int InstancedMeshRendererComponent_Mesh_Get(ulong entityId)
+    {
+        return b->native_InstancedMeshRendererComponent_mesh_get(entityId);
+    }
+
+    internal static void InstancedMeshRendererComponent_Mesh_Set(ulong entityId, int v)
+    {
+        b->native_InstancedMeshRendererComponent_mesh_set(entityId, v);
+    }
+
+    internal static int InstancedMeshRendererComponent_SectionIndex_Get(ulong entityId)
+    {
+        return b->native_InstancedMeshRendererComponent_section_index_get(entityId);
+    }
+
+    internal static void InstancedMeshRendererComponent_SectionIndex_Set(ulong entityId, int v)
+    {
+        b->native_InstancedMeshRendererComponent_section_index_set(entityId, v);
+    }
+
+    internal static bool InstancedMeshRendererComponent_Visible_Get(ulong entityId)
+    {
+        return b->native_InstancedMeshRendererComponent_visible_get(entityId);
+    }
+
+    internal static void InstancedMeshRendererComponent_Visible_Set(ulong entityId, bool v)
+    {
+        b->native_InstancedMeshRendererComponent_visible_set(entityId, v);
+    }
+
+    internal static bool InstancedMeshRendererComponent_CastShadow_Get(ulong entityId)
+    {
+        return b->native_InstancedMeshRendererComponent_cast_shadow_get(entityId);
+    }
+
+    internal static void InstancedMeshRendererComponent_CastShadow_Set(ulong entityId, bool v)
+    {
+        b->native_InstancedMeshRendererComponent_cast_shadow_set(entityId, v);
     }
 
     internal static ulong DistanceJoint2DComponent_TargetEntity_Get(ulong entityId)
@@ -1455,6 +1765,186 @@ internal static unsafe partial class NativeCalls
         b->native_WheelJoint2DComponent_max_motor_torque_set(entityId, v);
     }
 
+    internal static ulong Joint3DComponent_TargetEntity_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_target_entity_get(entityId);
+    }
+
+    internal static void Joint3DComponent_TargetEntity_Set(ulong entityId, ulong v)
+    {
+        b->native_Joint3DComponent_target_entity_set(entityId, v);
+    }
+
+    internal static Vector3f Joint3DComponent_LocalAnchorA_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_local_anchor_a_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_LocalAnchorA_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_local_anchor_a_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f Joint3DComponent_LocalAnchorB_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_local_anchor_b_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_LocalAnchorB_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_local_anchor_b_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f Joint3DComponent_AxisA_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_axis_a_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_AxisA_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_axis_a_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f Joint3DComponent_AxisB_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_axis_b_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_AxisB_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_axis_b_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f Joint3DComponent_NormalA_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_normal_a_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_NormalA_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_normal_a_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f Joint3DComponent_NormalB_Get(ulong entityId)
+    {
+        float x, y, z; b->native_Joint3DComponent_normal_b_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void Joint3DComponent_NormalB_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_Joint3DComponent_normal_b_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static bool Joint3DComponent_EnableLimit_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_enable_limit_get(entityId);
+    }
+
+    internal static void Joint3DComponent_EnableLimit_Set(ulong entityId, bool v)
+    {
+        b->native_Joint3DComponent_enable_limit_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_LowerLimit_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_lower_limit_get(entityId);
+    }
+
+    internal static void Joint3DComponent_LowerLimit_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_lower_limit_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_UpperLimit_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_upper_limit_get(entityId);
+    }
+
+    internal static void Joint3DComponent_UpperLimit_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_upper_limit_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_ConeAngle_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_cone_angle_get(entityId);
+    }
+
+    internal static void Joint3DComponent_ConeAngle_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_cone_angle_set(entityId, v);
+    }
+
+    internal static bool Joint3DComponent_EnableMotor_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_enable_motor_get(entityId);
+    }
+
+    internal static void Joint3DComponent_EnableMotor_Set(ulong entityId, bool v)
+    {
+        b->native_Joint3DComponent_enable_motor_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_MotorVelocity_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_motor_velocity_get(entityId);
+    }
+
+    internal static void Joint3DComponent_MotorVelocity_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_motor_velocity_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_MotorMaxForce_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_motor_max_force_get(entityId);
+    }
+
+    internal static void Joint3DComponent_MotorMaxForce_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_motor_max_force_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_SpringFrequency_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_spring_frequency_get(entityId);
+    }
+
+    internal static void Joint3DComponent_SpringFrequency_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_spring_frequency_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_SpringDamping_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_spring_damping_get(entityId);
+    }
+
+    internal static void Joint3DComponent_SpringDamping_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_spring_damping_set(entityId, v);
+    }
+
+    internal static float Joint3DComponent_BreakImpulse_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_break_impulse_get(entityId);
+    }
+
+    internal static void Joint3DComponent_BreakImpulse_Set(ulong entityId, float v)
+    {
+        b->native_Joint3DComponent_break_impulse_set(entityId, v);
+    }
+
+    internal static bool Joint3DComponent_CollideBodies_Get(ulong entityId)
+    {
+        return b->native_Joint3DComponent_collide_bodies_get(entityId);
+    }
+
+    internal static void Joint3DComponent_CollideBodies_Set(ulong entityId, bool v)
+    {
+        b->native_Joint3DComponent_collide_bodies_set(entityId, v);
+    }
+
     internal static Color DirectionalLightComponent_Color_Get(ulong entityId)
     {
         float r, g, bl, a; b->native_DirectionalLightComponent_color_get(entityId, &r, &g, &bl, &a); return new Color(r, g, bl, a);
@@ -1615,6 +2105,116 @@ internal static unsafe partial class NativeCalls
         b->native_LineRendererComponent_color_set(entityId, v.r, v.g, v.b, v.a);
     }
 
+    internal static int MeshColliderComponent_Mesh_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_mesh_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Mesh_Set(ulong entityId, int v)
+    {
+        b->native_MeshColliderComponent_mesh_set(entityId, v);
+    }
+
+    internal static bool MeshColliderComponent_Convex_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_convex_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Convex_Set(ulong entityId, bool v)
+    {
+        b->native_MeshColliderComponent_convex_set(entityId, v);
+    }
+
+    internal static Vector3f MeshColliderComponent_Offset_Get(ulong entityId)
+    {
+        float x, y, z; b->native_MeshColliderComponent_offset_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void MeshColliderComponent_Offset_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_MeshColliderComponent_offset_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static Vector3f MeshColliderComponent_Rotation_Get(ulong entityId)
+    {
+        float x, y, z; b->native_MeshColliderComponent_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
+    }
+
+    internal static void MeshColliderComponent_Rotation_Set(ulong entityId, ref Vector3f v)
+    {
+        b->native_MeshColliderComponent_rotation_set(entityId, v.x, v.y, v.z);
+    }
+
+    internal static bool MeshColliderComponent_IsSensor_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_is_sensor_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_IsSensor_Set(ulong entityId, bool v)
+    {
+        b->native_MeshColliderComponent_is_sensor_set(entityId, v);
+    }
+
+    internal static uint MeshColliderComponent_Layer_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_layer_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Layer_Set(ulong entityId, uint v)
+    {
+        b->native_MeshColliderComponent_layer_set(entityId, v);
+    }
+
+    internal static uint MeshColliderComponent_Mask_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_mask_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Mask_Set(ulong entityId, uint v)
+    {
+        b->native_MeshColliderComponent_mask_set(entityId, v);
+    }
+
+    internal static float MeshColliderComponent_Density_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_density_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Density_Set(ulong entityId, float v)
+    {
+        b->native_MeshColliderComponent_density_set(entityId, v);
+    }
+
+    internal static float MeshColliderComponent_Friction_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_friction_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Friction_Set(ulong entityId, float v)
+    {
+        b->native_MeshColliderComponent_friction_set(entityId, v);
+    }
+
+    internal static float MeshColliderComponent_Restitution_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_restitution_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Restitution_Set(ulong entityId, float v)
+    {
+        b->native_MeshColliderComponent_restitution_set(entityId, v);
+    }
+
+    internal static int MeshColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_MeshColliderComponent_material_get(entityId);
+    }
+
+    internal static void MeshColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_MeshColliderComponent_material_set(entityId, v);
+    }
+
     internal static int MeshRendererComponent_Mesh_Get(ulong entityId)
     {
         return b->native_MeshRendererComponent_mesh_get(entityId);
@@ -1653,6 +2253,56 @@ internal static unsafe partial class NativeCalls
     internal static void MeshRendererComponent_CastShadow_Set(ulong entityId, bool v)
     {
         b->native_MeshRendererComponent_cast_shadow_set(entityId, v);
+    }
+
+    internal static int ParticleEmitterComponent_Effect_Get(ulong entityId)
+    {
+        return b->native_ParticleEmitterComponent_effect_get(entityId);
+    }
+
+    internal static void ParticleEmitterComponent_Effect_Set(ulong entityId, int v)
+    {
+        b->native_ParticleEmitterComponent_effect_set(entityId, v);
+    }
+
+    internal static bool ParticleEmitterComponent_PlayOnAwake_Get(ulong entityId)
+    {
+        return b->native_ParticleEmitterComponent_play_on_awake_get(entityId);
+    }
+
+    internal static void ParticleEmitterComponent_PlayOnAwake_Set(ulong entityId, bool v)
+    {
+        b->native_ParticleEmitterComponent_play_on_awake_set(entityId, v);
+    }
+
+    internal static float ParticleEmitterComponent_TimeScale_Get(ulong entityId)
+    {
+        return b->native_ParticleEmitterComponent_time_scale_get(entityId);
+    }
+
+    internal static void ParticleEmitterComponent_TimeScale_Set(ulong entityId, float v)
+    {
+        b->native_ParticleEmitterComponent_time_scale_set(entityId, v);
+    }
+
+    internal static uint ParticleEmitterComponent_Seed_Get(ulong entityId)
+    {
+        return b->native_ParticleEmitterComponent_seed_get(entityId);
+    }
+
+    internal static void ParticleEmitterComponent_Seed_Set(ulong entityId, uint v)
+    {
+        b->native_ParticleEmitterComponent_seed_set(entityId, v);
+    }
+
+    internal static bool ParticleEmitterComponent_SimulateWhenHidden_Get(ulong entityId)
+    {
+        return b->native_ParticleEmitterComponent_simulate_when_hidden_get(entityId);
+    }
+
+    internal static void ParticleEmitterComponent_SimulateWhenHidden_Set(ulong entityId, bool v)
+    {
+        b->native_ParticleEmitterComponent_simulate_when_hidden_set(entityId, v);
     }
 
     internal static int PrefabInstanceComponent_Prefab_Get(ulong entityId)
@@ -1703,6 +2353,26 @@ internal static unsafe partial class NativeCalls
     internal static void PrefabInstanceComponent_Overrides_Set(ulong entityId, string v)
     {
         var ptr = StrToPtr(v); try { b->native_PrefabInstanceComponent_overrides_set(entityId, ptr); } finally { Marshal.FreeCoTaskMem((IntPtr)ptr); }
+    }
+
+    internal static string PythonScriptComponent_ScriptPath_Get(ulong entityId)
+    {
+        return PtrToStr(b->native_PythonScriptComponent_script_path_get(entityId));
+    }
+
+    internal static void PythonScriptComponent_ScriptPath_Set(ulong entityId, string v)
+    {
+        var ptr = StrToPtr(v); try { b->native_PythonScriptComponent_script_path_set(entityId, ptr); } finally { Marshal.FreeCoTaskMem((IntPtr)ptr); }
+    }
+
+    internal static bool PythonScriptComponent_Enabled_Get(ulong entityId)
+    {
+        return b->native_PythonScriptComponent_enabled_get(entityId);
+    }
+
+    internal static void PythonScriptComponent_Enabled_Set(ulong entityId, bool v)
+    {
+        b->native_PythonScriptComponent_enabled_set(entityId, v);
     }
 
     internal static Vector2f RectRendererComponent_Size_Get(ulong entityId)
@@ -1845,6 +2515,26 @@ internal static unsafe partial class NativeCalls
         b->native_RigidbodyComponent_enabled_set(entityId, v);
     }
 
+    internal static uint RigidbodyComponent_MotionLockFlags_Get(ulong entityId)
+    {
+        return b->native_RigidbodyComponent_motion_lock_flags_get(entityId);
+    }
+
+    internal static void RigidbodyComponent_MotionLockFlags_Set(ulong entityId, uint v)
+    {
+        b->native_RigidbodyComponent_motion_lock_flags_set(entityId, v);
+    }
+
+    internal static bool RigidbodyComponent_EmitContactEvents_Get(ulong entityId)
+    {
+        return b->native_RigidbodyComponent_emit_contact_events_get(entityId);
+    }
+
+    internal static void RigidbodyComponent_EmitContactEvents_Set(ulong entityId, bool v)
+    {
+        b->native_RigidbodyComponent_emit_contact_events_set(entityId, v);
+    }
+
     internal static int SkyLightComponent_Cubemap_Get(ulong entityId)
     {
         return b->native_SkyLightComponent_cubemap_get(entityId);
@@ -1953,6 +2643,16 @@ internal static unsafe partial class NativeCalls
     internal static void SphereColliderComponent_Restitution_Set(ulong entityId, float v)
     {
         b->native_SphereColliderComponent_restitution_set(entityId, v);
+    }
+
+    internal static int SphereColliderComponent_Material_Get(ulong entityId)
+    {
+        return b->native_SphereColliderComponent_material_get(entityId);
+    }
+
+    internal static void SphereColliderComponent_Material_Set(ulong entityId, int v)
+    {
+        b->native_SphereColliderComponent_material_set(entityId, v);
     }
 
     internal static int SpriteRendererComponent_Sprite_Get(ulong entityId)

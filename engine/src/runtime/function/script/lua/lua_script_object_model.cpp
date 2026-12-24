@@ -42,6 +42,27 @@ namespace dodoe {
                 return self:getComponent(dodoe.components.TransformComponent)
             end
 
+            function GameObject:addComponent(componentType)
+                local entity = entityStore[self]
+                if not entity then
+                    return nil
+                end
+                return entity:addComponent(componentType)
+            end
+
+            function GameObject:removeComponent(componentType)
+                local entity = entityStore[self]
+                if not entity then
+                    return false
+                end
+                return entity:removeComponent(componentType)
+            end
+
+            function GameObject:hasComponent(componentType)
+                local entity = entityStore[self]
+                return entity ~= nil and entity:hasComponent(componentType)
+            end
+
             function GameObject:destroy()
                 local entity = entityStore[self]
                 if not entity then

@@ -6,6 +6,14 @@ static void native_AnimationDriveModeComponent_enabled_set(uint64_t uuid, bool v
     if (auto* c = TryGetComponent<AnimationDriveModeComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_AnimationDriveModeComponent_enabled_set(uuid, v); })) {}
 }
 
+static float native_AnimationDriveModeComponent_ragdoll_blend_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<AnimationDriveModeComponent>(uuid)) return c->ragdoll_blend; return {};
+}
+
+static void native_AnimationDriveModeComponent_ragdoll_blend_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<AnimationDriveModeComponent>(uuid)) c->ragdoll_blend = v; else if (TryBufferComponentWrite([uuid, v] { native_AnimationDriveModeComponent_ragdoll_blend_set(uuid, v); })) {}
+}
+
 static int native_AnimatorComponent_controller_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<AnimatorComponent>(uuid)) { if (auto* obj = c->controller.get()) return (int)obj->getInstanceID(); } return 0;
 }
@@ -199,6 +207,25 @@ static void native_BoxColliderComponent_restitution_set(uint64_t uuid, float v) 
     if (auto* c = TryGetComponent<BoxColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_BoxColliderComponent_restitution_set(uuid, v); })) {}
 }
 
+static int native_BoxColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<BoxColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_BoxColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<BoxColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("BoxColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_BoxColliderComponent_material_set(uuid, v); })) {}
+}
+
 static float native_CameraComponent_zoom_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<CameraComponent>(uuid)) return c->zoom; return {};
 }
@@ -325,6 +352,25 @@ static float native_CapsuleColliderComponent_restitution_get(uint64_t uuid) {
 
 static void native_CapsuleColliderComponent_restitution_set(uint64_t uuid, float v) {
     if (auto* c = TryGetComponent<CapsuleColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_CapsuleColliderComponent_restitution_set(uuid, v); })) {}
+}
+
+static int native_CapsuleColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CapsuleColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_CapsuleColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<CapsuleColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("CapsuleColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_CapsuleColliderComponent_material_set(uuid, v); })) {}
 }
 
 static float native_CircleRendererComponent_radius_get(uint64_t uuid) {
@@ -695,6 +741,188 @@ static void native_PolygonCollider2DComponent_restitution_threshold_set(uint64_t
     if (auto* c = TryGetComponent<PolygonCollider2DComponent>(uuid)) c->restitution_threshold = v; else if (TryBufferComponentWrite([uuid, v] { native_PolygonCollider2DComponent_restitution_threshold_set(uuid, v); })) {}
 }
 
+static void native_ConvexHullColliderComponent_offset_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) { auto v = c->offset; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_ConvexHullColliderComponent_offset_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->offset = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_ConvexHullColliderComponent_offset_set(uuid, x, y, z); })) {}
+}
+
+static void native_ConvexHullColliderComponent_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_ConvexHullColliderComponent_rotation_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_ConvexHullColliderComponent_rotation_set(uuid, x, y, z); })) {}
+}
+
+static bool native_ConvexHullColliderComponent_is_sensor_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->is_sensor; return {};
+}
+
+static void native_ConvexHullColliderComponent_is_sensor_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->is_sensor = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_is_sensor_set(uuid, v); })) {}
+}
+
+static uint native_ConvexHullColliderComponent_layer_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->layer; return {};
+}
+
+static void native_ConvexHullColliderComponent_layer_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->layer = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_layer_set(uuid, v); })) {}
+}
+
+static uint native_ConvexHullColliderComponent_mask_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->mask; return {};
+}
+
+static void native_ConvexHullColliderComponent_mask_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->mask = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_mask_set(uuid, v); })) {}
+}
+
+static float native_ConvexHullColliderComponent_density_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->density; return {};
+}
+
+static void native_ConvexHullColliderComponent_density_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->density = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_density_set(uuid, v); })) {}
+}
+
+static float native_ConvexHullColliderComponent_friction_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->friction; return {};
+}
+
+static void native_ConvexHullColliderComponent_friction_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->friction = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_friction_set(uuid, v); })) {}
+}
+
+static float native_ConvexHullColliderComponent_restitution_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) return c->restitution; return {};
+}
+
+static void native_ConvexHullColliderComponent_restitution_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_restitution_set(uuid, v); })) {}
+}
+
+static int native_ConvexHullColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_ConvexHullColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<ConvexHullColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("ConvexHullColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_ConvexHullColliderComponent_material_set(uuid, v); })) {}
+}
+
+static void native_CylinderColliderComponent_offset_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) { auto v = c->offset; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_CylinderColliderComponent_offset_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->offset = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_CylinderColliderComponent_offset_set(uuid, x, y, z); })) {}
+}
+
+static void native_CylinderColliderComponent_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_CylinderColliderComponent_rotation_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_CylinderColliderComponent_rotation_set(uuid, x, y, z); })) {}
+}
+
+static float native_CylinderColliderComponent_radius_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->radius; return {};
+}
+
+static void native_CylinderColliderComponent_radius_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->radius = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_radius_set(uuid, v); })) {}
+}
+
+static float native_CylinderColliderComponent_half_height_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->half_height; return {};
+}
+
+static void native_CylinderColliderComponent_half_height_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->half_height = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_half_height_set(uuid, v); })) {}
+}
+
+static bool native_CylinderColliderComponent_is_sensor_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->is_sensor; return {};
+}
+
+static void native_CylinderColliderComponent_is_sensor_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->is_sensor = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_is_sensor_set(uuid, v); })) {}
+}
+
+static uint native_CylinderColliderComponent_layer_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->layer; return {};
+}
+
+static void native_CylinderColliderComponent_layer_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->layer = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_layer_set(uuid, v); })) {}
+}
+
+static uint native_CylinderColliderComponent_mask_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->mask; return {};
+}
+
+static void native_CylinderColliderComponent_mask_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->mask = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_mask_set(uuid, v); })) {}
+}
+
+static float native_CylinderColliderComponent_density_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->density; return {};
+}
+
+static void native_CylinderColliderComponent_density_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->density = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_density_set(uuid, v); })) {}
+}
+
+static float native_CylinderColliderComponent_friction_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->friction; return {};
+}
+
+static void native_CylinderColliderComponent_friction_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->friction = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_friction_set(uuid, v); })) {}
+}
+
+static float native_CylinderColliderComponent_restitution_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) return c->restitution; return {};
+}
+
+static void native_CylinderColliderComponent_restitution_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_restitution_set(uuid, v); })) {}
+}
+
+static int native_CylinderColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_CylinderColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<CylinderColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("CylinderColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_CylinderColliderComponent_material_set(uuid, v); })) {}
+}
+
 static int native_DecalRendererComponent_texture_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { if (auto* obj = c->texture.get()) return (int)obj->getInstanceID(); } return 0;
 }
@@ -873,6 +1101,84 @@ static int native_HierarchyComponent_child_count_get(uint64_t uuid) {
 
 static void native_HierarchyComponent_child_count_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) c->child_count = v; else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_child_count_set(uuid, v); })) {}
+}
+
+static void native_InstancedMeshRendererInstance_position_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->position; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_InstancedMeshRendererInstance_position_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->position = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_position_set(uuid, x, y, z); })) {}
+}
+
+static void native_InstancedMeshRendererInstance_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_InstancedMeshRendererInstance_rotation_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_rotation_set(uuid, x, y, z); })) {}
+}
+
+static void native_InstancedMeshRendererInstance_scale_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->scale; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_InstancedMeshRendererInstance_scale_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->scale = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_scale_set(uuid, x, y, z); })) {}
+}
+
+static void native_InstancedMeshRendererInstance_color_tint_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
+    if (r) *r = 1; if (g) *g = 1; if (b) *b = 1; if (a) *a = 1; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->color_tint; if (r) *r = v.r; if (g) *g = v.g; if (b) *b = v.b; if (a) *a = v.a; }
+}
+
+static void native_InstancedMeshRendererInstance_color_tint_set(uint64_t uuid, float r, float g, float b, float a) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->color_tint = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_InstancedMeshRendererInstance_color_tint_set(uuid, r, g, b, a); })) {}
+}
+
+static int native_InstancedMeshRendererComponent_mesh_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) { if (auto* obj = c->mesh.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_InstancedMeshRendererComponent_mesh_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) {
+    if (v == 0) {
+        c->mesh = {};
+        c->dirty = true;
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj));
+        c->dirty = true;
+        return;
+    }
+    DO_ERROR("InstancedMeshRendererComponent.mesh: invalid object instance id {}", v);
+    c->mesh = {};
+        c->dirty = true;
+} else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_mesh_set(uuid, v); })) {}
+}
+
+static int native_InstancedMeshRendererComponent_section_index_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) return c->section_index; return {};
+}
+
+static void native_InstancedMeshRendererComponent_section_index_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->section_index = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_section_index_set(uuid, v); })) {}
+}
+
+static bool native_InstancedMeshRendererComponent_visible_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) return c->visible; return {};
+}
+
+static void native_InstancedMeshRendererComponent_visible_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->visible = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_visible_set(uuid, v); })) {}
+}
+
+static bool native_InstancedMeshRendererComponent_cast_shadow_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) return c->cast_shadow; return {};
+}
+
+static void native_InstancedMeshRendererComponent_cast_shadow_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->cast_shadow = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_cast_shadow_set(uuid, v); })) {}
 }
 
 static uint64_t native_DistanceJoint2DComponent_target_entity_get(uint64_t uuid) {
@@ -1211,6 +1517,150 @@ static void native_WheelJoint2DComponent_max_motor_torque_set(uint64_t uuid, flo
     if (auto* c = TryGetComponent<WheelJoint2DComponent>(uuid)) c->max_motor_torque = v; else if (TryBufferComponentWrite([uuid, v] { native_WheelJoint2DComponent_max_motor_torque_set(uuid, v); })) {}
 }
 
+static uint64_t native_Joint3DComponent_target_entity_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return (uint64_t)c->target_entity; return 0;
+}
+
+static void native_Joint3DComponent_target_entity_set(uint64_t uuid, uint64_t v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->target_entity = UUID(v); else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_target_entity_set(uuid, v); })) {}
+}
+
+static void native_Joint3DComponent_local_anchor_a_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->local_anchor_a; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_local_anchor_a_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->local_anchor_a = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_local_anchor_a_set(uuid, x, y, z); })) {}
+}
+
+static void native_Joint3DComponent_local_anchor_b_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->local_anchor_b; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_local_anchor_b_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->local_anchor_b = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_local_anchor_b_set(uuid, x, y, z); })) {}
+}
+
+static void native_Joint3DComponent_axis_a_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->axis_a; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_axis_a_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->axis_a = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_axis_a_set(uuid, x, y, z); })) {}
+}
+
+static void native_Joint3DComponent_axis_b_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->axis_b; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_axis_b_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->axis_b = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_axis_b_set(uuid, x, y, z); })) {}
+}
+
+static void native_Joint3DComponent_normal_a_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->normal_a; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_normal_a_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->normal_a = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_normal_a_set(uuid, x, y, z); })) {}
+}
+
+static void native_Joint3DComponent_normal_b_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) { auto v = c->normal_b; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_Joint3DComponent_normal_b_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->normal_b = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_Joint3DComponent_normal_b_set(uuid, x, y, z); })) {}
+}
+
+static bool native_Joint3DComponent_enable_limit_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->enable_limit; return {};
+}
+
+static void native_Joint3DComponent_enable_limit_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->enable_limit = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_enable_limit_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_lower_limit_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->lower_limit; return {};
+}
+
+static void native_Joint3DComponent_lower_limit_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->lower_limit = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_lower_limit_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_upper_limit_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->upper_limit; return {};
+}
+
+static void native_Joint3DComponent_upper_limit_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->upper_limit = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_upper_limit_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_cone_angle_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->cone_angle; return {};
+}
+
+static void native_Joint3DComponent_cone_angle_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->cone_angle = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_cone_angle_set(uuid, v); })) {}
+}
+
+static bool native_Joint3DComponent_enable_motor_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->enable_motor; return {};
+}
+
+static void native_Joint3DComponent_enable_motor_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->enable_motor = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_enable_motor_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_motor_velocity_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->motor_velocity; return {};
+}
+
+static void native_Joint3DComponent_motor_velocity_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->motor_velocity = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_motor_velocity_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_motor_max_force_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->motor_max_force; return {};
+}
+
+static void native_Joint3DComponent_motor_max_force_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->motor_max_force = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_motor_max_force_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_spring_frequency_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->spring_frequency; return {};
+}
+
+static void native_Joint3DComponent_spring_frequency_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->spring_frequency = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_spring_frequency_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_spring_damping_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->spring_damping; return {};
+}
+
+static void native_Joint3DComponent_spring_damping_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->spring_damping = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_spring_damping_set(uuid, v); })) {}
+}
+
+static float native_Joint3DComponent_break_impulse_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->break_impulse; return {};
+}
+
+static void native_Joint3DComponent_break_impulse_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->break_impulse = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_break_impulse_set(uuid, v); })) {}
+}
+
+static bool native_Joint3DComponent_collide_bodies_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) return c->collide_bodies; return {};
+}
+
+static void native_Joint3DComponent_collide_bodies_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<Joint3DComponent>(uuid)) c->collide_bodies = v; else if (TryBufferComponentWrite([uuid, v] { native_Joint3DComponent_collide_bodies_set(uuid, v); })) {}
+}
+
 static void native_DirectionalLightComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
     if (r) *r = 1; if (g) *g = 1; if (b) *b = 1; if (a) *a = 1; if (auto* c = TryGetComponent<DirectionalLightComponent>(uuid)) { auto v = c->color; if (r) *r = v.r; if (g) *g = v.g; if (b) *b = v.b; if (a) *a = v.a; }
 }
@@ -1339,6 +1789,116 @@ static void native_LineRendererComponent_color_set(uint64_t uuid, float r, float
     if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_LineRendererComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
+static int native_MeshColliderComponent_mesh_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) { if (auto* obj = c->mesh.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_MeshColliderComponent_mesh_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->mesh = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj));
+        return;
+    }
+    DO_ERROR("MeshColliderComponent.mesh: invalid object instance id {}", v);
+    c->mesh = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_mesh_set(uuid, v); })) {}
+}
+
+static bool native_MeshColliderComponent_convex_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->convex; return {};
+}
+
+static void native_MeshColliderComponent_convex_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->convex = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_convex_set(uuid, v); })) {}
+}
+
+static void native_MeshColliderComponent_offset_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) { auto v = c->offset; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_MeshColliderComponent_offset_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->offset = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_MeshColliderComponent_offset_set(uuid, x, y, z); })) {}
+}
+
+static void native_MeshColliderComponent_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
+    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
+}
+
+static void native_MeshColliderComponent_rotation_set(uint64_t uuid, float x, float y, float z) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_MeshColliderComponent_rotation_set(uuid, x, y, z); })) {}
+}
+
+static bool native_MeshColliderComponent_is_sensor_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->is_sensor; return {};
+}
+
+static void native_MeshColliderComponent_is_sensor_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->is_sensor = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_is_sensor_set(uuid, v); })) {}
+}
+
+static uint native_MeshColliderComponent_layer_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->layer; return {};
+}
+
+static void native_MeshColliderComponent_layer_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->layer = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_layer_set(uuid, v); })) {}
+}
+
+static uint native_MeshColliderComponent_mask_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->mask; return {};
+}
+
+static void native_MeshColliderComponent_mask_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->mask = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_mask_set(uuid, v); })) {}
+}
+
+static float native_MeshColliderComponent_density_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->density; return {};
+}
+
+static void native_MeshColliderComponent_density_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->density = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_density_set(uuid, v); })) {}
+}
+
+static float native_MeshColliderComponent_friction_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->friction; return {};
+}
+
+static void native_MeshColliderComponent_friction_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->friction = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_friction_set(uuid, v); })) {}
+}
+
+static float native_MeshColliderComponent_restitution_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) return c->restitution; return {};
+}
+
+static void native_MeshColliderComponent_restitution_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_restitution_set(uuid, v); })) {}
+}
+
+static int native_MeshColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_MeshColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<MeshColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("MeshColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_MeshColliderComponent_material_set(uuid, v); })) {}
+}
+
 static int native_MeshRendererComponent_mesh_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) { if (auto* obj = c->mesh.get()) return (int)obj->getInstanceID(); } return 0;
 }
@@ -1383,6 +1943,60 @@ static bool native_MeshRendererComponent_cast_shadow_get(uint64_t uuid) {
 
 static void native_MeshRendererComponent_cast_shadow_set(uint64_t uuid, bool v) {
     if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) c->cast_shadow = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_cast_shadow_set(uuid, v); })) {}
+}
+
+static int native_ParticleEmitterComponent_effect_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) { if (auto* obj = c->effect.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_ParticleEmitterComponent_effect_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) {
+    if (v == 0) {
+        c->effect = {};
+        c->dirty = true;
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->effect = PPtr<ParticleEffect>(static_cast<ParticleEffect*>(obj));
+        c->dirty = true;
+        return;
+    }
+    DO_ERROR("ParticleEmitterComponent.effect: invalid object instance id {}", v);
+    c->effect = {};
+        c->dirty = true;
+} else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_effect_set(uuid, v); })) {}
+}
+
+static bool native_ParticleEmitterComponent_play_on_awake_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) return c->play_on_awake; return {};
+}
+
+static void native_ParticleEmitterComponent_play_on_awake_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->play_on_awake = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_play_on_awake_set(uuid, v); })) {}
+}
+
+static float native_ParticleEmitterComponent_time_scale_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) return c->time_scale; return {};
+}
+
+static void native_ParticleEmitterComponent_time_scale_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->time_scale = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_time_scale_set(uuid, v); })) {}
+}
+
+static uint native_ParticleEmitterComponent_seed_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) return c->seed; return {};
+}
+
+static void native_ParticleEmitterComponent_seed_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->seed = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_seed_set(uuid, v); })) {}
+}
+
+static bool native_ParticleEmitterComponent_simulate_when_hidden_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) return c->simulate_when_hidden; return {};
+}
+
+static void native_ParticleEmitterComponent_simulate_when_hidden_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->simulate_when_hidden = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_simulate_when_hidden_set(uuid, v); })) {}
 }
 
 static int native_PrefabInstanceComponent_prefab_get(uint64_t uuid) {
@@ -1434,6 +2048,22 @@ static const char* native_PrefabInstanceComponent_overrides_get(uint64_t uuid) {
 
 static void native_PrefabInstanceComponent_overrides_set(uint64_t uuid, const char* v) {
     if (auto* c = TryGetComponent<PrefabInstanceComponent>(uuid)) { if (v) c->overrides = v; } else if (TryBufferComponentWrite([uuid, _v = std::string(v ? v : "")] { native_PrefabInstanceComponent_overrides_set(uuid, _v.c_str()); })) {}
+}
+
+static const char* native_PythonScriptComponent_script_path_get(uint64_t uuid) {
+    DEF_STR_RET(PythonScriptComponent_script_path); auto* c = TryGetComponent<PythonScriptComponent>(uuid); if (c) { _s_PythonScriptComponent_script_path = c->script_path; return _s_PythonScriptComponent_script_path.c_str(); } return "";
+}
+
+static void native_PythonScriptComponent_script_path_set(uint64_t uuid, const char* v) {
+    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) { if (v) c->script_path = v; } else if (TryBufferComponentWrite([uuid, _v = std::string(v ? v : "")] { native_PythonScriptComponent_script_path_set(uuid, _v.c_str()); })) {}
+}
+
+static bool native_PythonScriptComponent_enabled_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) return c->enabled; return {};
+}
+
+static void native_PythonScriptComponent_enabled_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_PythonScriptComponent_enabled_set(uuid, v); })) {}
 }
 
 static void native_RectRendererComponent_size_get(uint64_t uuid, float* x, float* y) {
@@ -1548,6 +2178,22 @@ static void native_RigidbodyComponent_enabled_set(uint64_t uuid, bool v) {
     if (auto* c = TryGetComponent<RigidbodyComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_RigidbodyComponent_enabled_set(uuid, v); })) {}
 }
 
+static uint native_RigidbodyComponent_motion_lock_flags_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<RigidbodyComponent>(uuid)) return c->motion_lock_flags; return {};
+}
+
+static void native_RigidbodyComponent_motion_lock_flags_set(uint64_t uuid, uint v) {
+    if (auto* c = TryGetComponent<RigidbodyComponent>(uuid)) c->motion_lock_flags = v; else if (TryBufferComponentWrite([uuid, v] { native_RigidbodyComponent_motion_lock_flags_set(uuid, v); })) {}
+}
+
+static bool native_RigidbodyComponent_emit_contact_events_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<RigidbodyComponent>(uuid)) return c->emit_contact_events; return {};
+}
+
+static void native_RigidbodyComponent_emit_contact_events_set(uint64_t uuid, bool v) {
+    if (auto* c = TryGetComponent<RigidbodyComponent>(uuid)) c->emit_contact_events = v; else if (TryBufferComponentWrite([uuid, v] { native_RigidbodyComponent_emit_contact_events_set(uuid, v); })) {}
+}
+
 static int native_SkyLightComponent_cubemap_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<SkyLightComponent>(uuid)) { if (auto* obj = c->cubemap.get()) return (int)obj->getInstanceID(); } return 0;
 }
@@ -1648,6 +2294,25 @@ static float native_SphereColliderComponent_restitution_get(uint64_t uuid) {
 
 static void native_SphereColliderComponent_restitution_set(uint64_t uuid, float v) {
     if (auto* c = TryGetComponent<SphereColliderComponent>(uuid)) c->restitution = v; else if (TryBufferComponentWrite([uuid, v] { native_SphereColliderComponent_restitution_set(uuid, v); })) {}
+}
+
+static int native_SphereColliderComponent_material_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<SphereColliderComponent>(uuid)) { if (auto* obj = c->material.get()) return (int)obj->getInstanceID(); } return 0;
+}
+
+static void native_SphereColliderComponent_material_set(uint64_t uuid, int v) {
+    if (auto* c = TryGetComponent<SphereColliderComponent>(uuid)) {
+    if (v == 0) {
+        c->material = {};
+        return;
+    }
+    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
+        c->material = PPtr<PhysicsMaterial>(static_cast<PhysicsMaterial*>(obj));
+        return;
+    }
+    DO_ERROR("SphereColliderComponent.material: invalid object instance id {}", v);
+    c->material = {};
+} else if (TryBufferComponentWrite([uuid, v] { native_SphereColliderComponent_material_set(uuid, v); })) {}
 }
 
 static int native_SpriteRendererComponent_sprite_get(uint64_t uuid) {

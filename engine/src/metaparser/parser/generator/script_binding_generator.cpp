@@ -621,7 +621,7 @@ namespace Generator
                 // NativeComponents.generated.cs — proxy class fields
                 Mustache::data fd;
                 fd.set("field_name", info.field_name);
-                fd.set("field_name_py", snakeToCamel(info.field_name));
+                fd.set("field_name_py", info.field_name);
                 fd.set("field_name_cs", info.field_name_cs);
                 fd.set("field_type_cs", info.field_type_cs);
                 fd.set("py_property", class_temp->getClassName() == "TransformComponent");
@@ -719,8 +719,15 @@ namespace Generator
             m_pybind_defines.push_back(py_class);
 
             if (!lua_field_list.list_value().empty()) {
+                const std::string class_name = class_temp->getClassName();
+                const std::string component_suffix = "Component";
+                const bool is_component = class_name.size() > component_suffix.size() &&
+                                          class_name.compare(class_name.size() - component_suffix.size(),
+                                                             component_suffix.size(),
+                                                             component_suffix) == 0;
                 Mustache::data lua_class;
-                lua_class.set("class_name", class_temp->getClassName());
+                lua_class.set("class_name", class_name);
+                lua_class.set("is_component", is_component);
                 lua_class.set("field_defines", lua_field_list);
                 m_lua_component_defines.push_back(lua_class);
             }

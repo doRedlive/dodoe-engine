@@ -180,4 +180,34 @@ public static class NativeComponentExtensions
         if (c?.Entity == null) return false;
         return NativeCalls.Native_AudioSource_IsPlaying(c.Entity.ID);
     }
+
+    public static int GetInstanceCount(this InstancedMeshRendererComponent c)
+    {
+        if (c?.Entity == null) return 0;
+        return NativeCalls.InstancedMeshRendererComponent_InstanceCount_Get(c.Entity.ID);
+    }
+
+    public static InstancedMeshRendererInstance[] GetInstances(this InstancedMeshRendererComponent c)
+    {
+        if (c?.Entity == null) return Array.Empty<InstancedMeshRendererInstance>();
+        var count = NativeCalls.InstancedMeshRendererComponent_InstanceCount_Get(c.Entity.ID);
+        var instances = new InstancedMeshRendererInstance[count];
+        for (int i = 0; i < count; ++i)
+        {
+            instances[i] = NativeCalls.InstancedMeshRendererComponent_Instance_Get(c.Entity.ID, i);
+        }
+        return instances;
+    }
+
+    public static void SetInstances(this InstancedMeshRendererComponent c, InstancedMeshRendererInstance[] instances)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.InstancedMeshRendererComponent_SetInstances(c.Entity.ID, instances);
+    }
+
+    public static void ClearInstances(this InstancedMeshRendererComponent c)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.InstancedMeshRendererComponent_ClearInstances(c.Entity.ID);
+    }
 }

@@ -1,5 +1,7 @@
     X(native_AnimationDriveModeComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_AnimationDriveModeComponent_enabled_set, void, (uint64_t e, bool v), e, v) \
+    X(native_AnimationDriveModeComponent_ragdoll_blend_get, float, (uint64_t e), e) \
+    X(native_AnimationDriveModeComponent_ragdoll_blend_set, void, (uint64_t e, float v), e, v) \
     X(native_AnimatorComponent_controller_get, int, (uint64_t e), e) \
     X(native_AnimatorComponent_controller_set, void, (uint64_t e, int v), e, v) \
     X(native_AnimatorComponent_speed_get, float, (uint64_t e), e) \
@@ -42,6 +44,8 @@
     X(native_BoxColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
     X(native_BoxColliderComponent_restitution_get, float, (uint64_t e), e) \
     X(native_BoxColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_BoxColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_BoxColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_CameraComponent_zoom_get, float, (uint64_t e), e) \
     X(native_CameraComponent_zoom_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_fov_get, float, (uint64_t e), e) \
@@ -74,6 +78,8 @@
     X(native_CapsuleColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
     X(native_CapsuleColliderComponent_restitution_get, float, (uint64_t e), e) \
     X(native_CapsuleColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_CapsuleColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_CapsuleColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_CircleRendererComponent_radius_get, float, (uint64_t e), e) \
     X(native_CircleRendererComponent_radius_set, void, (uint64_t e, float v), e, v) \
     X(native_CircleRendererComponent_color_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
@@ -166,6 +172,46 @@
     X(native_PolygonCollider2DComponent_restitution_set, void, (uint64_t e, float v), e, v) \
     X(native_PolygonCollider2DComponent_restitution_threshold_get, float, (uint64_t e), e) \
     X(native_PolygonCollider2DComponent_restitution_threshold_set, void, (uint64_t e, float v), e, v) \
+    X(native_ConvexHullColliderComponent_offset_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_ConvexHullColliderComponent_offset_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_ConvexHullColliderComponent_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_ConvexHullColliderComponent_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_ConvexHullColliderComponent_is_sensor_get, bool, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_is_sensor_set, void, (uint64_t e, bool v), e, v) \
+    X(native_ConvexHullColliderComponent_layer_get, uint, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_layer_set, void, (uint64_t e, uint v), e, v) \
+    X(native_ConvexHullColliderComponent_mask_get, uint, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_mask_set, void, (uint64_t e, uint v), e, v) \
+    X(native_ConvexHullColliderComponent_density_get, float, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_density_set, void, (uint64_t e, float v), e, v) \
+    X(native_ConvexHullColliderComponent_friction_get, float, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
+    X(native_ConvexHullColliderComponent_restitution_get, float, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_ConvexHullColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_ConvexHullColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
+    X(native_CylinderColliderComponent_offset_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_CylinderColliderComponent_offset_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_CylinderColliderComponent_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_CylinderColliderComponent_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_CylinderColliderComponent_radius_get, float, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_radius_set, void, (uint64_t e, float v), e, v) \
+    X(native_CylinderColliderComponent_half_height_get, float, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_half_height_set, void, (uint64_t e, float v), e, v) \
+    X(native_CylinderColliderComponent_is_sensor_get, bool, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_is_sensor_set, void, (uint64_t e, bool v), e, v) \
+    X(native_CylinderColliderComponent_layer_get, uint, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_layer_set, void, (uint64_t e, uint v), e, v) \
+    X(native_CylinderColliderComponent_mask_get, uint, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_mask_set, void, (uint64_t e, uint v), e, v) \
+    X(native_CylinderColliderComponent_density_get, float, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_density_set, void, (uint64_t e, float v), e, v) \
+    X(native_CylinderColliderComponent_friction_get, float, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
+    X(native_CylinderColliderComponent_restitution_get, float, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_CylinderColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_CylinderColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_DecalRendererComponent_texture_get, int, (uint64_t e), e) \
     X(native_DecalRendererComponent_texture_set, void, (uint64_t e, int v), e, v) \
     X(native_DecalRendererComponent_tint_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
@@ -204,6 +250,22 @@
     X(native_HierarchyComponent_parent_uuid_set, void, (uint64_t e, uint64_t v), e, v) \
     X(native_HierarchyComponent_child_count_get, int, (uint64_t e), e) \
     X(native_HierarchyComponent_child_count_set, void, (uint64_t e, int v), e, v) \
+    X(native_InstancedMeshRendererInstance_position_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_position_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_scale_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_scale_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_InstancedMeshRendererInstance_color_tint_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
+    X(native_InstancedMeshRendererInstance_color_tint_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
+    X(native_InstancedMeshRendererComponent_mesh_get, int, (uint64_t e), e) \
+    X(native_InstancedMeshRendererComponent_mesh_set, void, (uint64_t e, int v), e, v) \
+    X(native_InstancedMeshRendererComponent_section_index_get, int, (uint64_t e), e) \
+    X(native_InstancedMeshRendererComponent_section_index_set, void, (uint64_t e, int v), e, v) \
+    X(native_InstancedMeshRendererComponent_visible_get, bool, (uint64_t e), e) \
+    X(native_InstancedMeshRendererComponent_visible_set, void, (uint64_t e, bool v), e, v) \
+    X(native_InstancedMeshRendererComponent_cast_shadow_get, bool, (uint64_t e), e) \
+    X(native_InstancedMeshRendererComponent_cast_shadow_set, void, (uint64_t e, bool v), e, v) \
     X(native_DistanceJoint2DComponent_target_entity_get, uint64_t, (uint64_t e), e) \
     X(native_DistanceJoint2DComponent_target_entity_set, void, (uint64_t e, uint64_t v), e, v) \
     X(native_DistanceJoint2DComponent_local_anchor_a_get, void, (uint64_t e, float* x, float* y), e, x, y) \
@@ -288,6 +350,42 @@
     X(native_WheelJoint2DComponent_motor_speed_set, void, (uint64_t e, float v), e, v) \
     X(native_WheelJoint2DComponent_max_motor_torque_get, float, (uint64_t e), e) \
     X(native_WheelJoint2DComponent_max_motor_torque_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_target_entity_get, uint64_t, (uint64_t e), e) \
+    X(native_Joint3DComponent_target_entity_set, void, (uint64_t e, uint64_t v), e, v) \
+    X(native_Joint3DComponent_local_anchor_a_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_local_anchor_a_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_local_anchor_b_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_local_anchor_b_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_axis_a_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_axis_a_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_axis_b_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_axis_b_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_normal_a_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_normal_a_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_normal_b_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_Joint3DComponent_normal_b_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_Joint3DComponent_enable_limit_get, bool, (uint64_t e), e) \
+    X(native_Joint3DComponent_enable_limit_set, void, (uint64_t e, bool v), e, v) \
+    X(native_Joint3DComponent_lower_limit_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_lower_limit_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_upper_limit_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_upper_limit_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_cone_angle_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_cone_angle_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_enable_motor_get, bool, (uint64_t e), e) \
+    X(native_Joint3DComponent_enable_motor_set, void, (uint64_t e, bool v), e, v) \
+    X(native_Joint3DComponent_motor_velocity_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_motor_velocity_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_motor_max_force_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_motor_max_force_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_spring_frequency_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_spring_frequency_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_spring_damping_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_spring_damping_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_break_impulse_get, float, (uint64_t e), e) \
+    X(native_Joint3DComponent_break_impulse_set, void, (uint64_t e, float v), e, v) \
+    X(native_Joint3DComponent_collide_bodies_get, bool, (uint64_t e), e) \
+    X(native_Joint3DComponent_collide_bodies_set, void, (uint64_t e, bool v), e, v) \
     X(native_DirectionalLightComponent_color_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
     X(native_DirectionalLightComponent_color_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
     X(native_DirectionalLightComponent_intensity_get, float, (uint64_t e), e) \
@@ -320,6 +418,28 @@
     X(native_LineRendererComponent_thickness_set, void, (uint64_t e, float v), e, v) \
     X(native_LineRendererComponent_color_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
     X(native_LineRendererComponent_color_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
+    X(native_MeshColliderComponent_mesh_get, int, (uint64_t e), e) \
+    X(native_MeshColliderComponent_mesh_set, void, (uint64_t e, int v), e, v) \
+    X(native_MeshColliderComponent_convex_get, bool, (uint64_t e), e) \
+    X(native_MeshColliderComponent_convex_set, void, (uint64_t e, bool v), e, v) \
+    X(native_MeshColliderComponent_offset_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_MeshColliderComponent_offset_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_MeshColliderComponent_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
+    X(native_MeshColliderComponent_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
+    X(native_MeshColliderComponent_is_sensor_get, bool, (uint64_t e), e) \
+    X(native_MeshColliderComponent_is_sensor_set, void, (uint64_t e, bool v), e, v) \
+    X(native_MeshColliderComponent_layer_get, uint, (uint64_t e), e) \
+    X(native_MeshColliderComponent_layer_set, void, (uint64_t e, uint v), e, v) \
+    X(native_MeshColliderComponent_mask_get, uint, (uint64_t e), e) \
+    X(native_MeshColliderComponent_mask_set, void, (uint64_t e, uint v), e, v) \
+    X(native_MeshColliderComponent_density_get, float, (uint64_t e), e) \
+    X(native_MeshColliderComponent_density_set, void, (uint64_t e, float v), e, v) \
+    X(native_MeshColliderComponent_friction_get, float, (uint64_t e), e) \
+    X(native_MeshColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
+    X(native_MeshColliderComponent_restitution_get, float, (uint64_t e), e) \
+    X(native_MeshColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_MeshColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_MeshColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_MeshRendererComponent_mesh_get, int, (uint64_t e), e) \
     X(native_MeshRendererComponent_mesh_set, void, (uint64_t e, int v), e, v) \
     X(native_MeshRendererComponent_section_index_get, int, (uint64_t e), e) \
@@ -328,6 +448,16 @@
     X(native_MeshRendererComponent_visible_set, void, (uint64_t e, bool v), e, v) \
     X(native_MeshRendererComponent_cast_shadow_get, bool, (uint64_t e), e) \
     X(native_MeshRendererComponent_cast_shadow_set, void, (uint64_t e, bool v), e, v) \
+    X(native_ParticleEmitterComponent_effect_get, int, (uint64_t e), e) \
+    X(native_ParticleEmitterComponent_effect_set, void, (uint64_t e, int v), e, v) \
+    X(native_ParticleEmitterComponent_play_on_awake_get, bool, (uint64_t e), e) \
+    X(native_ParticleEmitterComponent_play_on_awake_set, void, (uint64_t e, bool v), e, v) \
+    X(native_ParticleEmitterComponent_time_scale_get, float, (uint64_t e), e) \
+    X(native_ParticleEmitterComponent_time_scale_set, void, (uint64_t e, float v), e, v) \
+    X(native_ParticleEmitterComponent_seed_get, uint, (uint64_t e), e) \
+    X(native_ParticleEmitterComponent_seed_set, void, (uint64_t e, uint v), e, v) \
+    X(native_ParticleEmitterComponent_simulate_when_hidden_get, bool, (uint64_t e), e) \
+    X(native_ParticleEmitterComponent_simulate_when_hidden_set, void, (uint64_t e, bool v), e, v) \
     X(native_PrefabInstanceComponent_prefab_get, int, (uint64_t e), e) \
     X(native_PrefabInstanceComponent_prefab_set, void, (uint64_t e, int v), e, v) \
     X(native_PrefabInstanceComponent_position_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
@@ -338,6 +468,10 @@
     X(native_PrefabInstanceComponent_scale_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
     X(native_PrefabInstanceComponent_overrides_get, const char*, (uint64_t e), e) \
     X(native_PrefabInstanceComponent_overrides_set, void, (uint64_t e, const char* v), e, v) \
+    X(native_PythonScriptComponent_script_path_get, const char*, (uint64_t e), e) \
+    X(native_PythonScriptComponent_script_path_set, void, (uint64_t e, const char* v), e, v) \
+    X(native_PythonScriptComponent_enabled_get, bool, (uint64_t e), e) \
+    X(native_PythonScriptComponent_enabled_set, void, (uint64_t e, bool v), e, v) \
     X(native_RectRendererComponent_size_get, void, (uint64_t e, float* x, float* y), e, x, y) \
     X(native_RectRendererComponent_size_set, void, (uint64_t e, float x, float y), e, x, y) \
     X(native_RectRendererComponent_color_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
@@ -366,6 +500,10 @@
     X(native_RigidbodyComponent_is_bullet_set, void, (uint64_t e, bool v), e, v) \
     X(native_RigidbodyComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_RigidbodyComponent_enabled_set, void, (uint64_t e, bool v), e, v) \
+    X(native_RigidbodyComponent_motion_lock_flags_get, uint, (uint64_t e), e) \
+    X(native_RigidbodyComponent_motion_lock_flags_set, void, (uint64_t e, uint v), e, v) \
+    X(native_RigidbodyComponent_emit_contact_events_get, bool, (uint64_t e), e) \
+    X(native_RigidbodyComponent_emit_contact_events_set, void, (uint64_t e, bool v), e, v) \
     X(native_SkyLightComponent_cubemap_get, int, (uint64_t e), e) \
     X(native_SkyLightComponent_cubemap_set, void, (uint64_t e, int v), e, v) \
     X(native_SkyLightComponent_intensity_get, float, (uint64_t e), e) \
@@ -388,6 +526,8 @@
     X(native_SphereColliderComponent_friction_set, void, (uint64_t e, float v), e, v) \
     X(native_SphereColliderComponent_restitution_get, float, (uint64_t e), e) \
     X(native_SphereColliderComponent_restitution_set, void, (uint64_t e, float v), e, v) \
+    X(native_SphereColliderComponent_material_get, int, (uint64_t e), e) \
+    X(native_SphereColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_SpriteRendererComponent_sprite_get, int, (uint64_t e), e) \
     X(native_SpriteRendererComponent_sprite_set, void, (uint64_t e, int v), e, v) \
     X(native_SpriteRendererComponent_flip_get, bool, (uint64_t e), e) \

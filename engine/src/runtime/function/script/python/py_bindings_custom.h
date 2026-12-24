@@ -15,6 +15,7 @@
 #include "runtime/function/world/components/audio_source_component.h"
 #include "runtime/function/world/components/foliage_renderer_component.h"
 #include "runtime/function/world/components/hierarchy_component.h"
+#include "runtime/function/world/components/instanced_mesh_renderer_component.h"
 #include "runtime/function/world/components/joint2d_component.h"
 #include "runtime/function/world/components/mesh_renderer_component.h"
 #include "runtime/function/world/components/prefab_instance_component.h"
@@ -84,7 +85,7 @@ namespace dodoe::py_bindings {
             .def("stop", &AudioSourceComponent::stop)
             .def("pause", &AudioSourceComponent::pause)
             .def("unpause", &AudioSourceComponent::unPause)
-            .def_property_readonly("isPlaying", &AudioSourceComponent::isPlaying);
+            .def_property_readonly("is_playing", &AudioSourceComponent::isPlaying);
     }
 
     inline void CustomizeComponentBinding(py::class_<SpriteRendererComponent>& cls) {
@@ -93,6 +94,27 @@ namespace dodoe::py_bindings {
 
     inline void CustomizeComponentBinding(py::class_<MeshRendererComponent>& cls) {
         BindPPtrProperty(cls, "mesh", &MeshRendererComponent::mesh);
+    }
+
+    inline void CustomizeComponentBinding(py::class_<InstancedMeshRendererInstance>&) {}
+
+    inline void CustomizeComponentBinding(py::class_<InstancedMeshRendererComponent>& cls) {
+        BindPPtrProperty(cls, "mesh", &InstancedMeshRendererComponent::mesh);
+        cls.def_property("instances",
+            [](const InstancedMeshRendererComponent& self) {
+                py::list result;
+                for (const auto& instance : self.instances) {
+                    result.append(py::cast(instance));
+                }
+                return result;
+            },
+            [](InstancedMeshRendererComponent& self, py::iterable values) {
+                self.instances.clear();
+                for (py::handle value : values) {
+                    self.instances.push_back(py::cast<InstancedMeshRendererInstance>(value));
+                }
+                self.dirty = true;
+            });
     }
 
     inline void CustomizeComponentBinding(py::class_<FoliageRendererComponent>& cls) {
@@ -108,12 +130,12 @@ namespace dodoe::py_bindings {
     }
 
     inline void CustomizeComponentBinding(py::class_<HierarchyComponent>& cls) {
-        BindUuidProperty(cls, "parentUuid", &HierarchyComponent::parent_uuid);
+        BindUuidProperty(cls, "parent_uuid", &HierarchyComponent::parent_uuid);
     }
 
     template <typename JointT>
     inline void BindJointTarget(py::class_<JointT>& cls) {
-        BindUuidProperty(cls, "targetEntity", &JointT::target_entity);
+        BindUuidProperty(cls, "target_entity", &JointT::target_entity);
     }
 
     inline void CustomizeComponentBinding(py::class_<DistanceJoint2DComponent>& cls) { BindJointTarget(cls); }

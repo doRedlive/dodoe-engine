@@ -204,6 +204,10 @@ namespace dodoe {
         registerComponent<BoxColliderComponent>("BoxColliderComponent");
         registerComponent<BoxCollider2DComponent>("BoxCollider2DComponent");
         registerComponent<CapsuleColliderComponent>("CapsuleColliderComponent");
+        registerComponent<CylinderColliderComponent>("CylinderColliderComponent");
+        registerComponent<ConvexHullColliderComponent>("ConvexHullColliderComponent");
+        registerComponent<MeshColliderComponent>("MeshColliderComponent");
+        registerComponent<Joint3DComponent>("Joint3DComponent");
         registerComponent<CapsuleCollider2DComponent>("CapsuleCollider2DComponent");
         registerComponent<CircleCollider2DComponent>("CircleCollider2DComponent");
         registerComponent<EdgeCollider2DComponent>("EdgeCollider2DComponent");
@@ -215,9 +219,11 @@ namespace dodoe {
         registerComponent<SkyLightComponent>("SkyLightComponent");
         registerComponent<CircleRendererComponent>("CircleRendererComponent");
         registerComponent<LineRendererComponent>("LineRendererComponent");
+        registerComponent<InstancedMeshRendererComponent>("InstancedMeshRendererComponent");
         registerComponent<LuaScriptComponent>("LuaScriptComponent");
         registerComponent<MeshRendererComponent>("MeshRendererComponent");
         registerComponent<ParticleEmitterComponent>("ParticleEmitterComponent");
+        registerComponent<PythonScriptComponent>("PythonScriptComponent");
         registerComponent<RectRendererComponent>("RectRendererComponent");
         registerComponent<Rigidbody2DComponent>("Rigidbody2DComponent");
         registerComponent<RigidbodyComponent>("RigidbodyComponent");

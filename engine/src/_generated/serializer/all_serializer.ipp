@@ -45,6 +45,7 @@ Json Serializer::write(const AnimationDriveModeComponent& instance) {
     Json j = Json::object();
     j["mode"] = Serializer::write(instance.mode);
     j["enabled"] = Serializer::write(instance.enabled);
+    j["ragdoll_blend"] = Serializer::write(instance.ragdoll_blend);
     return j;
 }
 
@@ -56,6 +57,9 @@ AnimationDriveModeComponent& Serializer::read(const Json& json_context, Animatio
         }
         if (json_context.contains("enabled")) {
             Serializer::read(json_context.at("enabled"), instance.enabled);
+        }
+        if (json_context.contains("ragdoll_blend")) {
+            Serializer::read(json_context.at("ragdoll_blend"), instance.ragdoll_blend);
         }
     }
     return instance;
@@ -214,6 +218,7 @@ Json Serializer::write(const BoxColliderComponent& instance) {
     j["density"] = Serializer::write(instance.density);
     j["friction"] = Serializer::write(instance.friction);
     j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
     return j;
 }
 
@@ -246,6 +251,9 @@ BoxColliderComponent& Serializer::read(const Json& json_context, BoxColliderComp
         }
         if (json_context.contains("restitution")) {
             Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
         }
     }
     return instance;
@@ -303,6 +311,7 @@ Json Serializer::write(const CapsuleColliderComponent& instance) {
     j["density"] = Serializer::write(instance.density);
     j["friction"] = Serializer::write(instance.friction);
     j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
     return j;
 }
 
@@ -338,6 +347,9 @@ CapsuleColliderComponent& Serializer::read(const Json& json_context, CapsuleColl
         }
         if (json_context.contains("restitution")) {
             Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
         }
     }
     return instance;
@@ -627,6 +639,114 @@ ComponentRes& Serializer::read(const Json& json_context, ComponentRes& instance)
     return instance;
 }
 template<>
+Json Serializer::write(const ConvexHullColliderComponent& instance) {
+    Json j = Json::object();
+    j["offset"] = Serializer::write(instance.offset);
+    j["rotation"] = Serializer::write(instance.rotation);
+    j["points"] = Serializer::write(instance.points);
+    j["is_sensor"] = Serializer::write(instance.is_sensor);
+    j["layer"] = Serializer::write(instance.layer);
+    j["mask"] = Serializer::write(instance.mask);
+    j["density"] = Serializer::write(instance.density);
+    j["friction"] = Serializer::write(instance.friction);
+    j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
+    return j;
+}
+
+template<>
+ConvexHullColliderComponent& Serializer::read(const Json& json_context, ConvexHullColliderComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("offset")) {
+            Serializer::read(json_context.at("offset"), instance.offset);
+        }
+        if (json_context.contains("rotation")) {
+            Serializer::read(json_context.at("rotation"), instance.rotation);
+        }
+        if (json_context.contains("points")) {
+            Serializer::read(json_context.at("points"), instance.points);
+        }
+        if (json_context.contains("is_sensor")) {
+            Serializer::read(json_context.at("is_sensor"), instance.is_sensor);
+        }
+        if (json_context.contains("layer")) {
+            Serializer::read(json_context.at("layer"), instance.layer);
+        }
+        if (json_context.contains("mask")) {
+            Serializer::read(json_context.at("mask"), instance.mask);
+        }
+        if (json_context.contains("density")) {
+            Serializer::read(json_context.at("density"), instance.density);
+        }
+        if (json_context.contains("friction")) {
+            Serializer::read(json_context.at("friction"), instance.friction);
+        }
+        if (json_context.contains("restitution")) {
+            Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const CylinderColliderComponent& instance) {
+    Json j = Json::object();
+    j["offset"] = Serializer::write(instance.offset);
+    j["rotation"] = Serializer::write(instance.rotation);
+    j["radius"] = Serializer::write(instance.radius);
+    j["half_height"] = Serializer::write(instance.half_height);
+    j["is_sensor"] = Serializer::write(instance.is_sensor);
+    j["layer"] = Serializer::write(instance.layer);
+    j["mask"] = Serializer::write(instance.mask);
+    j["density"] = Serializer::write(instance.density);
+    j["friction"] = Serializer::write(instance.friction);
+    j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
+    return j;
+}
+
+template<>
+CylinderColliderComponent& Serializer::read(const Json& json_context, CylinderColliderComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("offset")) {
+            Serializer::read(json_context.at("offset"), instance.offset);
+        }
+        if (json_context.contains("rotation")) {
+            Serializer::read(json_context.at("rotation"), instance.rotation);
+        }
+        if (json_context.contains("radius")) {
+            Serializer::read(json_context.at("radius"), instance.radius);
+        }
+        if (json_context.contains("half_height")) {
+            Serializer::read(json_context.at("half_height"), instance.half_height);
+        }
+        if (json_context.contains("is_sensor")) {
+            Serializer::read(json_context.at("is_sensor"), instance.is_sensor);
+        }
+        if (json_context.contains("layer")) {
+            Serializer::read(json_context.at("layer"), instance.layer);
+        }
+        if (json_context.contains("mask")) {
+            Serializer::read(json_context.at("mask"), instance.mask);
+        }
+        if (json_context.contains("density")) {
+            Serializer::read(json_context.at("density"), instance.density);
+        }
+        if (json_context.contains("friction")) {
+            Serializer::read(json_context.at("friction"), instance.friction);
+        }
+        if (json_context.contains("restitution")) {
+            Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const DecalRendererComponent& instance) {
     Json j = Json::object();
     j["texture"] = Serializer::write(instance.texture);
@@ -806,6 +926,74 @@ IDComponent& Serializer::read(const Json& json_context, IDComponent& instance) {
         }
         if (json_context.contains("name")) {
             Serializer::read(json_context.at("name"), instance.name);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const InstancedMeshRendererInstance& instance) {
+    Json j = Json::object();
+    j["position"] = Serializer::write(instance.position);
+    j["rotation"] = Serializer::write(instance.rotation);
+    j["scale"] = Serializer::write(instance.scale);
+    j["color_tint"] = Serializer::write(instance.color_tint);
+    return j;
+}
+
+template<>
+InstancedMeshRendererInstance& Serializer::read(const Json& json_context, InstancedMeshRendererInstance& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("position")) {
+            Serializer::read(json_context.at("position"), instance.position);
+        }
+        if (json_context.contains("rotation")) {
+            Serializer::read(json_context.at("rotation"), instance.rotation);
+        }
+        if (json_context.contains("scale")) {
+            Serializer::read(json_context.at("scale"), instance.scale);
+        }
+        if (json_context.contains("color_tint")) {
+            Serializer::read(json_context.at("color_tint"), instance.color_tint);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const InstancedMeshRendererComponent& instance) {
+    Json j = Json::object();
+    j["mesh"] = Serializer::write(instance.mesh);
+    j["section_index"] = Serializer::write(instance.section_index);
+    j["override_materials"] = Serializer::write(instance.override_materials);
+    j["mobility"] = Serializer::write(instance.mobility);
+    j["visible"] = Serializer::write(instance.visible);
+    j["cast_shadow"] = Serializer::write(instance.cast_shadow);
+    j["instances"] = Serializer::write(instance.instances);
+    return j;
+}
+
+template<>
+InstancedMeshRendererComponent& Serializer::read(const Json& json_context, InstancedMeshRendererComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("mesh")) {
+            Serializer::read(json_context.at("mesh"), instance.mesh);
+        }
+        if (json_context.contains("section_index")) {
+            Serializer::read(json_context.at("section_index"), instance.section_index);
+        }
+        if (json_context.contains("override_materials")) {
+            Serializer::read(json_context.at("override_materials"), instance.override_materials);
+        }
+        if (json_context.contains("mobility")) {
+            Serializer::read(json_context.at("mobility"), instance.mobility);
+        }
+        if (json_context.contains("visible")) {
+            Serializer::read(json_context.at("visible"), instance.visible);
+        }
+        if (json_context.contains("cast_shadow")) {
+            Serializer::read(json_context.at("cast_shadow"), instance.cast_shadow);
+        }
+        if (json_context.contains("instances")) {
+            Serializer::read(json_context.at("instances"), instance.instances);
         }
     }
     return instance;
@@ -1039,6 +1227,94 @@ WheelJoint2DComponent& Serializer::read(const Json& json_context, WheelJoint2DCo
     return instance;
 }
 template<>
+Json Serializer::write(const Joint3DComponent& instance) {
+    Json j = Json::object();
+    j["type"] = Serializer::write(instance.type);
+    j["target_entity"] = Serializer::write(instance.target_entity);
+    j["local_anchor_a"] = Serializer::write(instance.local_anchor_a);
+    j["local_anchor_b"] = Serializer::write(instance.local_anchor_b);
+    j["axis_a"] = Serializer::write(instance.axis_a);
+    j["axis_b"] = Serializer::write(instance.axis_b);
+    j["normal_a"] = Serializer::write(instance.normal_a);
+    j["normal_b"] = Serializer::write(instance.normal_b);
+    j["enable_limit"] = Serializer::write(instance.enable_limit);
+    j["lower_limit"] = Serializer::write(instance.lower_limit);
+    j["upper_limit"] = Serializer::write(instance.upper_limit);
+    j["cone_angle"] = Serializer::write(instance.cone_angle);
+    j["enable_motor"] = Serializer::write(instance.enable_motor);
+    j["motor_velocity"] = Serializer::write(instance.motor_velocity);
+    j["motor_max_force"] = Serializer::write(instance.motor_max_force);
+    j["spring_frequency"] = Serializer::write(instance.spring_frequency);
+    j["spring_damping"] = Serializer::write(instance.spring_damping);
+    j["break_impulse"] = Serializer::write(instance.break_impulse);
+    j["collide_bodies"] = Serializer::write(instance.collide_bodies);
+    return j;
+}
+
+template<>
+Joint3DComponent& Serializer::read(const Json& json_context, Joint3DComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("type")) {
+            Serializer::read(json_context.at("type"), instance.type);
+        }
+        if (json_context.contains("target_entity")) {
+            Serializer::read(json_context.at("target_entity"), instance.target_entity);
+        }
+        if (json_context.contains("local_anchor_a")) {
+            Serializer::read(json_context.at("local_anchor_a"), instance.local_anchor_a);
+        }
+        if (json_context.contains("local_anchor_b")) {
+            Serializer::read(json_context.at("local_anchor_b"), instance.local_anchor_b);
+        }
+        if (json_context.contains("axis_a")) {
+            Serializer::read(json_context.at("axis_a"), instance.axis_a);
+        }
+        if (json_context.contains("axis_b")) {
+            Serializer::read(json_context.at("axis_b"), instance.axis_b);
+        }
+        if (json_context.contains("normal_a")) {
+            Serializer::read(json_context.at("normal_a"), instance.normal_a);
+        }
+        if (json_context.contains("normal_b")) {
+            Serializer::read(json_context.at("normal_b"), instance.normal_b);
+        }
+        if (json_context.contains("enable_limit")) {
+            Serializer::read(json_context.at("enable_limit"), instance.enable_limit);
+        }
+        if (json_context.contains("lower_limit")) {
+            Serializer::read(json_context.at("lower_limit"), instance.lower_limit);
+        }
+        if (json_context.contains("upper_limit")) {
+            Serializer::read(json_context.at("upper_limit"), instance.upper_limit);
+        }
+        if (json_context.contains("cone_angle")) {
+            Serializer::read(json_context.at("cone_angle"), instance.cone_angle);
+        }
+        if (json_context.contains("enable_motor")) {
+            Serializer::read(json_context.at("enable_motor"), instance.enable_motor);
+        }
+        if (json_context.contains("motor_velocity")) {
+            Serializer::read(json_context.at("motor_velocity"), instance.motor_velocity);
+        }
+        if (json_context.contains("motor_max_force")) {
+            Serializer::read(json_context.at("motor_max_force"), instance.motor_max_force);
+        }
+        if (json_context.contains("spring_frequency")) {
+            Serializer::read(json_context.at("spring_frequency"), instance.spring_frequency);
+        }
+        if (json_context.contains("spring_damping")) {
+            Serializer::read(json_context.at("spring_damping"), instance.spring_damping);
+        }
+        if (json_context.contains("break_impulse")) {
+            Serializer::read(json_context.at("break_impulse"), instance.break_impulse);
+        }
+        if (json_context.contains("collide_bodies")) {
+            Serializer::read(json_context.at("collide_bodies"), instance.collide_bodies);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const DirectionalLightComponent& instance) {
     Json j = Json::object();
     j["color"] = Serializer::write(instance.color);
@@ -1215,6 +1491,62 @@ MaterialAsset& Serializer::read(const Json& json_context, MaterialAsset& instanc
     return instance;
 }
 template<>
+Json Serializer::write(const MeshColliderComponent& instance) {
+    Json j = Json::object();
+    j["mesh"] = Serializer::write(instance.mesh);
+    j["convex"] = Serializer::write(instance.convex);
+    j["offset"] = Serializer::write(instance.offset);
+    j["rotation"] = Serializer::write(instance.rotation);
+    j["is_sensor"] = Serializer::write(instance.is_sensor);
+    j["layer"] = Serializer::write(instance.layer);
+    j["mask"] = Serializer::write(instance.mask);
+    j["density"] = Serializer::write(instance.density);
+    j["friction"] = Serializer::write(instance.friction);
+    j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
+    return j;
+}
+
+template<>
+MeshColliderComponent& Serializer::read(const Json& json_context, MeshColliderComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("mesh")) {
+            Serializer::read(json_context.at("mesh"), instance.mesh);
+        }
+        if (json_context.contains("convex")) {
+            Serializer::read(json_context.at("convex"), instance.convex);
+        }
+        if (json_context.contains("offset")) {
+            Serializer::read(json_context.at("offset"), instance.offset);
+        }
+        if (json_context.contains("rotation")) {
+            Serializer::read(json_context.at("rotation"), instance.rotation);
+        }
+        if (json_context.contains("is_sensor")) {
+            Serializer::read(json_context.at("is_sensor"), instance.is_sensor);
+        }
+        if (json_context.contains("layer")) {
+            Serializer::read(json_context.at("layer"), instance.layer);
+        }
+        if (json_context.contains("mask")) {
+            Serializer::read(json_context.at("mask"), instance.mask);
+        }
+        if (json_context.contains("density")) {
+            Serializer::read(json_context.at("density"), instance.density);
+        }
+        if (json_context.contains("friction")) {
+            Serializer::read(json_context.at("friction"), instance.friction);
+        }
+        if (json_context.contains("restitution")) {
+            Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const MeshRendererComponent& instance) {
     Json j = Json::object();
     j["mesh"] = Serializer::write(instance.mesh);
@@ -1251,6 +1583,378 @@ MeshRendererComponent& Serializer::read(const Json& json_context, MeshRendererCo
     return instance;
 }
 template<>
+Json Serializer::write(const ParticleFloatRange& instance) {
+    Json j = Json::object();
+    j["minimum"] = Serializer::write(instance.minimum);
+    j["maximum"] = Serializer::write(instance.maximum);
+    return j;
+}
+
+template<>
+ParticleFloatRange& Serializer::read(const Json& json_context, ParticleFloatRange& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("minimum")) {
+            Serializer::read(json_context.at("minimum"), instance.minimum);
+        }
+        if (json_context.contains("maximum")) {
+            Serializer::read(json_context.at("maximum"), instance.maximum);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleVector3Range& instance) {
+    Json j = Json::object();
+    j["minimum"] = Serializer::write(instance.minimum);
+    j["maximum"] = Serializer::write(instance.maximum);
+    return j;
+}
+
+template<>
+ParticleVector3Range& Serializer::read(const Json& json_context, ParticleVector3Range& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("minimum")) {
+            Serializer::read(json_context.at("minimum"), instance.minimum);
+        }
+        if (json_context.contains("maximum")) {
+            Serializer::read(json_context.at("maximum"), instance.maximum);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleColorKey& instance) {
+    Json j = Json::object();
+    j["time"] = Serializer::write(instance.time);
+    j["color"] = Serializer::write(instance.color);
+    return j;
+}
+
+template<>
+ParticleColorKey& Serializer::read(const Json& json_context, ParticleColorKey& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("time")) {
+            Serializer::read(json_context.at("time"), instance.time);
+        }
+        if (json_context.contains("color")) {
+            Serializer::read(json_context.at("color"), instance.color);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleFloatKey& instance) {
+    Json j = Json::object();
+    j["time"] = Serializer::write(instance.time);
+    j["value"] = Serializer::write(instance.value);
+    return j;
+}
+
+template<>
+ParticleFloatKey& Serializer::read(const Json& json_context, ParticleFloatKey& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("time")) {
+            Serializer::read(json_context.at("time"), instance.time);
+        }
+        if (json_context.contains("value")) {
+            Serializer::read(json_context.at("value"), instance.value);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleBurst& instance) {
+    Json j = Json::object();
+    j["time"] = Serializer::write(instance.time);
+    j["count"] = Serializer::write(instance.count);
+    j["probability"] = Serializer::write(instance.probability);
+    return j;
+}
+
+template<>
+ParticleBurst& Serializer::read(const Json& json_context, ParticleBurst& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("time")) {
+            Serializer::read(json_context.at("time"), instance.time);
+        }
+        if (json_context.contains("count")) {
+            Serializer::read(json_context.at("count"), instance.count);
+        }
+        if (json_context.contains("probability")) {
+            Serializer::read(json_context.at("probability"), instance.probability);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleEventBinding& instance) {
+    Json j = Json::object();
+    j["event"] = Serializer::write(instance.event);
+    j["target_emitter"] = Serializer::write(instance.target_emitter);
+    j["burst_count"] = Serializer::write(instance.burst_count);
+    return j;
+}
+
+template<>
+ParticleEventBinding& Serializer::read(const Json& json_context, ParticleEventBinding& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("event")) {
+            Serializer::read(json_context.at("event"), instance.event);
+        }
+        if (json_context.contains("target_emitter")) {
+            Serializer::read(json_context.at("target_emitter"), instance.target_emitter);
+        }
+        if (json_context.contains("burst_count")) {
+            Serializer::read(json_context.at("burst_count"), instance.burst_count);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleEmitterDefinition& instance) {
+    Json j = Json::object();
+    j["id"] = Serializer::write(instance.id);
+    j["name"] = Serializer::write(instance.name);
+    j["max_particles"] = Serializer::write(instance.max_particles);
+    j["space"] = Serializer::write(instance.space);
+    j["shape"] = Serializer::write(instance.shape);
+    j["renderer"] = Serializer::write(instance.renderer);
+    j["looping"] = Serializer::write(instance.looping);
+    j["duration"] = Serializer::write(instance.duration);
+    j["emission_rate"] = Serializer::write(instance.emission_rate);
+    j["prewarm_seconds"] = Serializer::write(instance.prewarm_seconds);
+    j["bursts"] = Serializer::write(instance.bursts);
+    j["shape_extent"] = Serializer::write(instance.shape_extent);
+    j["shape_radius"] = Serializer::write(instance.shape_radius);
+    j["cone_angle_degrees"] = Serializer::write(instance.cone_angle_degrees);
+    j["lifetime"] = Serializer::write(instance.lifetime);
+    j["speed"] = Serializer::write(instance.speed);
+    j["size"] = Serializer::write(instance.size);
+    j["rotation_degrees"] = Serializer::write(instance.rotation_degrees);
+    j["direction"] = Serializer::write(instance.direction);
+    j["start_color"] = Serializer::write(instance.start_color);
+    j["gravity"] = Serializer::write(instance.gravity);
+    j["drag"] = Serializer::write(instance.drag);
+    j["restitution"] = Serializer::write(instance.restitution);
+    j["collision_plane_y"] = Serializer::write(instance.collision_plane_y);
+    j["collision_enabled"] = Serializer::write(instance.collision_enabled);
+    j["color_over_life"] = Serializer::write(instance.color_over_life);
+    j["size_over_life"] = Serializer::write(instance.size_over_life);
+    j["events"] = Serializer::write(instance.events);
+    j["sprite"] = Serializer::write(instance.sprite);
+    j["mesh"] = Serializer::write(instance.mesh);
+    j["material"] = Serializer::write(instance.material);
+    j["sorting_layer"] = Serializer::write(instance.sorting_layer);
+    j["order_in_layer"] = Serializer::write(instance.order_in_layer);
+    j["align_to_velocity"] = Serializer::write(instance.align_to_velocity);
+    j["cast_shadows"] = Serializer::write(instance.cast_shadows);
+    return j;
+}
+
+template<>
+ParticleEmitterDefinition& Serializer::read(const Json& json_context, ParticleEmitterDefinition& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("id")) {
+            Serializer::read(json_context.at("id"), instance.id);
+        }
+        if (json_context.contains("name")) {
+            Serializer::read(json_context.at("name"), instance.name);
+        }
+        if (json_context.contains("max_particles")) {
+            Serializer::read(json_context.at("max_particles"), instance.max_particles);
+        }
+        if (json_context.contains("space")) {
+            Serializer::read(json_context.at("space"), instance.space);
+        }
+        if (json_context.contains("shape")) {
+            Serializer::read(json_context.at("shape"), instance.shape);
+        }
+        if (json_context.contains("renderer")) {
+            Serializer::read(json_context.at("renderer"), instance.renderer);
+        }
+        if (json_context.contains("looping")) {
+            Serializer::read(json_context.at("looping"), instance.looping);
+        }
+        if (json_context.contains("duration")) {
+            Serializer::read(json_context.at("duration"), instance.duration);
+        }
+        if (json_context.contains("emission_rate")) {
+            Serializer::read(json_context.at("emission_rate"), instance.emission_rate);
+        }
+        if (json_context.contains("prewarm_seconds")) {
+            Serializer::read(json_context.at("prewarm_seconds"), instance.prewarm_seconds);
+        }
+        if (json_context.contains("bursts")) {
+            Serializer::read(json_context.at("bursts"), instance.bursts);
+        }
+        if (json_context.contains("shape_extent")) {
+            Serializer::read(json_context.at("shape_extent"), instance.shape_extent);
+        }
+        if (json_context.contains("shape_radius")) {
+            Serializer::read(json_context.at("shape_radius"), instance.shape_radius);
+        }
+        if (json_context.contains("cone_angle_degrees")) {
+            Serializer::read(json_context.at("cone_angle_degrees"), instance.cone_angle_degrees);
+        }
+        if (json_context.contains("lifetime")) {
+            Serializer::read(json_context.at("lifetime"), instance.lifetime);
+        }
+        if (json_context.contains("speed")) {
+            Serializer::read(json_context.at("speed"), instance.speed);
+        }
+        if (json_context.contains("size")) {
+            Serializer::read(json_context.at("size"), instance.size);
+        }
+        if (json_context.contains("rotation_degrees")) {
+            Serializer::read(json_context.at("rotation_degrees"), instance.rotation_degrees);
+        }
+        if (json_context.contains("direction")) {
+            Serializer::read(json_context.at("direction"), instance.direction);
+        }
+        if (json_context.contains("start_color")) {
+            Serializer::read(json_context.at("start_color"), instance.start_color);
+        }
+        if (json_context.contains("gravity")) {
+            Serializer::read(json_context.at("gravity"), instance.gravity);
+        }
+        if (json_context.contains("drag")) {
+            Serializer::read(json_context.at("drag"), instance.drag);
+        }
+        if (json_context.contains("restitution")) {
+            Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("collision_plane_y")) {
+            Serializer::read(json_context.at("collision_plane_y"), instance.collision_plane_y);
+        }
+        if (json_context.contains("collision_enabled")) {
+            Serializer::read(json_context.at("collision_enabled"), instance.collision_enabled);
+        }
+        if (json_context.contains("color_over_life")) {
+            Serializer::read(json_context.at("color_over_life"), instance.color_over_life);
+        }
+        if (json_context.contains("size_over_life")) {
+            Serializer::read(json_context.at("size_over_life"), instance.size_over_life);
+        }
+        if (json_context.contains("events")) {
+            Serializer::read(json_context.at("events"), instance.events);
+        }
+        if (json_context.contains("sprite")) {
+            Serializer::read(json_context.at("sprite"), instance.sprite);
+        }
+        if (json_context.contains("mesh")) {
+            Serializer::read(json_context.at("mesh"), instance.mesh);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
+        }
+        if (json_context.contains("sorting_layer")) {
+            Serializer::read(json_context.at("sorting_layer"), instance.sorting_layer);
+        }
+        if (json_context.contains("order_in_layer")) {
+            Serializer::read(json_context.at("order_in_layer"), instance.order_in_layer);
+        }
+        if (json_context.contains("align_to_velocity")) {
+            Serializer::read(json_context.at("align_to_velocity"), instance.align_to_velocity);
+        }
+        if (json_context.contains("cast_shadows")) {
+            Serializer::read(json_context.at("cast_shadows"), instance.cast_shadows);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleEffectDefinition& instance) {
+    Json j = Json::object();
+    j["version"] = Serializer::write(instance.version);
+    j["emitters"] = Serializer::write(instance.emitters);
+    return j;
+}
+
+template<>
+ParticleEffectDefinition& Serializer::read(const Json& json_context, ParticleEffectDefinition& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("version")) {
+            Serializer::read(json_context.at("version"), instance.version);
+        }
+        if (json_context.contains("emitters")) {
+            Serializer::read(json_context.at("emitters"), instance.emitters);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ParticleEmitterComponent& instance) {
+    Json j = Json::object();
+    j["effect"] = Serializer::write(instance.effect);
+    j["play_on_awake"] = Serializer::write(instance.play_on_awake);
+    j["time_scale"] = Serializer::write(instance.time_scale);
+    j["seed"] = Serializer::write(instance.seed);
+    j["backend"] = Serializer::write(instance.backend);
+    j["simulate_when_hidden"] = Serializer::write(instance.simulate_when_hidden);
+    return j;
+}
+
+template<>
+ParticleEmitterComponent& Serializer::read(const Json& json_context, ParticleEmitterComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("effect")) {
+            Serializer::read(json_context.at("effect"), instance.effect);
+        }
+        if (json_context.contains("play_on_awake")) {
+            Serializer::read(json_context.at("play_on_awake"), instance.play_on_awake);
+        }
+        if (json_context.contains("time_scale")) {
+            Serializer::read(json_context.at("time_scale"), instance.time_scale);
+        }
+        if (json_context.contains("seed")) {
+            Serializer::read(json_context.at("seed"), instance.seed);
+        }
+        if (json_context.contains("backend")) {
+            Serializer::read(json_context.at("backend"), instance.backend);
+        }
+        if (json_context.contains("simulate_when_hidden")) {
+            Serializer::read(json_context.at("simulate_when_hidden"), instance.simulate_when_hidden);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const PhysicsMaterialAsset& instance) {
+    Json j = Json::object();
+    j["m_friction"] = Serializer::write(instance.m_friction);
+    j["m_restitution"] = Serializer::write(instance.m_restitution);
+    j["m_friction_combine"] = Serializer::write(instance.m_friction_combine);
+    j["m_restitution_combine"] = Serializer::write(instance.m_restitution_combine);
+    j["m_restitution_threshold"] = Serializer::write(instance.m_restitution_threshold);
+    j["m_rolling_friction"] = Serializer::write(instance.m_rolling_friction);
+    return j;
+}
+
+template<>
+PhysicsMaterialAsset& Serializer::read(const Json& json_context, PhysicsMaterialAsset& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("m_friction")) {
+            Serializer::read(json_context.at("m_friction"), instance.m_friction);
+        }
+        if (json_context.contains("m_restitution")) {
+            Serializer::read(json_context.at("m_restitution"), instance.m_restitution);
+        }
+        if (json_context.contains("m_friction_combine")) {
+            Serializer::read(json_context.at("m_friction_combine"), instance.m_friction_combine);
+        }
+        if (json_context.contains("m_restitution_combine")) {
+            Serializer::read(json_context.at("m_restitution_combine"), instance.m_restitution_combine);
+        }
+        if (json_context.contains("m_restitution_threshold")) {
+            Serializer::read(json_context.at("m_restitution_threshold"), instance.m_restitution_threshold);
+        }
+        if (json_context.contains("m_rolling_friction")) {
+            Serializer::read(json_context.at("m_rolling_friction"), instance.m_rolling_friction);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const PrefabInstanceComponent& instance) {
     Json j = Json::object();
     j["prefab"] = Serializer::write(instance.prefab);
@@ -1278,6 +1982,26 @@ PrefabInstanceComponent& Serializer::read(const Json& json_context, PrefabInstan
         }
         if (json_context.contains("overrides")) {
             Serializer::read(json_context.at("overrides"), instance.overrides);
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const PythonScriptComponent& instance) {
+    Json j = Json::object();
+    j["script_path"] = Serializer::write(instance.script_path);
+    j["enabled"] = Serializer::write(instance.enabled);
+    return j;
+}
+
+template<>
+PythonScriptComponent& Serializer::read(const Json& json_context, PythonScriptComponent& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("script_path")) {
+            Serializer::read(json_context.at("script_path"), instance.script_path);
+        }
+        if (json_context.contains("enabled")) {
+            Serializer::read(json_context.at("enabled"), instance.enabled);
         }
     }
     return instance;
@@ -1409,6 +2133,8 @@ Json Serializer::write(const RigidbodyComponent& instance) {
     j["lock_rotation"] = Serializer::write(instance.lock_rotation);
     j["is_bullet"] = Serializer::write(instance.is_bullet);
     j["enabled"] = Serializer::write(instance.enabled);
+    j["motion_lock_flags"] = Serializer::write(instance.motion_lock_flags);
+    j["emit_contact_events"] = Serializer::write(instance.emit_contact_events);
     return j;
 }
 
@@ -1438,6 +2164,12 @@ RigidbodyComponent& Serializer::read(const Json& json_context, RigidbodyComponen
         }
         if (json_context.contains("enabled")) {
             Serializer::read(json_context.at("enabled"), instance.enabled);
+        }
+        if (json_context.contains("motion_lock_flags")) {
+            Serializer::read(json_context.at("motion_lock_flags"), instance.motion_lock_flags);
+        }
+        if (json_context.contains("emit_contact_events")) {
+            Serializer::read(json_context.at("emit_contact_events"), instance.emit_contact_events);
         }
     }
     return instance;
@@ -1494,6 +2226,7 @@ Json Serializer::write(const SphereColliderComponent& instance) {
     j["density"] = Serializer::write(instance.density);
     j["friction"] = Serializer::write(instance.friction);
     j["restitution"] = Serializer::write(instance.restitution);
+    j["material"] = Serializer::write(instance.material);
     return j;
 }
 
@@ -1526,6 +2259,9 @@ SphereColliderComponent& Serializer::read(const Json& json_context, SphereCollid
         }
         if (json_context.contains("restitution")) {
             Serializer::read(json_context.at("restitution"), instance.restitution);
+        }
+        if (json_context.contains("material")) {
+            Serializer::read(json_context.at("material"), instance.material);
         }
     }
     return instance;

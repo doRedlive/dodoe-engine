@@ -133,20 +133,12 @@ namespace dodoe::py_bindings {
 
         py::class_<World>(m, "World")
             .def_property_readonly("name", &World::getName)
-            .def_property("activeScene",
-                [](World& world) -> py::object {
-                    Scene* scene = world.getActiveScene();
-                    if (!scene) return py::none();
-                    return py::cast(scene, py::return_value_policy::reference);
-                },
-                [](World& world, py::object value) {
-                    if (value.is_none()) {
-                        world.setActiveScene(nullptr);
-                    } else {
-                        world.setActiveScene(value.cast<Scene*>());
-                    }
-                })
-            .def_property_readonly("activeSceneName", [](World& world) {
+            .def_property_readonly("active_scene", [](World& world) -> py::object {
+                Scene* scene = world.getActiveScene();
+                if (!scene) return py::none();
+                return py::cast(scene, py::return_value_policy::reference);
+            })
+            .def_property_readonly("active_scene_name", [](World& world) {
                 Scene* scene = world.getActiveScene();
                 return scene ? scene->getName() : String{};
             })

@@ -14,6 +14,8 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
         .def_readwrite("enabled", &AnimationDriveModeComponent::enabled)
+
+        .def_readwrite("ragdoll_blend", &AnimationDriveModeComponent::ragdoll_blend)
         ;
 
     CustomizeComponentBinding(cls);
@@ -79,7 +81,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("size", &BoxColliderComponent::size)
 
-        .def_readwrite("isSensor", &BoxColliderComponent::is_sensor)
+        .def_readwrite("is_sensor", &BoxColliderComponent::is_sensor)
 
         .def_readwrite("layer", &BoxColliderComponent::layer)
 
@@ -90,6 +92,7 @@ void RegisterGeneratedComponents(py::module_& m) {
         .def_readwrite("friction", &BoxColliderComponent::friction)
 
         .def_readwrite("restitution", &BoxColliderComponent::restitution)
+
         ;
 
     CustomizeComponentBinding(cls);
@@ -129,7 +132,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("half_height", &CapsuleColliderComponent::half_height)
 
-        .def_readwrite("isSensor", &CapsuleColliderComponent::is_sensor)
+        .def_readwrite("is_sensor", &CapsuleColliderComponent::is_sensor)
 
         .def_readwrite("layer", &CapsuleColliderComponent::layer)
 
@@ -140,6 +143,7 @@ void RegisterGeneratedComponents(py::module_& m) {
         .def_readwrite("friction", &CapsuleColliderComponent::friction)
 
         .def_readwrite("restitution", &CapsuleColliderComponent::restitution)
+
         ;
 
     CustomizeComponentBinding(cls);
@@ -171,7 +175,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("size", &BoxCollider2DComponent::size)
 
-        .def_readwrite("isSensor", &BoxCollider2DComponent::is_sensor)
+        .def_readwrite("is_sensor", &BoxCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &BoxCollider2DComponent::layer)
 
@@ -198,7 +202,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &CircleCollider2DComponent::radius)
 
-        .def_readwrite("isSensor", &CircleCollider2DComponent::is_sensor)
+        .def_readwrite("is_sensor", &CircleCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &CircleCollider2DComponent::layer)
 
@@ -227,7 +231,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &CapsuleCollider2DComponent::radius)
 
-        .def_readwrite("isSensor", &CapsuleCollider2DComponent::is_sensor)
+        .def_readwrite("is_sensor", &CapsuleCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &CapsuleCollider2DComponent::layer)
 
@@ -252,7 +256,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("offset", &EdgeCollider2DComponent::offset)
 
-        .def_readwrite("isSensor", &EdgeCollider2DComponent::is_sensor)
+        .def_readwrite("is_sensor", &EdgeCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &EdgeCollider2DComponent::layer)
 
@@ -273,7 +277,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("offset", &PolygonCollider2DComponent::offset)
 
-        .def_readwrite("isSensor", &PolygonCollider2DComponent::is_sensor)
+        .def_readwrite("is_sensor", &PolygonCollider2DComponent::is_sensor)
 
         .def_readwrite("layer", &PolygonCollider2DComponent::layer)
 
@@ -291,6 +295,62 @@ void RegisterGeneratedComponents(py::module_& m) {
     CustomizeComponentBinding(cls);
 
     RegisterComponentType<PolygonCollider2DComponent>("PolygonCollider2DComponent");
+    }
+    {
+    py::class_<ConvexHullColliderComponent> cls(m, "ConvexHullColliderComponent");
+    cls.def(py::init<>())
+
+        .def_readwrite("offset", &ConvexHullColliderComponent::offset)
+
+        .def_readwrite("rotation", &ConvexHullColliderComponent::rotation)
+
+        .def_readwrite("is_sensor", &ConvexHullColliderComponent::is_sensor)
+
+        .def_readwrite("layer", &ConvexHullColliderComponent::layer)
+
+        .def_readwrite("mask", &ConvexHullColliderComponent::mask)
+
+        .def_readwrite("density", &ConvexHullColliderComponent::density)
+
+        .def_readwrite("friction", &ConvexHullColliderComponent::friction)
+
+        .def_readwrite("restitution", &ConvexHullColliderComponent::restitution)
+
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<ConvexHullColliderComponent>("ConvexHullColliderComponent");
+    }
+    {
+    py::class_<CylinderColliderComponent> cls(m, "CylinderColliderComponent");
+    cls.def(py::init<>())
+
+        .def_readwrite("offset", &CylinderColliderComponent::offset)
+
+        .def_readwrite("rotation", &CylinderColliderComponent::rotation)
+
+        .def_readwrite("radius", &CylinderColliderComponent::radius)
+
+        .def_readwrite("half_height", &CylinderColliderComponent::half_height)
+
+        .def_readwrite("is_sensor", &CylinderColliderComponent::is_sensor)
+
+        .def_readwrite("layer", &CylinderColliderComponent::layer)
+
+        .def_readwrite("mask", &CylinderColliderComponent::mask)
+
+        .def_readwrite("density", &CylinderColliderComponent::density)
+
+        .def_readwrite("friction", &CylinderColliderComponent::friction)
+
+        .def_readwrite("restitution", &CylinderColliderComponent::restitution)
+
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<CylinderColliderComponent>("CylinderColliderComponent");
     }
     {
     py::class_<DecalRendererComponent> cls(m, "DecalRendererComponent");
@@ -362,6 +422,39 @@ void RegisterGeneratedComponents(py::module_& m) {
     CustomizeComponentBinding(cls);
 
     RegisterComponentType<HierarchyComponent>("HierarchyComponent");
+    }
+    {
+    py::class_<InstancedMeshRendererInstance> cls(m, "InstancedMeshRendererInstance");
+    cls.def(py::init<>())
+
+        .def_readwrite("position", &InstancedMeshRendererInstance::position)
+
+        .def_readwrite("rotation", &InstancedMeshRendererInstance::rotation)
+
+        .def_readwrite("scale", &InstancedMeshRendererInstance::scale)
+
+        .def_readwrite("color_tint", &InstancedMeshRendererInstance::color_tint)
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<InstancedMeshRendererInstance>("InstancedMeshRendererInstance");
+    }
+    {
+    py::class_<InstancedMeshRendererComponent> cls(m, "InstancedMeshRendererComponent");
+    cls.def(py::init<>())
+
+
+        .def_readwrite("section_index", &InstancedMeshRendererComponent::section_index)
+
+        .def_readwrite("visible", &InstancedMeshRendererComponent::visible)
+
+        .def_readwrite("cast_shadow", &InstancedMeshRendererComponent::cast_shadow)
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<InstancedMeshRendererComponent>("InstancedMeshRendererComponent");
     }
     {
     py::class_<DistanceJoint2DComponent> cls(m, "DistanceJoint2DComponent");
@@ -488,6 +581,50 @@ void RegisterGeneratedComponents(py::module_& m) {
     RegisterComponentType<WheelJoint2DComponent>("WheelJoint2DComponent");
     }
     {
+    py::class_<Joint3DComponent> cls(m, "Joint3DComponent");
+    cls.def(py::init<>())
+
+
+        .def_readwrite("local_anchor_a", &Joint3DComponent::local_anchor_a)
+
+        .def_readwrite("local_anchor_b", &Joint3DComponent::local_anchor_b)
+
+        .def_readwrite("axis_a", &Joint3DComponent::axis_a)
+
+        .def_readwrite("axis_b", &Joint3DComponent::axis_b)
+
+        .def_readwrite("normal_a", &Joint3DComponent::normal_a)
+
+        .def_readwrite("normal_b", &Joint3DComponent::normal_b)
+
+        .def_readwrite("enable_limit", &Joint3DComponent::enable_limit)
+
+        .def_readwrite("lower_limit", &Joint3DComponent::lower_limit)
+
+        .def_readwrite("upper_limit", &Joint3DComponent::upper_limit)
+
+        .def_readwrite("cone_angle", &Joint3DComponent::cone_angle)
+
+        .def_readwrite("enable_motor", &Joint3DComponent::enable_motor)
+
+        .def_readwrite("motor_velocity", &Joint3DComponent::motor_velocity)
+
+        .def_readwrite("motor_max_force", &Joint3DComponent::motor_max_force)
+
+        .def_readwrite("spring_frequency", &Joint3DComponent::spring_frequency)
+
+        .def_readwrite("spring_damping", &Joint3DComponent::spring_damping)
+
+        .def_readwrite("break_impulse", &Joint3DComponent::break_impulse)
+
+        .def_readwrite("collide_bodies", &Joint3DComponent::collide_bodies)
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<Joint3DComponent>("Joint3DComponent");
+    }
+    {
     py::class_<DirectionalLightComponent> cls(m, "DirectionalLightComponent");
     cls.def(py::init<>())
 
@@ -556,6 +693,35 @@ void RegisterGeneratedComponents(py::module_& m) {
     RegisterComponentType<LineRendererComponent>("LineRendererComponent");
     }
     {
+    py::class_<MeshColliderComponent> cls(m, "MeshColliderComponent");
+    cls.def(py::init<>())
+
+
+        .def_readwrite("convex", &MeshColliderComponent::convex)
+
+        .def_readwrite("offset", &MeshColliderComponent::offset)
+
+        .def_readwrite("rotation", &MeshColliderComponent::rotation)
+
+        .def_readwrite("is_sensor", &MeshColliderComponent::is_sensor)
+
+        .def_readwrite("layer", &MeshColliderComponent::layer)
+
+        .def_readwrite("mask", &MeshColliderComponent::mask)
+
+        .def_readwrite("density", &MeshColliderComponent::density)
+
+        .def_readwrite("friction", &MeshColliderComponent::friction)
+
+        .def_readwrite("restitution", &MeshColliderComponent::restitution)
+
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<MeshColliderComponent>("MeshColliderComponent");
+    }
+    {
     py::class_<MeshRendererComponent> cls(m, "MeshRendererComponent");
     cls.def(py::init<>())
 
@@ -570,6 +736,24 @@ void RegisterGeneratedComponents(py::module_& m) {
     CustomizeComponentBinding(cls);
 
     RegisterComponentType<MeshRendererComponent>("MeshRendererComponent");
+    }
+    {
+    py::class_<ParticleEmitterComponent> cls(m, "ParticleEmitterComponent");
+    cls.def(py::init<>())
+
+
+        .def_readwrite("play_on_awake", &ParticleEmitterComponent::play_on_awake)
+
+        .def_readwrite("time_scale", &ParticleEmitterComponent::time_scale)
+
+        .def_readwrite("seed", &ParticleEmitterComponent::seed)
+
+        .def_readwrite("simulate_when_hidden", &ParticleEmitterComponent::simulate_when_hidden)
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<ParticleEmitterComponent>("ParticleEmitterComponent");
     }
     {
     py::class_<PrefabInstanceComponent> cls(m, "PrefabInstanceComponent");
@@ -588,6 +772,19 @@ void RegisterGeneratedComponents(py::module_& m) {
     CustomizeComponentBinding(cls);
 
     RegisterComponentType<PrefabInstanceComponent>("PrefabInstanceComponent");
+    }
+    {
+    py::class_<PythonScriptComponent> cls(m, "PythonScriptComponent");
+    cls.def(py::init<>())
+
+        .def_readwrite("script_path", &PythonScriptComponent::script_path)
+
+        .def_readwrite("enabled", &PythonScriptComponent::enabled)
+        ;
+
+    CustomizeComponentBinding(cls);
+
+    RegisterComponentType<PythonScriptComponent>("PythonScriptComponent");
     }
     {
     py::class_<RectRendererComponent> cls(m, "RectRendererComponent");
@@ -638,6 +835,10 @@ void RegisterGeneratedComponents(py::module_& m) {
         .def_readwrite("is_bullet", &RigidbodyComponent::is_bullet)
 
         .def_readwrite("enabled", &RigidbodyComponent::enabled)
+
+        .def_readwrite("motion_lock_flags", &RigidbodyComponent::motion_lock_flags)
+
+        .def_readwrite("emit_contact_events", &RigidbodyComponent::emit_contact_events)
         ;
 
     CustomizeComponentBinding(cls);
@@ -666,7 +867,7 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_readwrite("radius", &SphereColliderComponent::radius)
 
-        .def_readwrite("isSensor", &SphereColliderComponent::is_sensor)
+        .def_readwrite("is_sensor", &SphereColliderComponent::is_sensor)
 
         .def_readwrite("layer", &SphereColliderComponent::layer)
 
@@ -677,6 +878,7 @@ void RegisterGeneratedComponents(py::module_& m) {
         .def_readwrite("friction", &SphereColliderComponent::friction)
 
         .def_readwrite("restitution", &SphereColliderComponent::restitution)
+
         ;
 
     CustomizeComponentBinding(cls);

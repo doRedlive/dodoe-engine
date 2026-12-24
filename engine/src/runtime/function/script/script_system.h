@@ -31,6 +31,12 @@ namespace dodoe {
         [[nodiscard]] ScriptRuntime* getScriptRuntime() const { return m_script_runtime.get(); }
 
         template <typename T>
+        [[nodiscard]] T* getExtension() const {
+            ScriptExtensionHandle* extension = findExtensionHandle<T>();
+            return extension && extension->isEnabled() ? extension->as<T>() : nullptr;
+        }
+
+        template <typename T>
         Bool registerExtension() {
             static_assert(std::is_base_of_v<ScriptExtension, T>);
             static_assert(std::is_default_constructible_v<T>);

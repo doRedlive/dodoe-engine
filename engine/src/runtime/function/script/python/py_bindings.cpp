@@ -7,9 +7,27 @@
 #include "py_bindings_ui.h"
 
 #include <pybind11/embed.h>
+#include <pybind11/eval.h>
 
 PYBIND11_EMBEDDED_MODULE(dodoe, m) {
     dodoe::py_bindings::RegisterAll(m);
+    py::exec(R"(
+class ScriptBehaviour:
+    def __init__(self, entity):
+        self.entity = entity
+
+    def onStart(self):
+        pass
+
+    def onUpdate(self, dt):
+        pass
+
+    def onFixedUpdate(self, fixed_dt):
+        pass
+
+    def onFinalize(self):
+        pass
+)", m.attr("__dict__"));
 }
 
 namespace dodoe::py_bindings {

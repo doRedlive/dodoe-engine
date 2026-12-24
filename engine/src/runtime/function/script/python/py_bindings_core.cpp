@@ -43,7 +43,7 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y; }) \
-        .def_property_readonly("lengthSquared", [](const T& v) { \
+        .def_property_readonly("length_squared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
@@ -86,7 +86,7 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z; }) \
-        .def_property_readonly("lengthSquared", [](const T& v) { \
+        .def_property_readonly("length_squared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
@@ -131,7 +131,7 @@ namespace {
         .def(py::self / S()) \
         .def("__neg__", [](const T& v) { return T(static_cast<S>(-v.x), static_cast<S>(-v.y), static_cast<S>(-v.z), static_cast<S>(-v.w)); }) \
         .def("__eq__", [](const T& a, const T& b) { return a.x == b.x && a.y == b.y && a.z == b.z && a.w == b.w; }) \
-        .def_property_readonly("lengthSquared", [](const T& v) { \
+        .def_property_readonly("length_squared", [](const T& v) { \
             return static_cast<double>(v.x) * v.x + static_cast<double>(v.y) * v.y + static_cast<double>(v.z) * v.z + static_cast<double>(v.w) * v.w; \
         }) \
         .def_property_readonly("length", [](const T& v) { \
@@ -568,9 +568,9 @@ void RegisterCore(py::module_& m) {
         .export_values();
 
     py::class_<InputActionEvent>(m, "InputActionEvent")
-        .def_readonly("actionId", &InputActionEvent::action_id)
-        .def_readonly("mapName", &InputActionEvent::map_name)
-        .def_readonly("actionName", &InputActionEvent::action_name)
+        .def_readonly("action_id", &InputActionEvent::action_id)
+        .def_readonly("map_name", &InputActionEvent::map_name)
+        .def_readonly("action_name", &InputActionEvent::action_name)
         .def_readonly("phase", &InputActionEvent::phase)
         .def("readValueAsButton", [](const InputActionEvent& event) {
             if (const auto* value = std::get_if<Bool>(&event.value)) return *value;
@@ -597,10 +597,14 @@ void RegisterCore(py::module_& m) {
         .def_static("popInputContext", &Input::PopInputContext)
         .def_static("registerAction", &Input::RegisterAction)
         .def_static("bindKey", &Input::BindKey, py::arg("mapName"), py::arg("actionName"), py::arg("key"), py::arg("scale") = 1.0f)
-        .def_static("bindKey2D", &Input::BindKey2D)
-        .def_static("bindMouseButton", &Input::BindMouseButton)
-        .def_static("bindMouseDelta", &Input::BindMouseDelta)
-        .def_static("bindMouseWheel", &Input::BindMouseWheel)
+        .def_static("bindKey2D", &Input::BindKey2D,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("key"), py::arg("scale"))
+        .def_static("bindMouseButton", &Input::BindMouseButton,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("button"), py::arg("scale") = 1.0f)
+        .def_static("bindMouseDelta", &Input::BindMouseDelta,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("scale") = 1.0f)
+        .def_static("bindMouseWheel", &Input::BindMouseWheel,
+                    py::arg("mapName"), py::arg("actionName"), py::arg("scale") = 1.0f)
         .def_static("bindGamepadButton", &Input::BindGamepadButton,
                     py::arg("mapName"), py::arg("actionName"), py::arg("button"),
                     py::arg("deviceId") = 0, py::arg("scale") = 1.0f)

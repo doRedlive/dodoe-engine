@@ -19,6 +19,10 @@ file(GLOB_RECURSE CS_SOURCES
     CONFIGURE_DEPENDS
     ${CS_PROJECT_DIR}/Source/*.cs
 )
+set(CS_GENERATED_SOURCES
+    ${CS_PROJECT_DIR}/../_generated/script/NativeComponents.generated.cs
+    ${CS_PROJECT_DIR}/../_generated/script/NativeCalls.generated.cs
+)
 
 include_external_msproject(GreenCake ${CS_PROJECT_FILE}
     TYPE FAE04EC0-301F-11D3-BF4B-00C04F79EFBC
@@ -28,7 +32,7 @@ set_target_properties(GreenCake PROPERTIES FOLDER "ScriptCore")
 
 add_custom_command(
     OUTPUT ${CS_OUTPUT_DLL}
-    DEPENDS ${CS_SOURCES} ${CS_PROJECT_FILE}
+    DEPENDS ${CS_SOURCES} ${CS_GENERATED_SOURCES} ${CS_PROJECT_FILE}
     COMMAND ${DOTNET_EXECUTABLE} build
         ${CS_PROJECT_FILE}
         -c ${DOTNET_CONFIG}

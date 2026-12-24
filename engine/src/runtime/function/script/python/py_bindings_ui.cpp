@@ -140,10 +140,10 @@ void RegisterUI(py::module_& m) {
         .def_property("size",
             [](UIElement& e) { return e.getSize(); },
             [](UIElement& e, const Vector2f& v) { e.setSize(v); })
-        .def_property("anchorMin",
+        .def_property("anchor_min",
             [](UIElement& e) { return e.getAnchorMin(); },
             [](UIElement& e, const Vector2f& v) { e.setAnchor(v, e.getAnchorMax()); })
-        .def_property("anchorMax",
+        .def_property("anchor_max",
             [](UIElement& e) { return e.getAnchorMax(); },
             [](UIElement& e, const Vector2f& v) { e.setAnchor(e.getAnchorMin(), v); })
         .def_property("pivot",
@@ -179,17 +179,17 @@ void RegisterUI(py::module_& m) {
         .def_property("interactable",
             [](UIInteractive& e) { return e.isInteractable(); },
             [](UIInteractive& e, Bool v) { e.setInteractable(v); })
-        .def_property("raycastTarget",
+        .def_property("raycast_target",
             [](UIInteractive& e) { return e.isRaycastTarget(); },
             [](UIInteractive& e, Bool v) { e.setRaycastTarget(v); })
-        .def_property_readonly("isHovered", &UIInteractive::isHovered)
-        .def_property_readonly("isPressed", &UIInteractive::isPressed)
+        .def_property_readonly("is_hovered", &UIInteractive::isHovered)
+        .def_property_readonly("is_pressed", &UIInteractive::isPressed)
         .def("pollClicked", &UIInteractive::pollClicked)
         .def("pollEntered", &UIInteractive::pollEntered)
         .def("pollExited", &UIInteractive::pollExited)
-        .def_readwrite("onClick", &UIInteractive::on_click)
-        .def_readwrite("onHoverEnter", &UIInteractive::on_hover_enter)
-        .def_readwrite("onHoverLeave", &UIInteractive::on_hover_leave);
+        .def_readwrite("on_click", &UIInteractive::on_click)
+        .def_readwrite("on_hover_enter", &UIInteractive::on_hover_enter)
+        .def_readwrite("on_hover_leave", &UIInteractive::on_hover_leave);
 
     py::class_<UIWidget, UIInteractive>(m, "UIWidget")
         .def_property("color",
@@ -205,7 +205,7 @@ void RegisterUI(py::module_& m) {
             [](UILabel& l) { return l.getText(); },
             [](UILabel& l, const String& v) { l.setText(v); })
         .def("setFontSize", &UILabel::setFontSize)
-        .def_property("fontSize",
+        .def_property("font_size",
             [](UILabel& l) { return l.getFontSize(); },
             [](UILabel& l, Int v) { l.setFontSize(v); })
         .def("setTextAlignment", &UILabel::setTextAlignment)
@@ -215,13 +215,13 @@ void RegisterUI(py::module_& m) {
         .def("setTexture", &UIImage::setTexture)
         .def("setPreserveAspect", &UIImage::setPreserveAspect)
         .def("setFlipped", &UIImage::setFlipped)
-        .def_property("flipH",
+        .def_property("flip_h",
             [](UIImage& i) { return i.isFlippedH(); },
             [](UIImage& i, Bool v) { i.setFlippedH(v); })
-        .def_property("flipV",
+        .def_property("flip_v",
             [](UIImage& i) { return i.isFlippedV(); },
             [](UIImage& i, Bool v) { i.setFlippedV(v); })
-        .def_property("preserveAspect",
+        .def_property("preserve_aspect",
             [](UIImage& i) { return i.isPreserveAspect(); },
             [](UIImage& i, Bool v) { i.setPreserveAspect(v); })
         .def("setFillMethod", &UIImage::setFillMethod)
@@ -236,7 +236,7 @@ void RegisterUI(py::module_& m) {
 
     py::class_<UIPanel, UIElement>(m, "UIPanel")
         .def("setBackgroundColor", &UIPanel::setBackgroundColor)
-        .def_property("backgroundColor",
+        .def_property("background_color",
             [](UIPanel& p) { return p.getBackgroundColor(); },
             [](UIPanel& p, const Color& v) { p.setBackgroundColor(v); })
         .def("setBackgroundImage", [](UIPanel& panel, py::object texture, const Rect& uv) {
@@ -245,7 +245,7 @@ void RegisterUI(py::module_& m) {
         }, py::arg("texture"), py::arg("uv") = Rect(0.0f, 0.0f, 1.0f, 1.0f))
         .def("setNineSlice", &UIPanel::setNineSlice)
         .def("setClipChildren", &UIPanel::setClipChildren)
-        .def_property("clipChildren",
+        .def_property("clip_children",
             [](UIPanel& p) { return p.isClipChildrenEnabled(); },
             [](UIPanel& p, Bool v) { p.setClipChildren(v); });
 

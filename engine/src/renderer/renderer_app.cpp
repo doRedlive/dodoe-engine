@@ -20,9 +20,6 @@ namespace cutie {
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::RenderReferenceLayer, dodoe::AllocCategory::Object, "Renderer"));
                 m_context->getLayerStack().pushLayer(DODOE_NEW(dodoe::FlyCameraLayer, dodoe::AllocCategory::Object, "FlyCamera"));
                 m_context->getLayerStack().pushLayer(DODOE_NEW(RendererDecalTestLayer, dodoe::AllocCategory::Object, "RendererDecalTest"));
-#if defined(DODOE_PYTHON_ENABLED)
-                m_context->getLayerStack().pushLayer(DODOE_NEW(RendererPythonTestLayer, dodoe::AllocCategory::Object, "RendererPythonTest"));
-#endif
         }
 
         ~RendererApp() override = default;
