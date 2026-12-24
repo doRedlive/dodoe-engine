@@ -42,6 +42,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "10115131494726045475": {
+            "asset_file_mtime": 0,
+            "asset_id": 10115131494726045475,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313172,
+            "name": "texture_13",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_13.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "10129536944240136421": {
             "asset_file_mtime": 0,
             "asset_id": 10129536944240136421,
@@ -105,6 +119,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Material"
+        },
+        "10191386636462629849": {
+            "asset_file_mtime": 0,
+            "asset_id": 10191386636462629849,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_18",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_18.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
         },
         "10335707322744287994": {
             "asset_file_mtime": 0,
@@ -683,6 +711,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "11912039524898704338": {
+            "asset_file_mtime": 0,
+            "asset_id": 11912039524898704338,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313172,
+            "name": "texture_12",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_12.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "11936213006088582287": {
             "asset_file_mtime": 0,
             "asset_id": 11936213006088582287,
@@ -730,6 +772,20 @@
             "tags": [],
             "type": "Material"
         },
+        "12036668066625663582": {
+            "asset_file_mtime": 0,
+            "asset_id": 12036668066625663582,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_19",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_19.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "12086065297548838978": {
             "asset_file_mtime": 0,
             "asset_id": 12086065297548838978,
@@ -744,6 +800,34 @@
             "tags": [],
             "type": "Texture"
         },
+        "12099965939774295175": {
+            "asset_file_mtime": 0,
+            "asset_id": 12099965939774295175,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_16",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_16.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "12134655440121040926": {
+            "asset_file_mtime": 0,
+            "asset_id": 12134655440121040926,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395611,
+            "name": "voxel_blocks_obj_7",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_7.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "12148632115404292707": {
             "asset_file_mtime": 0,
             "asset_id": 12148632115404292707,
@@ -754,6 +838,20 @@
             "name": "CharacterFemale_Thumbnail",
             "source_file_mtime": 13440476980,
             "source_path": "ReferenceLab/courtyard/CharacterFemale_Thumbnail.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "12215455147700768038": {
+            "asset_file_mtime": 0,
+            "asset_id": 12215455147700768038,
+            "dependencies": [],
+            "import_signature": 879418651,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "Mf_Stem_baseColor",
+            "source_file_mtime": 13439966292,
+            "source_path": "Models/FlowerRain/textures/Mf_Stem_baseColor.jpeg",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -982,6 +1080,20 @@
             "tags": [],
             "type": "Mesh"
         },
+        "12900794774320878799": {
+            "asset_file_mtime": 0,
+            "asset_id": 12900794774320878799,
+            "dependencies": [],
+            "import_signature": 879418651,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "Mf_Grass_baseColor",
+            "source_file_mtime": 13439966289,
+            "source_path": "Models/FlowerRain/textures/Mf_Grass_baseColor.jpeg",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "12911626927383121048": {
             "asset_file_mtime": 0,
             "asset_id": 12911626927383121048,
@@ -1094,6 +1206,48 @@
             "tags": [],
             "type": "Texture"
         },
+        "13444029748288057070": {
+            "asset_file_mtime": 0,
+            "asset_id": 13444029748288057070,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_0",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_0.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
+        "13463530668337358100": {
+            "asset_file_mtime": 0,
+            "asset_id": 13463530668337358100,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_7",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_7.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "13491507949742147847": {
+            "asset_file_mtime": 0,
+            "asset_id": 13491507949742147847,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_16",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_16.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "13604573690205882645": {
             "asset_file_mtime": 0,
             "asset_id": 13604573690205882645,
@@ -1104,6 +1258,20 @@
             "name": "CesiumMilkTruck_1",
             "source_file_mtime": 0,
             "source_path": "materials/CesiumMilkTruck_1.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
+        "1361256778302027918": {
+            "asset_file_mtime": 0,
+            "asset_id": 1361256778302027918,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395611,
+            "name": "voxel_blocks_obj_6",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_6.domat",
             "sub_object_id": 0,
             "tags": [],
             "type": "Material"
@@ -1121,6 +1289,62 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Mesh"
+        },
+        "13725910361643516291": {
+            "asset_file_mtime": 0,
+            "asset_id": 13725910361643516291,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_1",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_1.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "13727700297108991464": {
+            "asset_file_mtime": 0,
+            "asset_id": 13727700297108991464,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313175,
+            "name": "texture_7",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_7.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "13784708005988536864": {
+            "asset_file_mtime": 0,
+            "asset_id": 13784708005988536864,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_2",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_2.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "13819569604732287448": {
+            "asset_file_mtime": 0,
+            "asset_id": 13819569604732287448,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313212,
+            "name": "scene_gltf_2",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/FlowerRain/scene_gltf_2.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
         },
         "13975300506460041449": {
             "asset_file_mtime": 0,
@@ -1149,6 +1373,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
+        },
+        "14095496043268703908": {
+            "asset_file_mtime": 0,
+            "asset_id": 14095496043268703908,
+            "dependencies": [],
+            "import_signature": 1415952421,
+            "is_builtin": false,
+            "meta_file_mtime": 13442385600,
+            "name": "voxel_blocks",
+            "source_file_mtime": 13442398691,
+            "source_path": "Models/VoxelBlocks/voxel_blocks.obj",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Mesh"
         },
         "14109965217391749840": {
             "asset_file_mtime": 0,
@@ -1313,6 +1551,34 @@
             "tags": [],
             "type": "Texture"
         },
+        "14571155968715024359": {
+            "asset_file_mtime": 0,
+            "asset_id": 14571155968715024359,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_3",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_3.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "14625292680543335456": {
+            "asset_file_mtime": 0,
+            "asset_id": 14625292680543335456,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_0",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_0.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "14629575799262490171": {
             "asset_file_mtime": 0,
             "asset_id": 14629575799262490171,
@@ -1383,6 +1649,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "14746576320210262638": {
+            "asset_file_mtime": 0,
+            "asset_id": 14746576320210262638,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313168,
+            "name": "texture_11",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_11.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "14765556630433537533": {
             "asset_file_mtime": 0,
             "asset_id": 14765556630433537533,
@@ -1397,6 +1677,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "14847028892727015164": {
+            "asset_file_mtime": 0,
+            "asset_id": 14847028892727015164,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313212,
+            "name": "scene_gltf_3",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/FlowerRain/scene_gltf_3.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "14933051467147935571": {
             "asset_file_mtime": 0,
             "asset_id": 14933051467147935571,
@@ -1410,6 +1704,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Mesh"
+        },
+        "14968896228297967879": {
+            "asset_file_mtime": 0,
+            "asset_id": 14968896228297967879,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_2",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_2.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
         },
         "14976691478609872563": {
             "asset_file_mtime": 0,
@@ -1453,6 +1761,34 @@
             "tags": [],
             "type": "Material"
         },
+        "15080351342653764205": {
+            "asset_file_mtime": 0,
+            "asset_id": 15080351342653764205,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313170,
+            "name": "texture_14",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_14.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "15086917917827571350": {
+            "asset_file_mtime": 0,
+            "asset_id": 15086917917827571350,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313168,
+            "name": "texture_0",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_0.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "15197378261203999607": {
             "asset_file_mtime": 0,
             "asset_id": 15197378261203999607,
@@ -1466,6 +1802,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Mesh"
+        },
+        "15200815152477583623": {
+            "asset_file_mtime": 0,
+            "asset_id": 15200815152477583623,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_8",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_8.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
         },
         "15202758283221674862": {
             "asset_file_mtime": 0,
@@ -1491,6 +1841,20 @@
             "name": "ArmChair_01_ArmChair_01_Armchair_01_matte_0",
             "source_file_mtime": 13440476941,
             "source_path": "ReferenceLab/courtyard/ArmChair_01_ArmChair_01_Armchair_01_matte_0.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "15292234460827859422": {
+            "asset_file_mtime": 0,
+            "asset_id": 15292234460827859422,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_15",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_15.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -1677,6 +2041,34 @@
             "tags": [],
             "type": "Mesh"
         },
+        "16072220232000502941": {
+            "asset_file_mtime": 0,
+            "asset_id": 16072220232000502941,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_6",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_6.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "16115690061980223483": {
+            "asset_file_mtime": 0,
+            "asset_id": 16115690061980223483,
+            "dependencies": [],
+            "import_signature": 879418651,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "Mf_Stigma_baseColor",
+            "source_file_mtime": 13439966293,
+            "source_path": "Models/FlowerRain/textures/Mf_Stigma_baseColor.jpeg",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "16149110121920083021": {
             "asset_file_mtime": 0,
             "asset_id": 16149110121920083021,
@@ -1719,6 +2111,41 @@
             "tags": [],
             "type": "Texture"
         },
+        "16370736628361184183": {
+            "asset_file_mtime": 0,
+            "asset_id": 16370736628361184183,
+            "dependencies": [
+                {
+                    "asset_id": 17435753653708263903,
+                    "sub_object_id": 0
+                },
+                {
+                    "asset_id": 12900794774320878799,
+                    "sub_object_id": 0
+                },
+                {
+                    "asset_id": 12215455147700768038,
+                    "sub_object_id": 0
+                },
+                {
+                    "asset_id": 16461003831409899717,
+                    "sub_object_id": 0
+                },
+                {
+                    "asset_id": 16115690061980223483,
+                    "sub_object_id": 0
+                }
+            ],
+            "import_signature": 1415952421,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "scene",
+            "source_file_mtime": 13439966288,
+            "source_path": "Models/FlowerRain/scene.gltf",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Mesh"
+        },
         "16423436364849493812": {
             "asset_file_mtime": 0,
             "asset_id": 16423436364849493812,
@@ -1729,6 +2156,20 @@
             "name": "Sponza_sponza_fabric_diff",
             "source_file_mtime": 13440477090,
             "source_path": "ReferenceLab/courtyard/Sponza_sponza_fabric_diff.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "16461003831409899717": {
+            "asset_file_mtime": 0,
+            "asset_id": 16461003831409899717,
+            "dependencies": [],
+            "import_signature": 879418651,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "Mf_Leaf_baseColor",
+            "source_file_mtime": 13439966290,
+            "source_path": "Models/FlowerRain/textures/Mf_Leaf_baseColor.jpeg",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -1827,6 +2268,20 @@
             "name": "FlightHelmet_Materials_LeatherPartsMat_BaseColor",
             "source_file_mtime": 13440477201,
             "source_path": "ReferenceLab/models/FlightHelmet/FlightHelmet_Materials_LeatherPartsMat_BaseColor.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "16978630663127927996": {
+            "asset_file_mtime": 0,
+            "asset_id": 16978630663127927996,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313168,
+            "name": "texture_12",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_12.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -1957,6 +2412,20 @@
             "tags": [],
             "type": "Mesh"
         },
+        "17435753653708263903": {
+            "asset_file_mtime": 0,
+            "asset_id": 17435753653708263903,
+            "dependencies": [],
+            "import_signature": 879418651,
+            "is_builtin": false,
+            "meta_file_mtime": 13439965543,
+            "name": "Mf_Petal_baseColor",
+            "source_file_mtime": 13439966291,
+            "source_path": "Models/FlowerRain/textures/Mf_Petal_baseColor.jpeg",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "17447761026199969104": {
             "asset_file_mtime": 0,
             "asset_id": 17447761026199969104,
@@ -2040,6 +2509,34 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Mesh"
+        },
+        "17718381834307822292": {
+            "asset_file_mtime": 0,
+            "asset_id": 17718381834307822292,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_10",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_10.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "17727430587955425232": {
+            "asset_file_mtime": 0,
+            "asset_id": 17727430587955425232,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313168,
+            "name": "texture_1",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_1.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
         },
         "17767178223303806276": {
             "asset_file_mtime": 0,
@@ -2134,6 +2631,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "18099245652378820048": {
+            "asset_file_mtime": 0,
+            "asset_id": 18099245652378820048,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_17",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_17.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "18114941644497254546": {
             "asset_file_mtime": 0,
             "asset_id": 18114941644497254546,
@@ -2162,6 +2673,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "18205336962816603429": {
+            "asset_file_mtime": 0,
+            "asset_id": 18205336962816603429,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313175,
+            "name": "texture_9",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_9.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "18242673805916673925": {
             "asset_file_mtime": 0,
             "asset_id": 18242673805916673925,
@@ -2186,6 +2711,20 @@
             "name": "FlightHelmet_12",
             "source_file_mtime": 13440477184,
             "source_path": "ReferenceLab/models/FlightHelmet/FlightHelmet_12.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "18321447435438811322": {
+            "asset_file_mtime": 0,
+            "asset_id": 18321447435438811322,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_5",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_5.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2284,6 +2823,20 @@
             "name": "camera_camera_BaseColor",
             "source_file_mtime": 13439968122,
             "source_path": "Models/AntiqueCamera/camera_camera_BaseColor.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "1933985205581810801": {
+            "asset_file_mtime": 0,
+            "asset_id": 1933985205581810801,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313168,
+            "name": "texture_10",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_10.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2436,6 +2989,20 @@
             "tags": [],
             "type": "Material"
         },
+        "2508586334112507066": {
+            "asset_file_mtime": 0,
+            "asset_id": 2508586334112507066,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313170,
+            "name": "texture_15",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_15.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "2530328987865179769": {
             "asset_file_mtime": 0,
             "asset_id": 2530328987865179769,
@@ -2525,6 +3092,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "3023445898621564764": {
+            "asset_file_mtime": 0,
+            "asset_id": 3023445898621564764,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_5",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_5.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "303250031848556315": {
             "asset_file_mtime": 0,
             "asset_id": 303250031848556315,
@@ -2549,6 +3130,20 @@
             "name": "camera_camera_Roughness",
             "source_file_mtime": 13439968125,
             "source_path": "Models/AntiqueCamera/camera_camera_Roughness.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "3085098568309531474": {
+            "asset_file_mtime": 0,
+            "asset_id": 3085098568309531474,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313175,
+            "name": "texture_6",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_6.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2619,6 +3214,20 @@
             "name": "ArmChair_01_Armchair_01_nor_gl",
             "source_file_mtime": 13440476945,
             "source_path": "ReferenceLab/courtyard/ArmChair_01_Armchair_01_nor_gl.jpg",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "3386489769124186755": {
+            "asset_file_mtime": 0,
+            "asset_id": 3386489769124186755,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_4",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_4.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2758,6 +3367,20 @@
             "tags": [],
             "type": "Material"
         },
+        "4195683515035930623": {
+            "asset_file_mtime": 0,
+            "asset_id": 4195683515035930623,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_3",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_3.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "4200342300330961814": {
             "asset_file_mtime": 0,
             "asset_id": 4200342300330961814,
@@ -2785,6 +3408,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
+        },
+        "4289033358553973290": {
+            "asset_file_mtime": 0,
+            "asset_id": 4289033358553973290,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_4",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_4.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
         },
         "429898144784741832": {
             "asset_file_mtime": 0,
@@ -2814,6 +3451,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "4606176214079597875": {
+            "asset_file_mtime": 0,
+            "asset_id": 4606176214079597875,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_2",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_2.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "4632843996867952015": {
             "asset_file_mtime": 0,
             "asset_id": 4632843996867952015,
@@ -2828,6 +3479,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "4692588986864846567": {
+            "asset_file_mtime": 0,
+            "asset_id": 4692588986864846567,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_11",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_11.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "469319320667056875": {
             "asset_file_mtime": 0,
             "asset_id": 469319320667056875,
@@ -2838,6 +3503,20 @@
             "name": "Default_metalRoughness",
             "source_file_mtime": 13439968156,
             "source_path": "Models/DamagedHelmet/Default_metalRoughness.jpg",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "4752830562332604276": {
+            "asset_file_mtime": 0,
+            "asset_id": 4752830562332604276,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_18",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_18.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2880,6 +3559,20 @@
             "name": "wine_barrel_01_wine_barrel_01_wine_barrel_01_matte_0",
             "source_file_mtime": 13440477144,
             "source_path": "ReferenceLab/courtyard/wine_barrel_01_wine_barrel_01_wine_barrel_01_matte_0.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "4967987908100110685": {
+            "asset_file_mtime": 0,
+            "asset_id": 4967987908100110685,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313175,
+            "name": "texture_5",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_5.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -2995,6 +3688,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "5248705350616753934": {
+            "asset_file_mtime": 0,
+            "asset_id": 5248705350616753934,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313169,
+            "name": "texture_13",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_13.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "5269589661326107060": {
             "asset_file_mtime": 0,
             "asset_id": 5269589661326107060,
@@ -3069,6 +3776,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
+        },
+        "5560556550675143784": {
+            "asset_file_mtime": 0,
+            "asset_id": 5560556550675143784,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442385600,
+            "name": "VoxelWorld",
+            "source_file_mtime": 0,
+            "source_path": "Scenes/VoxelWorld.doscn",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Scene"
         },
         "5594457976196995380": {
             "asset_file_mtime": 0,
@@ -4082,6 +4803,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "690205289164587609": {
+            "asset_file_mtime": 0,
+            "asset_id": 690205289164587609,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_17",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_17.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
         "6906724285966121314": {
             "asset_file_mtime": 0,
             "asset_id": 6906724285966121314,
@@ -4152,6 +4887,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "7236152920374760093": {
+            "asset_file_mtime": 0,
+            "asset_id": 7236152920374760093,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313212,
+            "name": "scene_gltf_0",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/FlowerRain/scene_gltf_0.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "7357424210981840248": {
             "asset_file_mtime": 0,
             "asset_id": 7357424210981840248,
@@ -4190,6 +4939,20 @@
             "name": "FlightHelmet_9",
             "source_file_mtime": 13440477201,
             "source_path": "ReferenceLab/models/FlightHelmet/FlightHelmet_9.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "745611838873249767": {
+            "asset_file_mtime": 0,
+            "asset_id": 745611838873249767,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313173,
+            "name": "texture_14",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_14.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -4263,6 +5026,48 @@
             "tags": [],
             "type": "Texture"
         },
+        "790000000000000001": {
+            "asset_file_mtime": 0,
+            "asset_id": 790000000000000001,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442311004,
+            "name": "FlowerRain",
+            "source_file_mtime": 0,
+            "source_path": "Effects/FlowerRain.dopfx",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "ParticleEffect"
+        },
+        "7953335785475621602": {
+            "asset_file_mtime": 0,
+            "asset_id": 7953335785475621602,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313212,
+            "name": "scene_gltf_1",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/FlowerRain/scene_gltf_1.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
+        "8173414328414988209": {
+            "asset_file_mtime": 0,
+            "asset_id": 8173414328414988209,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_1",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_1.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "8213902848504187500": {
             "asset_file_mtime": 0,
             "asset_id": 8213902848504187500,
@@ -4287,6 +5092,20 @@
             "name": "CharacterFemale_Shader_NoneBlack",
             "source_file_mtime": 13440476978,
             "source_path": "ReferenceLab/courtyard/CharacterFemale_Shader_NoneBlack.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "832944076001375269": {
+            "asset_file_mtime": 0,
+            "asset_id": 832944076001375269,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313175,
+            "name": "texture_8",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_8.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -4329,6 +5148,34 @@
             "name": "antique_ceramic_vase_01_antique_ceramic_vase_01_antique_ceramic_vase_01_matte_0",
             "source_file_mtime": 13440477106,
             "source_path": "ReferenceLab/courtyard/antique_ceramic_vase_01_antique_ceramic_vase_01_antique_ceramic_vase_01_matte_0.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "8404849223705553387": {
+            "asset_file_mtime": 0,
+            "asset_id": 8404849223705553387,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313212,
+            "name": "scene_gltf_4",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/FlowerRain/scene_gltf_4.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
+        "8432844325834262160": {
+            "asset_file_mtime": 0,
+            "asset_id": 8432844325834262160,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_4",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_4.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -4385,6 +5232,20 @@
             "name": "CharacterFemale_F00_000_00_EyeHighlight_00",
             "source_file_mtime": 13440476959,
             "source_path": "ReferenceLab/courtyard/CharacterFemale_F00_000_00_EyeHighlight_00.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "8798538178191200444": {
+            "asset_file_mtime": 0,
+            "asset_id": 8798538178191200444,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313174,
+            "name": "texture_19",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterMale.glb.embedded/texture_19.png",
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
@@ -4472,6 +5333,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Texture"
+        },
+        "9107732851671950002": {
+            "asset_file_mtime": 0,
+            "asset_id": 9107732851671950002,
+            "dependencies": [],
+            "import_signature": 1415952421,
+            "is_builtin": false,
+            "meta_file_mtime": 13442464436,
+            "name": "VoxelHud",
+            "source_file_mtime": 13442407023,
+            "source_path": "UI/VoxelHud.doui",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "UIDocument"
         },
         "9186249304663829453": {
             "asset_file_mtime": 0,
@@ -4585,6 +5460,20 @@
             "tags": [],
             "type": "Texture"
         },
+        "9576717468107147439": {
+            "asset_file_mtime": 0,
+            "asset_id": 9576717468107147439,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442395610,
+            "name": "voxel_blocks_obj_3",
+            "source_file_mtime": 0,
+            "source_path": "materials/Models/VoxelBlocks/voxel_blocks_obj_3.domat",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Material"
+        },
         "9610381109683792768": {
             "asset_file_mtime": 0,
             "asset_id": 9610381109683792768,
@@ -4640,6 +5529,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Material"
+        },
+        "9767587178653638593": {
+            "asset_file_mtime": 0,
+            "asset_id": 9767587178653638593,
+            "dependencies": [],
+            "import_signature": 2497220075,
+            "is_builtin": false,
+            "meta_file_mtime": 13442313171,
+            "name": "texture_9",
+            "source_file_mtime": 13442313176,
+            "source_path": "ReferenceLab/courtyard/CharacterFemale.glb.embedded/texture_9.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
         },
         "9881016727239520081": {
             "asset_file_mtime": 0,

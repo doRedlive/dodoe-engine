@@ -1,0 +1,264 @@
+{
+    "m_entities": [
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Input Manager",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910008,\"name\":\"Voxel Input Manager\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelInputManager\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/InputManager.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910008
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel World Generator",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910003,\"name\":\"Voxel World Generator\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelWorldGenerator\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/WorldGenerator.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910003
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Primary Camera",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910001,\"name\":\"Primary Camera\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"PrimaryCamera\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.5,13.0,24.0],\"rotation\":[-12.0,-6.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"aspect_ratio\":1.7777778,\"background\":[0.48,0.68,0.88,1.0],\"far_plane\":300.0,\"fov\":70.0,\"near_plane\":0.05,\"type\":1,\"zoom\":1.0}",
+                    "m_type_name": "CameraComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/PlayerController.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910001
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Sun",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910002,\"name\":\"Voxel Sun\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelSun\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,50.0,0.0],\"rotation\":[-48.0,32.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"color\":[1.0,0.96,0.86,1.0],\"intensity\":2.0}",
+                    "m_type_name": "DirectionalLightComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/TimeOfDay.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910002
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Fill Light",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910005,\"name\":\"Voxel Fill Light\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelFillLight\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,40.0,0.0],\"rotation\":[32.0,-142.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"color\":[0.55,0.68,0.95,1.0],\"intensity\":0.45}",
+                    "m_type_name": "DirectionalLightComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910005
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Block Mesh",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910004,\"name\":\"Voxel Block Mesh\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelMeshTemplate\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"cast_shadow\":false,\"mesh\":{\"asset_id\":14095496043268703908,\"sub_object_id\":0},\"mobility\":0,\"override_materials\":[],\"section_index\":-1,\"visible\":false}",
+                    "m_type_name": "MeshRendererComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910004
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Block Interaction",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910006,\"name\":\"Voxel Block Interaction\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelBlockInteraction\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/BlockInteraction.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910006
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel UI",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910007,\"name\":\"Voxel UI\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelUI\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/Hud.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910007
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Voxel Sky Light",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":910009,\"name\":\"Voxel Sky Light\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"VoxelSkyLight\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"cubemap\":{\"asset_id\":660000000000200001,\"sub_object_id\":0},\"intensity\":0.30000001192092896}",
+                    "m_type_name": "SkyLightComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 910009
+        }
+    ]
+}

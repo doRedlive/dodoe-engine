@@ -1,12 +1,7 @@
 {
     "m_entities": [
         {
-            "m_managed_components": [
-                {
-                    "m_component": "{\"height\":70,\"heightSensitivity\":0.3,\"lookAtHeight\":12,\"maxHeight\":320,\"maxRadius\":480,\"minHeight\":12,\"minRadius\":80,\"mouseSensitivity\":0.25,\"orbitSpeed\":6,\"radius\":250,\"wheelZoomSpeed\":15}",
-                    "m_type_name": "Showcase.ShowcaseCamera"
-                }
-            ],
+            "m_managed_components": [],
             "m_name": "Primary Camera",
             "m_native_components": [
                 {
@@ -26,8 +21,12 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"aspect_ratio\":1.7777777910232544,\"background\":[0.05999999865889549,0.05999999865889549,0.09000000357627869,1.0],\"far_plane\":4000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":2,\"zoom\":1.0}",
+                    "m_component": "{\"aspect_ratio\":1.7777777910232544,\"background\":[0.05999999865889549,0.05999999865889549,0.09000000357627869,1.0],\"far_plane\":4000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":1,\"zoom\":1.0}",
                     "m_type_name": "CameraComponent"
+                },
+                {
+                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/ModelTestFlyCamera.lua\"}",
+                    "m_type_name": "LuaScriptComponent"
                 }
             ],
             "m_parent": 0,
@@ -945,6 +944,34 @@
             ],
             "m_parent": 0,
             "m_uuid": 2304
+        },
+        {
+            "m_managed_components": [],
+            "m_name": "Flower Rain",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":2401,\"name\":\"Flower Rain\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"ParticleEffect\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,50.0,100.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"backend\":0,\"effect\":{\"asset_id\":790000000000000001,\"sub_object_id\":0},\"play_on_awake\":true,\"seed\":2401,\"simulate_when_hidden\":true,\"time_scale\":1.0}",
+                    "m_type_name": "ParticleEmitterComponent"
+                }
+            ],
+            "m_parent": 0,
+            "m_uuid": 2401
         }
     ],
     "m_name": "ModelTest"

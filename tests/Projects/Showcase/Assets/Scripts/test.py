@@ -10,7 +10,7 @@ def log(message):
 def check_math():
     v2 = dodoe.Vector2f(3.0, 4.0)
     assert abs(v2.length - 5.0) < 1e-5
-    assert v2.lengthSquared == 25.0
+    assert v2.length_squared == 25.0
     assert abs(v2.getNormalized().length - 1.0) < 1e-5
     assert abs(dodoe.Vector2f.calculateDotProduct(dodoe.Vector2f(1.0, 0.0), dodoe.Vector2f(0.0, 1.0))) < 1e-6
     assert abs(dodoe.Vector2f.calculateDistance(dodoe.Vector2f(0.0, 0.0), dodoe.Vector2f(3.0, 4.0)) - 5.0) < 1e-5
@@ -60,8 +60,8 @@ def check_resources():
     texture = resource_manager.loadTexture2D("Textures/grm.jpg")
     if texture is not None:
         assert texture.valid
-        assert texture.instanceId != 0
-        log(f"loaded texture: {texture.width}x{texture.height} type={texture.typeName}")
+        assert texture.instance_id != 0
+        log(f"loaded texture: {texture.width}x{texture.height} type={texture.type_name}")
     else:
         log("texture not loaded (asset may not be imported in this project session)")
 
@@ -100,15 +100,15 @@ def check_scene():
 
     child.parent = parent
     assert child.parent == parent
-    assert parent.childCount == 1
+    assert parent.child_count == 1
     assert child in parent.children
     child.parent = None
-    assert parent.childCount == 0
+    assert parent.child_count == 0
 
-    child.activeSelf = False
-    assert child.activeSelf is False
-    child.activeSelf = True
-    assert child.activeInHierarchy is True
+    child.active_self = False
+    assert child.active_self is False
+    child.active_self = True
+    assert child.active_in_hierarchy is True
 
     rigidbody = child.addComponent(dodoe.components.Rigidbody2DComponent)
     assert rigidbody is not None
@@ -121,12 +121,12 @@ def check_scene():
 
     box = child.addComponent(dodoe.components.BoxCollider2DComponent)
     box.size = dodoe.Vector2f(2.0, 2.0)
-    box.isSensor = False
+    box.is_sensor = False
     assert child.getComponent(dodoe.components.BoxCollider2DComponent).size.x == 2.0
 
     dodoe.Tilemap.setData(tilemap_entity, 2, 2, 16, 16)
     dodoe.Tilemap.addTileset(tilemap_entity, name="PyTestTileset", firstGid=1, tileWidth=16, tileHeight=16,
-                              columns=2, tileCount=4, imagePath="")
+                             columns=2, tileCount=4, imagePath="")
     dodoe.Tilemap.setLayerData(layer_entity, [1, 2, 3, 4], 2, 2, "Ground", True, 1.0, 0, 0)
     layer = layer_entity.getComponent(dodoe.components.TileLayerComponent)
     assert layer is not None and layer.getTile(1, 1) == 4
@@ -134,7 +134,7 @@ def check_scene():
     assert layer.getTile(0, 0) == 7
     assert layer.tiles == [7, 2, 3, 4]
     layer_entity.parent = tilemap_entity
-    assert tilemap_entity.childCount == 1
+    assert tilemap_entity.child_count == 1
 
     hit = dodoe.Physics2D.raycast(dodoe.Vector2f(1.5, 2.5), dodoe.Vector2f(1.0, 0.0), 10.0)
     if hit is not None:
