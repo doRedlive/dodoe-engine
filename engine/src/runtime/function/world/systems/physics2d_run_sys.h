@@ -21,18 +21,25 @@ namespace dodoe {
         [[nodiscard]] b2BodyId getBodyId(Registry& reg, const Entity& entity) const;
         [[nodiscard]] Vector2f getBodyPosition(Registry& reg, const Entity& entity) const;
         [[nodiscard]] Vector2f getBodyLinearVelocity(Registry& reg, const Entity& entity) const;
+        [[nodiscard]] Float getBodyAngularVelocity(Registry& reg, const Entity& entity) const;
         void moveBodyPosition(Registry& reg, const Entity& entity, const Vector2f& position);
         void takeCollisionEvents(Registry& reg, DynamicArray<Collision2DEvent>& out_events);
-        void raycast(Registry& reg, const Vector2f& origin, const Vector2f& direction, float max_distance,
+        void raycast(Registry& reg, const Vector2f& origin, const Vector2f& direction, Float max_distance,
                      const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const;
-        void boxCast(Registry& reg, const Vector2f& center, const Vector2f& half_size, float angle,
-                     const Vector2f& direction, float max_distance,
+        void boxCast(Registry& reg, const Vector2f& center, const Vector2f& half_size, Float angle,
+                     const Vector2f& direction, Float max_distance,
                      const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const;
+        void circleCast(Registry& reg, const Vector2f& center, Float radius,
+                        const Vector2f& direction, Float max_distance,
+                        const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const;
+        void capsuleCast(Registry& reg, const Vector2f& p1, const Vector2f& p2, Float radius,
+                         const Vector2f& direction, Float max_distance,
+                         const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const;
         void overlapAABB(Registry& reg, const Vector2f& center, const Vector2f& half_size,
                          const Query2DFilter& filter, DynamicArray<UInt32>& out_entities) const;
-        void ignoreCollision(Registry& reg, const Entity& a, const Entity& b, bool ignore);
+        void ignoreCollision(Registry& reg, const Entity& a, const Entity& b, Bool ignore);
         void getColliderContacts(Registry& reg, const Entity& entity, DynamicArray<UInt32>& out_entities) const;
-        bool colliderDistance(Registry& reg, const Entity& a, const Entity& b, float& out_distance) const;
+        Bool colliderDistance(Registry& reg, const Entity& a, const Entity& b, Float& out_distance) const;
 
     private:
         Physics2DBackend m_backend{};

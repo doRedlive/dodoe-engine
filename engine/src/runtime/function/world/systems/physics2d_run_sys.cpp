@@ -12,9 +12,13 @@ namespace dodoe {
                              CircleCollider2DComponent, EdgeCollider2DComponent, PolygonCollider2DComponent,
                              DistanceJoint2DComponent, FixedJoint2DComponent, RevoluteJoint2DComponent,
                              SliderJoint2DComponent, WheelJoint2DComponent,
-                             SetVelocity2DRequest, ApplyForce2DRequest, ApplyImpulse2DRequest,
+                             SetVelocity2DRequest, SetAngularVelocity2DRequest, ApplyForce2DRequest,
+                             ApplyForceAtPoint2DRequest, ApplyTorque2DRequest, ApplyImpulse2DRequest,
+                             ApplyImpulseAtPoint2DRequest, ApplyAngularImpulse2DRequest,
                              ActiveComponent, HierarchyComponent>()
-            .writesComponents<TransformComponent, SetVelocity2DRequest, ApplyForce2DRequest, ApplyImpulse2DRequest>()
+            .writesComponents<TransformComponent, SetVelocity2DRequest, SetAngularVelocity2DRequest, ApplyForce2DRequest,
+                              ApplyForceAtPoint2DRequest, ApplyTorque2DRequest, ApplyImpulse2DRequest,
+                              ApplyImpulseAtPoint2DRequest, ApplyAngularImpulse2DRequest>()
             .hasStructuralChanges(true)
             .build();
     }
@@ -45,6 +49,10 @@ namespace dodoe {
         return m_backend.getBodyLinearVelocity(reg, entity);
     }
 
+    Float Physics2DRunSystem::getBodyAngularVelocity(Registry& reg, const Entity& entity) const {
+        return m_backend.getBodyAngularVelocity(reg, entity);
+    }
+
     void Physics2DRunSystem::moveBodyPosition(Registry& reg, const Entity& entity, const Vector2f& position) {
         m_backend.moveBodyPosition(reg, entity, position);
     }
@@ -53,15 +61,27 @@ namespace dodoe {
         m_backend.takeCollisionEvents(reg, out_events);
     }
 
-    void Physics2DRunSystem::raycast(Registry& reg, const Vector2f& origin, const Vector2f& direction, const float max_distance,
+    void Physics2DRunSystem::raycast(Registry& reg, const Vector2f& origin, const Vector2f& direction, const Float max_distance,
                                      const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const {
         m_backend.raycast(reg, origin, direction, max_distance, filter, out_hits);
     }
 
-    void Physics2DRunSystem::boxCast(Registry& reg, const Vector2f& center, const Vector2f& half_size, const float angle,
-                                     const Vector2f& direction, const float max_distance,
+    void Physics2DRunSystem::boxCast(Registry& reg, const Vector2f& center, const Vector2f& half_size, const Float angle,
+                                     const Vector2f& direction, const Float max_distance,
                                      const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const {
         m_backend.boxCast(reg, center, half_size, angle, direction, max_distance, filter, out_hits);
+    }
+
+    void Physics2DRunSystem::circleCast(Registry& reg, const Vector2f& center, const Float radius,
+                                        const Vector2f& direction, const Float max_distance,
+                                        const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const {
+        m_backend.circleCast(reg, center, radius, direction, max_distance, filter, out_hits);
+    }
+
+    void Physics2DRunSystem::capsuleCast(Registry& reg, const Vector2f& p1, const Vector2f& p2, const Float radius,
+                                         const Vector2f& direction, const Float max_distance,
+                                         const Query2DFilter& filter, DynamicArray<RaycastHit2D>& out_hits) const {
+        m_backend.capsuleCast(reg, p1, p2, radius, direction, max_distance, filter, out_hits);
     }
 
     void Physics2DRunSystem::overlapAABB(Registry& reg, const Vector2f& center, const Vector2f& half_size,
@@ -69,7 +89,7 @@ namespace dodoe {
         m_backend.overlapAABB(reg, center, half_size, filter, out_entities);
     }
 
-    void Physics2DRunSystem::ignoreCollision(Registry& reg, const Entity& a, const Entity& b, const bool ignore) {
+    void Physics2DRunSystem::ignoreCollision(Registry& reg, const Entity& a, const Entity& b, const Bool ignore) {
         m_backend.ignoreCollision(reg, a, b, ignore);
     }
 
@@ -77,7 +97,7 @@ namespace dodoe {
         m_backend.getColliderContacts(reg, entity, out_entities);
     }
 
-    bool Physics2DRunSystem::colliderDistance(Registry& reg, const Entity& a, const Entity& b, float& out_distance) const {
+    Bool Physics2DRunSystem::colliderDistance(Registry& reg, const Entity& a, const Entity& b, Float& out_distance) const {
         return m_backend.colliderDistance(reg, a, b, out_distance);
     }
 

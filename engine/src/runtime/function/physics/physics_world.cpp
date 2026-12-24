@@ -1,356 +1,190 @@
 // do@Redlive
 
-#include "physics_world.h"
+#include "physics_world_impl.h"
+
+#include "physics_jolt_context.h"
 
 #include <Jolt/Jolt.h>
 
-#include <Jolt/Core/Color.h>
-#include <Jolt/Core/Factory.h>
-#include <Jolt/Core/JobSystemThreadPool.h>
-#include <Jolt/Core/TempAllocator.h>
-
-#include <Jolt/Math/Mat44.h>
-#include <Jolt/Math/Quat.h>
-
-#include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/Physics/Body/Body.h>
 #include <Jolt/Physics/Body/BodyCreationSettings.h>
 #include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/BodyManager.h>
-#include <Jolt/Physics/Collision/CollideShape.h>
-#include <Jolt/Physics/Collision/CollisionCollector.h>
-#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
 #include <Jolt/Physics/Collision/CollisionGroup.h>
-#include <Jolt/Physics/Collision/ContactListener.h>
-#include <Jolt/Physics/Collision/GroupFilter.h>
-#include <Jolt/Physics/Collision/ObjectLayer.h>
-#include <Jolt/Physics/Collision/BroadPhase/BroadPhaseLayer.h>
-#include <Jolt/Physics/Collision/RayCast.h>
-#include <Jolt/Physics/Collision/CastResult.h>
 #include <Jolt/Physics/Collision/Shape/BoxShape.h>
-#include <Jolt/Physics/Collision/Shape/CapsuleShape.h>
-#include <Jolt/Physics/Collision/Shape/ConvexShape.h>
-#include <Jolt/Physics/Collision/Shape/RotatedTranslatedShape.h>
-#include <Jolt/Physics/Collision/Shape/Shape.h>
 #include <Jolt/Physics/Collision/Shape/SphereShape.h>
-#include <Jolt/Physics/Body/MotionProperties.h>
 
-#include <Jolt/RegisterTypes.h>
-
-#include <Jolt/Renderer/DebugRenderer.h>
-
-#include <algorithm>
 #include <cmath>
-#include <cstddef>
-#include <memory>
-#include <mutex>
 
 namespace dodoe {
 
-#ifdef DODOE_PERF_ENABLED
-    namespace {
-        std::atomic<Size_t> s_physics_world_count{0};
-        std::atomic<UInt64> s_physics_temp_allocator_bytes{0};
-        std::atomic<UInt64> s_physics_temp_allocator_peak{0};
-        std::atomic<Size_t> s_physics_body_count{0};
-        std::atomic<Size_t> s_physics_body_peak{0};
-        std::atomic<Size_t> s_physics_shape_count{0};
-        std::atomic<Size_t> s_physics_shape_peak{0};
-
-        template <typename T>
-        void RecordPeak(std::atomic<T>& peak, const T current) {
-            T expected = peak.load(std::memory_order_relaxed);
-            while (current > expected &&
-                   !peak.compare_exchange_weak(expected, current, std::memory_order_relaxed, std::memory_order_relaxed)) {
-            }
-        }
-    }
-#endif
-
     namespace {
 
-        Vector3f ToVector3(const JPH::Vec3& v) {
-            return Vector3f(v.GetX(), v.GetY(), v.GetZ());
-        }
-
-        JPH::Vec3 ToVec3(const Vector3f& v) {
-            return JPH::Vec3(v.x, v.y, v.z);
-        }
-
-        JPH::Quat ToJoltQuat(const Quaternion& q) {
-            return JPH::Quat(q.x, q.y, q.z, q.w);
-        }
-
-        Quaternion ToGlmQuat(const JPH::Quat& q) {
-            return Quaternion(q.GetW(), q.GetX(), q.GetY(), q.GetZ());
-        }
-
-        UInt32 ToRgba32(const JPH::Color& color) {
-            return (static_cast<UInt32>(color.r) << 24)
-                 | (static_cast<UInt32>(color.g) << 16)
-                 | (static_cast<UInt32>(color.b) << 8)
-                 | static_cast<UInt32>(color.a);
-        }
-
-        constexpr ui64 kSensorBit = 1ull << 63;
-
-        ui64 MakeShapeUserData(const bool is_sensor, const ui64 entity_key) {
-            return (is_sensor ? kSensorBit : 0ull) | entity_key;
-        }
-
-        JPH::ObjectLayer MakeObjectLayer(const ui32 layer, const ui32 mask) {
-            return static_cast<JPH::ObjectLayer>(((mask & 0xFFu) << 8) | (layer & 0xFFu));
-        }
-
-        JPH::EAllowedDOFs MakeAllowedDofs(const bool lock_rotation) {
-            if (lock_rotation) {
-                return JPH::EAllowedDOFs::TranslationX | JPH::EAllowedDOFs::TranslationY | JPH::EAllowedDOFs::TranslationZ;
-            }
-            return JPH::EAllowedDOFs::All;
-        }
-
-        JPH::EMotionType ToMotionType(const RigidBodyType type) {
-            switch (type) {
-                case RigidBodyType::Static: return JPH::EMotionType::Static;
-                case RigidBodyType::Dynamic: return JPH::EMotionType::Dynamic;
-                case RigidBodyType::Kinematic: return JPH::EMotionType::Kinematic;
-                default: return JPH::EMotionType::Static;
+        Float CombineModeValues(const Float a, const Float b, const CombineMode mode) {
+            switch (mode) {
+                case CombineMode::Average: return (a + b) * 0.5f;
+                case CombineMode::Minimum: return std::min(a, b);
+                case CombineMode::Maximum: return std::max(a, b);
+                case CombineMode::Multiply: return a * b;
+                case CombineMode::GeometricMean:
+                default: return std::sqrt(a * b);
             }
         }
 
-        class BroadPhaseLayerImpl final : public JPH::BroadPhaseLayerInterface {
-        public:
-            JPH::uint GetNumBroadPhaseLayers() const override { return 1; }
-            JPH::BroadPhaseLayer GetBroadPhaseLayer(JPH::ObjectLayer) const override { return JPH::BroadPhaseLayer(0); }
-#if defined(JPH_EXTERNAL_PROFILE) || defined(JPH_PROFILE_ENABLED)
-            const char* GetBroadPhaseLayerName(JPH::BroadPhaseLayer) const override { return "Default"; }
-#endif
-        };
-
-        class ObjectVsBroadPhaseImpl final : public JPH::ObjectVsBroadPhaseLayerFilter {
-        public:
-            bool ShouldCollide(JPH::ObjectLayer, JPH::BroadPhaseLayer) const override { return true; }
-        };
-
-        class ObjectLayerPairImpl final : public JPH::ObjectLayerPairFilter {
-        public:
-            bool ShouldCollide(JPH::ObjectLayer inObject1, JPH::ObjectLayer inObject2) const override {
-                const ui32 layer1 = inObject1 & 0xFFu;
-                const ui32 mask1 = (inObject1 >> 8) & 0xFFu;
-                const ui32 layer2 = inObject2 & 0xFFu;
-                const ui32 mask2 = (inObject2 >> 8) & 0xFFu;
-                return (layer1 & mask2) != 0 && (layer2 & mask1) != 0;
+        Float CombineFrictionCallback(const JPH::Body& body1, const JPH::SubShapeID& sub_shape1,
+                                      const JPH::Body& body2, const JPH::SubShapeID& sub_shape2) {
+            const PhysicsMaterialImpl* material1 = jolt_util::GetShapeMaterialImpl(body1.GetShape(), sub_shape1);
+            const PhysicsMaterialImpl* material2 = jolt_util::GetShapeMaterialImpl(body2.GetShape(), sub_shape2);
+            const Float friction1 = material1 ? material1->friction() : body1.GetFriction();
+            const Float friction2 = material2 ? material2->friction() : body2.GetFriction();
+            CombineMode mode = CombineMode::GeometricMean;
+            if (material1 && material1->frictionCombine() != CombineMode::GeometricMean) {
+                mode = material1->frictionCombine();
+            } else if (material2 && material2->frictionCombine() != CombineMode::GeometricMean) {
+                mode = material2->frictionCombine();
             }
-        };
-
-        struct ContactData {
-            std::mutex mutex;
-            DynamicArray<ContactEvent> events;
-            UnorderedMap<ui64, ui64> body_shape_user_data;
-        };
-
-        class ContactListenerImpl final : public JPH::ContactListener {
-        public:
-            explicit ContactListenerImpl(ContactData* data) : m_data(data) {}
-
-            void OnContactAdded(const JPH::Body& inBody1, const JPH::Body& inBody2, const JPH::ContactManifold& inManifold, JPH::ContactSettings& ioSettings) override;
-            void OnContactPersisted(const JPH::Body& inBody1, const JPH::Body& inBody2, const JPH::ContactManifold& inManifold, JPH::ContactSettings& ioSettings) override;
-            void OnContactRemoved(const JPH::SubShapeIDPair& inSubShapePair) override;
-
-        private:
-            void PushContact(const JPH::Body& inBody1, const JPH::Body& inBody2, const JPH::ContactManifold& inManifold, const ContactPhase phase);
-            bool IsSensorContact(const JPH::Body& inBody1, const JPH::Body& inBody2, const JPH::ContactManifold& inManifold) const;
-
-            ContactData* m_data{nullptr};
-        };
-
-        void ContactListenerImpl::PushContact(const JPH::Body& inBody1, const JPH::Body& inBody2,
-                                              const JPH::ContactManifold& inManifold, const ContactPhase phase) {
-            ContactEvent event;
-            event.body_a = inBody1.GetID().GetIndexAndSequenceNumber();
-            event.body_b = inBody2.GetID().GetIndexAndSequenceNumber();
-            if (inManifold.mRelativeContactPointsOn1.size() > 0) {
-                event.point = ToVector3(inManifold.GetWorldSpaceContactPointOn1(0));
-            }
-            event.normal = ToVector3(inManifold.mWorldSpaceNormal);
-            event.relative_speed = (inBody1.GetLinearVelocity() - inBody2.GetLinearVelocity()).Dot(inManifold.mWorldSpaceNormal);
-            event.phase = phase;
-            std::lock_guard<std::mutex> lock(m_data->mutex);
-            m_data->events.push_back(event);
+            return CombineModeValues(friction1, friction2, mode);
         }
 
-        bool ContactListenerImpl::IsSensorContact(const JPH::Body& inBody1, const JPH::Body& inBody2,
-                                                  const JPH::ContactManifold& inManifold) const {
-            const ui64 user_data_1 = inBody1.GetShape()->GetSubShapeUserData(inManifold.mSubShapeID1);
-            const ui64 user_data_2 = inBody2.GetShape()->GetSubShapeUserData(inManifold.mSubShapeID2);
-            return (user_data_1 & kSensorBit) != 0 || (user_data_2 & kSensorBit) != 0;
-        }
-
-        void ContactListenerImpl::OnContactAdded(const JPH::Body& inBody1, const JPH::Body& inBody2,
-                                                 const JPH::ContactManifold& inManifold, JPH::ContactSettings& ioSettings) {
-            if (IsSensorContact(inBody1, inBody2, inManifold)) {
-                ioSettings.mIsSensor = true;
+        Float CombineRestitutionCallback(const JPH::Body& body1, const JPH::SubShapeID& sub_shape1,
+                                         const JPH::Body& body2, const JPH::SubShapeID& sub_shape2) {
+            const PhysicsMaterialImpl* material1 = jolt_util::GetShapeMaterialImpl(body1.GetShape(), sub_shape1);
+            const PhysicsMaterialImpl* material2 = jolt_util::GetShapeMaterialImpl(body2.GetShape(), sub_shape2);
+            const Float restitution1 = material1 ? material1->restitution() : body1.GetRestitution();
+            const Float restitution2 = material2 ? material2->restitution() : body2.GetRestitution();
+            CombineMode mode = CombineMode::Maximum;
+            if (material1) {
+                mode = material1->restitutionCombine();
+            } else if (material2) {
+                mode = material2->restitutionCombine();
             }
-            PushContact(inBody1, inBody2, inManifold, ContactPhase::Begin);
-        }
-
-        void ContactListenerImpl::OnContactPersisted(const JPH::Body& inBody1, const JPH::Body& inBody2,
-                                                     const JPH::ContactManifold& inManifold, JPH::ContactSettings& ioSettings) {
-            if (IsSensorContact(inBody1, inBody2, inManifold)) {
-                ioSettings.mIsSensor = true;
-            }
-            PushContact(inBody1, inBody2, inManifold, ContactPhase::Hit);
-        }
-
-        void ContactListenerImpl::OnContactRemoved(const JPH::SubShapeIDPair& inSubShapePair) {
-            ContactEvent event;
-            event.body_a = inSubShapePair.GetBody1ID().GetIndexAndSequenceNumber();
-            event.body_b = inSubShapePair.GetBody2ID().GetIndexAndSequenceNumber();
-            event.phase = ContactPhase::End;
-            std::lock_guard<std::mutex> lock(m_data->mutex);
-            m_data->events.push_back(event);
-        }
-
-        class EntityGroupFilter final : public JPH::GroupFilter {
-        public:
-            static void* operator new(std::size_t size) {
-                void* p = Memory::AllocatePersistent(static_cast<Size_t>(size), alignof(std::max_align_t), AllocTag::Object);
-                if (!p) {
-                    throw std::bad_alloc();
-                }
-                return p;
-            }
-
-            static void* operator new(std::size_t size, void* where) noexcept {
-                (void)size;
-                return where;
-            }
-
-            static void operator delete(void* ptr, void*) noexcept {
-                (void)ptr;
-            }
-
-            static void operator delete(void* ptr, std::size_t size) noexcept {
-                Memory::DeallocatePersistent(ptr, static_cast<Size_t>(size), AllocTag::Object);
-            }
-
-            ui64 m_entity_key{0};
-            bool CanCollide(const JPH::CollisionGroup& inGroup1, const JPH::CollisionGroup& inGroup2) const override {
-                (void)inGroup1;
-                const JPH::GroupFilter* filter2 = inGroup2.GetGroupFilter();
-                if (filter2 == nullptr) {
-                    return true;
-                }
-                const auto* other = static_cast<const EntityGroupFilter*>(filter2);
-                return m_entity_key != other->m_entity_key;
-            }
-        };
-
-        class JoltDebugRendererImpl final : public JPH::DebugRenderer {
-        public:
-            explicit JoltDebugRendererImpl(PhysicsDebugger* debugger) : m_debugger(debugger) { Initialize(); }
-
-            void DrawLine(JPH::RVec3Arg inFrom, JPH::RVec3Arg inTo, JPH::ColorArg inColor) override {
-                if (m_debugger) {
-                    m_debugger->drawLine(ToVector3(inFrom), ToVector3(inTo), ToRgba32(inColor));
-                }
-            }
-
-            void DrawTriangle(JPH::RVec3Arg inV1, JPH::RVec3Arg inV2, JPH::RVec3Arg inV3, JPH::ColorArg inColor, JPH::DebugRenderer::ECastShadow inCastShadow) override {
-                (void)inCastShadow;
-                DrawLine(inV1, inV2, inColor);
-                DrawLine(inV2, inV3, inColor);
-                DrawLine(inV3, inV1, inColor);
-            }
-
-            void DrawText3D(JPH::RVec3Arg, const JPH::string_view&, JPH::ColorArg, float) override {}
-
-            JPH::DebugRenderer::Batch CreateTriangleBatch(const JPH::DebugRenderer::Triangle*, int) override { return JPH::DebugRenderer::Batch(); }
-            JPH::DebugRenderer::Batch CreateTriangleBatch(const JPH::DebugRenderer::Vertex*, int, const JPH::uint32*, int) override { return JPH::DebugRenderer::Batch(); }
-
-            void DrawGeometry(JPH::RMat44Arg, const JPH::AABox&, float, JPH::ColorArg, const JPH::DebugRenderer::GeometryRef&, JPH::DebugRenderer::ECullMode, JPH::DebugRenderer::ECastShadow, JPH::DebugRenderer::EDrawMode) override {}
-
-        private:
-            PhysicsDebugger* m_debugger{nullptr};
-        };
-
-        struct LogicalBody {
-            RigidBodyType type{RigidBodyType::Static};
-            bool enabled{true};
-            JPH::Ref<JPH::GroupFilter> group_filter;
-            DynamicArray<JPH::BodyID> body_ids{};
-            Vector3f position{};
-            Quaternion rotation{};
-            float gravity_scale{1.0f};
-            float linear_damping{0.0f};
-            float angular_damping{0.0f};
-            bool lock_rotation{false};
-            bool is_bullet{false};
-            float mass_override{-1.0f};
-            ui64 user_data{0};
-        };
-
-        JPH::BodyID CreateBodyForShape(JPH::PhysicsSystem& system, LogicalBody& lb, const ShapeCreateInfo& info,
-                                       const JPH::ShapeRefC& shape, const ui64 entity_key) {
-            JPH::BodyCreationSettings settings(
-                shape.GetPtr(), ToVec3(lb.position), ToJoltQuat(lb.rotation),
-                ToMotionType(lb.type), MakeObjectLayer(info.layer, info.mask));
-            settings.mUserData = entity_key;
-            settings.mGravityFactor = lb.gravity_scale;
-            settings.mLinearDamping = lb.linear_damping;
-            settings.mAngularDamping = lb.angular_damping;
-            settings.mFriction = info.friction;
-            settings.mRestitution = info.restitution;
-            settings.mMotionQuality = lb.is_bullet ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
-            settings.mAllowDynamicOrKinematic = true;
-            settings.mAllowSleeping = true;
-            settings.mAllowedDOFs = MakeAllowedDofs(lb.lock_rotation);
-            if (lb.mass_override > 0.0f) {
-                settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
-                settings.mMassPropertiesOverride.mMass = lb.mass_override;
-            }
-            settings.mCollisionGroup = JPH::CollisionGroup(lb.group_filter.GetPtr(), 0, 0);
-            JPH::Body* body = system.GetBodyInterface().CreateBody(settings);
-            JPH::BodyID body_id = body != nullptr ? body->GetID() : JPH::BodyID();
-            if (lb.enabled && body != nullptr) {
-                system.GetBodyInterface().AddBody(body_id, JPH::EActivation::Activate);
-            }
-            return body_id;
+            return CombineModeValues(restitution1, restitution2, mode);
         }
 
     } // namespace
 
-    struct PhysicsWorld::Impl {
-        JPH::TempAllocatorImpl allocator;
-        JPH::JobSystemThreadPool job_system;
-        JPH::PhysicsSystem system;
-        BroadPhaseLayerImpl broad_phase;
-        ObjectVsBroadPhaseImpl object_vs_broad_phase;
-        ObjectLayerPairImpl object_layer_pair;
-        ContactData contact_data;
-        ContactListenerImpl contact_listener;
-        bool debug_enabled{false};
-        float fixed_dt{1.0f / 60.0f};
-        int max_sub_steps{4};
-        float accumulator{0.0f};
-        int last_step_count{0};
-        Scope<PhysicsDebugger> debugger{nullptr};
-        Scope<JoltDebugRendererImpl> debug_renderer{nullptr};
-        UnorderedMap<ui64, LogicalBody> bodies;
-        UnorderedMap<ui64, JPH::BodyID> shape_bodies;
-        UnorderedMap<ui64, ui64> shape_to_body;
-        ui64 next_body_handle{1};
-        ui64 next_shape_handle{1};
+    namespace physics_internal {
 
-        explicit Impl(const PhysicsWorldCreateInfo& info)
-            : allocator(16 * 1024 * 1024),
-              job_system(512, 0, info.worker_threads > 0 ? info.worker_threads : -1),
-              contact_listener(&contact_data) {
-            fixed_dt = info.fixed_dt;
-            max_sub_steps = info.max_sub_steps;
+        LogicalBody* FindBody(PhysicsWorld::Impl& impl, const UInt64 body_handle) {
+            const auto it = impl.bodies.find(body_handle);
+            return it == impl.bodies.end() ? nullptr : &it->second;
         }
-    };
+
+        const LogicalBody* FindBody(const PhysicsWorld::Impl& impl, const UInt64 body_handle) {
+            const auto it = impl.bodies.find(body_handle);
+            return it == impl.bodies.end() ? nullptr : &it->second;
+        }
+
+        void RegisterJoltBody(PhysicsWorld::Impl& impl, const JPH::BodyID& body_id, const UInt64 body_handle) {
+            impl.jolt_to_body[body_id.GetIndexAndSequenceNumber()] = body_handle;
+        }
+
+        void UnregisterJoltBody(PhysicsWorld::Impl& impl, const JPH::BodyID& body_id) {
+            impl.jolt_to_body.erase(body_id.GetIndexAndSequenceNumber());
+        }
+
+        UInt64 JoltBodyToLogicalHandle(const PhysicsWorld::Impl& impl, const UInt64 jolt_body_id) {
+            const auto it = impl.jolt_to_body.find(jolt_body_id);
+            return it == impl.jolt_to_body.end() ? 0 : it->second;
+        }
+
+        void CacheBodyTransform(PhysicsWorld::Impl& impl, LogicalBody& body) {
+            if (!body.has_body) {
+                return;
+            }
+            JPH::RVec3 position;
+            JPH::Quat rotation;
+            impl.system.GetBodyInterface().GetPositionAndRotation(body.body_id, position, rotation);
+            body.position = jolt_util::ToVector3(position);
+            body.rotation = jolt_util::FromQuat(rotation);
+        }
+
+        void ApplyBodyMassAndDofs(JPH::Body& jolt_body, const LogicalBody& body) {
+            JPH::MotionProperties* motion_properties = jolt_body.GetMotionPropertiesUnchecked();
+            if (!motion_properties) {
+                return;
+            }
+            JPH::MassProperties mass_properties = jolt_body.GetShape()->GetMassProperties();
+            if (body.mass_override > 0.0f) {
+                mass_properties.ScaleToMass(body.mass_override);
+            }
+            motion_properties->SetMassProperties(jolt_util::MakeAllowedDofs(body.lock_flags), mass_properties);
+        }
+
+        Bool CreateJoltBody(PhysicsWorld::Impl& impl, LogicalBody& body) {
+            if (body.has_body) {
+                return true;
+            }
+            if (body.shapes.empty()) {
+                return false;
+            }
+            JPH::ShapeRefC compound = PhysicsShapeBuilder::BuildCompound(body.shapes);
+            if (!compound) {
+                return false;
+            }
+
+            const PhysicsShapeRecord& primary = body.shapes.front();
+            JPH::BodyCreationSettings settings(
+                compound.GetPtr(),
+                jolt_util::ToVec3(body.position),
+                jolt_util::ToQuat(body.rotation),
+                jolt_util::ToJoltMotionType(body.type),
+                jolt_util::kDefaultObjectLayer);
+            settings.mUserData = body.user_data;
+            settings.mGravityFactor = body.gravity_scale;
+            settings.mLinearDamping = body.linear_damping;
+            settings.mAngularDamping = body.angular_damping + primary.rolling_friction;
+            settings.mFriction = primary.friction;
+            settings.mRestitution = primary.restitution;
+            settings.mMotionQuality = body.is_bullet ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete;
+            settings.mAllowDynamicOrKinematic = true;
+            settings.mAllowSleeping = true;
+            settings.mAllowedDOFs = jolt_util::MakeAllowedDofs(body.lock_flags);
+            if (body.mass_override > 0.0f) {
+                settings.mOverrideMassProperties = JPH::EOverrideMassProperties::CalculateInertia;
+                settings.mMassPropertiesOverride.mMass = body.mass_override;
+            }
+            settings.mCollisionGroup = JPH::CollisionGroup(body.group_filter.GetPtr(), 0, 0);
+
+            JPH::BodyInterface& body_interface = impl.system.GetBodyInterface();
+            JPH::Body* jolt_body = body_interface.CreateBody(settings);
+            if (jolt_body == nullptr) {
+                DO_ERROR("Failed to create Jolt body for logical handle {}", body.handle);
+                return false;
+            }
+
+            body.body_id = jolt_body->GetID();
+            body.has_body = true;
+            RegisterJoltBody(impl, body.body_id, body.handle);
+            if (body.enabled) {
+                body_interface.AddBody(body.body_id, JPH::EActivation::Activate);
+            }
+            return true;
+        }
+
+        void DestroyJoltBody(PhysicsWorld::Impl& impl, LogicalBody& body) {
+            if (!body.has_body) {
+                return;
+            }
+            CacheBodyTransform(impl, body);
+            JPH::BodyInterface& body_interface = impl.system.GetBodyInterface();
+            if (body_interface.IsAdded(body.body_id)) {
+                body_interface.RemoveBody(body.body_id);
+            }
+            UnregisterJoltBody(impl, body.body_id);
+            body_interface.DestroyBody(body.body_id);
+            body.body_id = JPH::BodyID();
+            body.has_body = false;
+        }
+
+    } // namespace physics_internal
+
+    PhysicsWorld::Impl::Impl(const PhysicsWorldCreateInfo& info)
+        : allocator(16 * 1024 * 1024),
+          job_system(2048, 8, info.worker_threads > 0 ? info.worker_threads : -1) {
+        fixed_dt = info.fixed_dt;
+        max_sub_steps = info.max_sub_steps;
+        sub_step_count = info.sub_step_count > 0 ? info.sub_step_count : 1;
+    }
 
     PhysicsWorld::~PhysicsWorld() {
         shutdown();
@@ -359,33 +193,50 @@ namespace dodoe {
 #ifdef DODOE_PERF_ENABLED
     PhysicsWorld::MemoryStats PhysicsWorld::QueryMemoryStats() {
         MemoryStats stats;
-        stats.world_count = s_physics_world_count.load(std::memory_order_relaxed);
-        stats.temp_allocator_bytes = s_physics_temp_allocator_bytes.load(std::memory_order_relaxed);
-        stats.peak_temp_allocator_bytes = s_physics_temp_allocator_peak.load(std::memory_order_relaxed);
-        stats.body_count = s_physics_body_count.load(std::memory_order_relaxed);
-        stats.peak_body_count = s_physics_body_peak.load(std::memory_order_relaxed);
-        stats.shape_count = s_physics_shape_count.load(std::memory_order_relaxed);
-        stats.peak_shape_count = s_physics_shape_peak.load(std::memory_order_relaxed);
+        stats.world_count = physics_perf::s_physics_world_count.load(std::memory_order_relaxed);
+        stats.temp_allocator_bytes = physics_perf::s_physics_temp_allocator_bytes.load(std::memory_order_relaxed);
+        stats.peak_temp_allocator_bytes = physics_perf::s_physics_temp_allocator_peak.load(std::memory_order_relaxed);
+        stats.body_count = physics_perf::s_physics_body_count.load(std::memory_order_relaxed);
+        stats.peak_body_count = physics_perf::s_physics_body_peak.load(std::memory_order_relaxed);
+        stats.shape_count = physics_perf::s_physics_shape_count.load(std::memory_order_relaxed);
+        stats.peak_shape_count = physics_perf::s_physics_shape_peak.load(std::memory_order_relaxed);
         return stats;
     }
 #endif
 
-    bool PhysicsWorld::initialize(const PhysicsWorldCreateInfo& create_info) {
+    Bool PhysicsWorld::initialize(const PhysicsWorldCreateInfo& create_info) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::initialize", "startup");
-        JPH::RegisterDefaultAllocator();
+        JoltContext::Acquire();
         m_impl = create_own_ptr<Impl>(create_info);
-        JPH::Factory::sInstance = new JPH::Factory();
-        JPH::RegisterTypes();
-        m_impl->system.Init(65536, 0, 65536, 10240, m_impl->broad_phase, m_impl->object_vs_broad_phase, m_impl->object_layer_pair);
-        m_impl->system.SetGravity(JPH::Vec3(create_info.gravity.x, create_info.gravity.y, create_info.gravity.z));
+        m_impl->system.Init(65536, 0, 65536, 10240,
+                            m_impl->broad_phase, m_impl->object_vs_broad_phase, m_impl->object_layer_pair);
+        m_impl->system.SetGravity(jolt_util::ToVec3(create_info.gravity));
         m_impl->system.SetContactListener(&m_impl->contact_listener);
+        m_impl->system.SetCombineFriction(&CombineFrictionCallback);
+        m_impl->system.SetCombineRestitution(&CombineRestitutionCallback);
+        JPH::PhysicsSettings physics_settings = m_impl->system.GetPhysicsSettings();
+        physics_settings.mMinVelocityForRestitution = 0.0001f;
+        m_impl->system.SetPhysicsSettings(physics_settings);
+        m_impl->contact_listener.setHitSpeedThreshold(create_info.hit_event_speed_threshold);
+        {
+            JPH::BoxShapeSettings box_settings(JPH::Vec3(0.5f, 0.5f, 0.5f));
+            JPH::ShapeSettings::ShapeResult box_result = box_settings.Create();
+            if (box_result.IsValid()) {
+                m_impl->unit_box_shape = box_result.Get();
+            }
+            JPH::SphereShapeSettings sphere_settings(0.5f);
+            JPH::ShapeSettings::ShapeResult sphere_result = sphere_settings.Create();
+            if (sphere_result.IsValid()) {
+                m_impl->unit_sphere_shape = sphere_result.Get();
+            }
+        }
         m_impl->debugger = PhysicsDebugger::Create({});
         m_impl->debug_renderer = create_scope<JoltDebugRendererImpl>(m_impl->debugger.get());
 #ifdef DODOE_PERF_ENABLED
-        s_physics_world_count.fetch_add(1, std::memory_order_relaxed);
-        const UInt64 temp_bytes = s_physics_temp_allocator_bytes.fetch_add(16ull * 1024ull * 1024ull, std::memory_order_relaxed)
+        physics_perf::s_physics_world_count.fetch_add(1, std::memory_order_relaxed);
+        const UInt64 temp_bytes = physics_perf::s_physics_temp_allocator_bytes.fetch_add(16ull * 1024ull * 1024ull, std::memory_order_relaxed)
             + (16ull * 1024ull * 1024ull);
-        RecordPeak(s_physics_temp_allocator_peak, temp_bytes);
+        physics_perf::RecordPeak(physics_perf::s_physics_temp_allocator_peak, temp_bytes);
 #endif
         return true;
     }
@@ -397,54 +248,83 @@ namespace dodoe {
         }
 #ifdef DODOE_PERF_ENABLED
         const Size_t body_count = m_impl->bodies.size();
-        const Size_t shape_count = m_impl->shape_bodies.size();
+        Size_t shape_count = 0;
+        for (const auto& [handle, body] : m_impl->bodies) {
+            (void)handle;
+            shape_count += body.shapes.size();
+        }
 #endif
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
+        physics_internal::DestroyAllConstraints(*m_impl);
+        JPH::BodyInterface& body_interface = m_impl->system.GetBodyInterface();
         for (auto& [handle, body] : m_impl->bodies) {
             (void)handle;
-            for (const JPH::BodyID id : body.body_ids) {
-                if (bi.IsAdded(id)) {
-                    bi.RemoveBody(id);
-                }
-                bi.DestroyBody(id);
+            if (!body.has_body) {
+                continue;
             }
+            if (body_interface.IsAdded(body.body_id)) {
+                body_interface.RemoveBody(body.body_id);
+            }
+            body_interface.DestroyBody(body.body_id);
         }
         m_impl->bodies.clear();
-        m_impl->shape_bodies.clear();
         m_impl->shape_to_body.clear();
+        m_impl->jolt_to_body.clear();
+        m_impl->ignored_pairs.clear();
+        m_impl->constraints.clear();
+        m_impl->broken_constraints.clear();
         m_impl->debug_renderer.reset();
         PhysicsDebugger::Destroy(m_impl->debugger);
         m_impl.reset();
+        JoltContext::Release();
 #ifdef DODOE_PERF_ENABLED
         if (body_count > 0) {
-            s_physics_body_count.fetch_sub(body_count, std::memory_order_relaxed);
+            physics_perf::s_physics_body_count.fetch_sub(body_count, std::memory_order_relaxed);
         }
         if (shape_count > 0) {
-            s_physics_shape_count.fetch_sub(shape_count, std::memory_order_relaxed);
+            physics_perf::s_physics_shape_count.fetch_sub(shape_count, std::memory_order_relaxed);
         }
-        s_physics_world_count.fetch_sub(1, std::memory_order_relaxed);
-        s_physics_temp_allocator_bytes.fetch_sub(16ull * 1024ull * 1024ull, std::memory_order_relaxed);
+        physics_perf::s_physics_world_count.fetch_sub(1, std::memory_order_relaxed);
+        physics_perf::s_physics_temp_allocator_bytes.fetch_sub(16ull * 1024ull * 1024ull, std::memory_order_relaxed);
 #endif
-        JPH::UnregisterTypes();
-        delete JPH::Factory::sInstance;
-        JPH::Factory::sInstance = nullptr;
     }
 
-    void PhysicsWorld::step(const float dt) {
+    void PhysicsWorld::simulate(const Float dt) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::step", "physics");
+        if (!m_impl) {
+            return;
+        }
+        Impl& impl = *m_impl;
+        impl.system.Update(dt, impl.sub_step_count, &impl.allocator, &impl.job_system);
+        physics_internal::CheckBrokenConstraints(impl);
+        impl.last_step_count = 1;
+        if (impl.debug_enabled && impl.debug_renderer && impl.debugger) {
+            JPH::BodyManager::DrawSettings settings;
+            settings.mDrawShape = true;
+            settings.mDrawShapeWireframe = false;
+            settings.mDrawShapeColor = JPH::BodyManager::EShapeColor::MotionTypeColor;
+            impl.system.DrawBodies(settings, impl.debug_renderer.get());
+            impl.debugger->flush();
+        }
+    }
+
+    void PhysicsWorld::step(const Float dt) {
+        if (!m_impl) {
+            return;
+        }
         Impl& impl = *m_impl;
         impl.accumulator += dt;
         impl.last_step_count = 0;
-        while (impl.accumulator >= impl.fixed_dt && impl.last_step_count < impl.max_sub_steps) {
-            DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::fixedUpdate", "physics");
-            impl.system.Update(impl.fixed_dt, 1, &impl.allocator, &impl.job_system);
+        const Int max_steps = impl.max_sub_steps > 0 ? impl.max_sub_steps : 1;
+        while (impl.accumulator >= impl.fixed_dt && impl.last_step_count < max_steps) {
+            impl.system.Update(impl.fixed_dt, impl.sub_step_count, &impl.allocator, &impl.job_system);
+            physics_internal::CheckBrokenConstraints(impl);
             impl.accumulator -= impl.fixed_dt;
             ++impl.last_step_count;
         }
-        if (impl.last_step_count == impl.max_sub_steps && impl.accumulator >= impl.fixed_dt) {
+        if (impl.last_step_count == max_steps && impl.accumulator >= impl.fixed_dt) {
             impl.accumulator = std::fmod(impl.accumulator, impl.fixed_dt);
         }
-        if (impl.debug_enabled) {
+        if (impl.debug_enabled && impl.debug_renderer && impl.debugger) {
             JPH::BodyManager::DrawSettings settings;
             settings.mDrawShape = true;
             settings.mDrawShapeWireframe = false;
@@ -457,551 +337,108 @@ namespace dodoe {
     void PhysicsWorld::takeContactEvents(DynamicArray<ContactEvent>& out_events) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::takeContactEvents", "physics");
         out_events.clear();
-        std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-        if (!m_impl->contact_data.events.empty()) {
-            out_events.swap(m_impl->contact_data.events);
+        if (!m_impl) {
+            return;
+        }
+        DynamicArray<RawContactEvent> raw_events{};
+        m_impl->contact_listener.takeEvents(raw_events);
+        out_events.reserve(raw_events.size());
+        for (const RawContactEvent& raw : raw_events) {
+            const UInt64 body_a = physics_internal::JoltBodyToLogicalHandle(*m_impl, raw.body_a);
+            const UInt64 body_b = physics_internal::JoltBodyToLogicalHandle(*m_impl, raw.body_b);
+            if (body_a == 0 || body_b == 0) {
+                continue;
+            }
+            ContactEvent event;
+            event.body_a = body_a;
+            event.body_b = body_b;
+            event.point = raw.point;
+            event.normal = raw.normal;
+            event.relative_speed = raw.relative_speed;
+            event.phase = raw.phase;
+            out_events.push_back(event);
         }
     }
 
-    ui64 PhysicsWorld::createBody(const BodyCreateInfo& info) {
+    void PhysicsWorld::setGravity(const Vector3f& gravity) {
+        if (!m_impl) {
+            return;
+        }
+        m_impl->system.SetGravity(jolt_util::ToVec3(gravity));
+    }
+
+    Vector3f PhysicsWorld::getGravity() const {
+        if (!m_impl) {
+            return {};
+        }
+        return jolt_util::ToVector3(m_impl->system.GetGravity());
+    }
+
+    void PhysicsWorld::ignoreCollision(const UInt64 body_a, const UInt64 body_b, const Bool ignore) {
+        if (!m_impl || body_a == 0 || body_b == 0 || body_a == body_b) {
+            return;
+        }
+        const UInt64 pair_key = jolt_util::MakePairKey(body_a, body_b);
+        if (ignore) {
+            m_impl->ignored_pairs.insert(pair_key);
+        } else {
+            m_impl->ignored_pairs.erase(pair_key);
+        }
+    }
+
+    UInt64 PhysicsWorld::createBody(const BodyCreateInfo& info) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::createBody", "physics");
-        LogicalBody lb;
-        lb.type = info.type;
-        lb.enabled = info.enabled;
-        lb.position = info.position;
-        lb.rotation = info.rotation;
-        lb.gravity_scale = info.gravity_scale;
-        lb.linear_damping = info.linear_damping;
-        lb.angular_damping = info.angular_damping;
-        lb.lock_rotation = info.lock_rotation;
-        lb.is_bullet = info.is_bullet;
-        lb.mass_override = info.mass_override;
-        lb.user_data = info.user_data;
-        auto* filter = DODOE_NEW(EntityGroupFilter, AllocCategory::Object);
-        filter->m_entity_key = info.user_data;
-        lb.group_filter = filter;
-        const ui64 handle = m_impl->next_body_handle++;
-        m_impl->bodies.emplace(handle, std::move(lb));
+        if (!m_impl) {
+            return 0;
+        }
+        Impl& impl = *m_impl;
+        const UInt64 handle = impl.next_body_handle++;
+        LogicalBody& body = impl.bodies[handle];
+        body.handle = handle;
+        body.type = info.type;
+        body.enabled = info.enabled;
+        body.position = info.position;
+        body.rotation = info.rotation;
+        body.gravity_scale = info.gravity_scale;
+        body.linear_damping = info.linear_damping;
+        body.angular_damping = info.angular_damping;
+        body.lock_flags = info.motion_lock_flags | (info.lock_rotation ? body_lock::kRotation : 0u);
+        body.is_bullet = info.is_bullet;
+        body.mass_override = info.mass_override;
+        body.user_data = info.user_data;
+        body.emit_contact_events = info.emit_contact_events;
+        body.group_filter = DODOE_NEW(EntityGroupFilter, AllocCategory::Object, handle, 1u, 0xFFFFFFFFu, &impl.ignored_pairs);
 #ifdef DODOE_PERF_ENABLED
-        const Size_t body_count = s_physics_body_count.fetch_add(1, std::memory_order_relaxed) + 1;
-        RecordPeak(s_physics_body_peak, body_count);
+        const Size_t body_count = physics_perf::s_physics_body_count.fetch_add(1, std::memory_order_relaxed) + 1;
+        physics_perf::RecordPeak(physics_perf::s_physics_body_peak, body_count);
 #endif
         return handle;
     }
 
-    void PhysicsWorld::destroyBody(const ui64 body) {
+    void PhysicsWorld::destroyBody(const UInt64 body_handle) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::destroyBody", "physics");
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
+        if (!m_impl) {
             return;
         }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : it->second.body_ids) {
-            if (bi.IsAdded(id)) {
-                bi.RemoveBody(id);
-            }
-            bi.DestroyBody(id);
-            std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-            m_impl->contact_data.body_shape_user_data.erase(id.GetIndexAndSequenceNumber());
+        Impl& impl = *m_impl;
+        const auto it = impl.bodies.find(body_handle);
+        if (it == impl.bodies.end()) {
+            return;
         }
+        LogicalBody& body = it->second;
+        physics_internal::DestroyConstraintsForBody(impl, body_handle);
+        const Size_t shape_count = body.shapes.size();
+        for (const PhysicsShapeRecord& shape : body.shapes) {
+            impl.shape_to_body.erase(shape.handle);
+        }
+        physics_internal::DestroyJoltBody(impl, body);
+        impl.bodies.erase(it);
 #ifdef DODOE_PERF_ENABLED
-        Size_t removed_shapes = 0;
+        if (shape_count > 0) {
+            physics_perf::s_physics_shape_count.fetch_sub(shape_count, std::memory_order_relaxed);
+        }
+        physics_perf::s_physics_body_count.fetch_sub(1, std::memory_order_relaxed);
 #endif
-        for (auto sit = m_impl->shape_bodies.begin(); sit != m_impl->shape_bodies.end();) {
-            const ui64 shape = sit->first;
-            if (m_impl->shape_to_body[shape] == body) {
-                m_impl->shape_to_body.erase(shape);
-                sit = m_impl->shape_bodies.erase(sit);
-#ifdef DODOE_PERF_ENABLED
-                ++removed_shapes;
-#endif
-            } else {
-                ++sit;
-            }
-        }
-        m_impl->bodies.erase(it);
-#ifdef DODOE_PERF_ENABLED
-        if (removed_shapes > 0) {
-            s_physics_shape_count.fetch_sub(removed_shapes, std::memory_order_relaxed);
-        }
-        s_physics_body_count.fetch_sub(1, std::memory_order_relaxed);
-#endif
-    }
-
-    void PhysicsWorld::setBodyType(const ui64 body, const RigidBodyType type) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        if (lb.type == type) {
-            return;
-        }
-        lb.type = type;
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            bi.SetMotionType(id, ToMotionType(type), JPH::EActivation::Activate);
-        }
-    }
-
-    void PhysicsWorld::setBodyEnabled(const ui64 body, const bool enabled) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        if (lb.enabled == enabled) {
-            return;
-        }
-        lb.enabled = enabled;
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            if (enabled) {
-                bi.AddBody(id, JPH::EActivation::Activate);
-            } else {
-                bi.RemoveBody(id);
-            }
-        }
-    }
-
-    void PhysicsWorld::setGravityScale(const ui64 body, const float scale) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.gravity_scale = scale;
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            bi.SetGravityFactor(id, scale);
-        }
-    }
-
-    void PhysicsWorld::setLinearDamping(const ui64 body, const float damping) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.linear_damping = damping;
-        const JPH::BodyLockInterface& lock_if = m_impl->system.GetBodyLockInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            JPH::BodyLockWrite lock(lock_if, id);
-            if (lock.Succeeded()) {
-                JPH::MotionProperties* mp = lock.GetBody().GetMotionPropertiesUnchecked();
-                if (mp) {
-                    mp->SetLinearDamping(damping);
-                }
-            }
-        }
-    }
-
-    void PhysicsWorld::setAngularDamping(const ui64 body, const float damping) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.angular_damping = damping;
-        const JPH::BodyLockInterface& lock_if = m_impl->system.GetBodyLockInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            JPH::BodyLockWrite lock(lock_if, id);
-            if (lock.Succeeded()) {
-                JPH::MotionProperties* mp = lock.GetBody().GetMotionPropertiesUnchecked();
-                if (mp) {
-                    mp->SetAngularDamping(damping);
-                }
-            }
-        }
-    }
-
-    void PhysicsWorld::setFixedRotation(const ui64 body, const bool fixed) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.lock_rotation = fixed;
-        const JPH::EAllowedDOFs dofs = MakeAllowedDofs(fixed);
-        const JPH::BodyLockInterface& lock_if = m_impl->system.GetBodyLockInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            JPH::BodyLockWrite lock(lock_if, id);
-            if (lock.Succeeded()) {
-                JPH::Body& jolt_body = lock.GetBody();
-                JPH::MotionProperties* mp = jolt_body.GetMotionPropertiesUnchecked();
-                if (mp) {
-                    mp->SetMassProperties(dofs, jolt_body.GetShape()->GetMassProperties());
-                }
-            }
-        }
-    }
-
-    void PhysicsWorld::setBullet(const ui64 body, const bool bullet) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.is_bullet = bullet;
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            bi.SetMotionQuality(id, bullet ? JPH::EMotionQuality::LinearCast : JPH::EMotionQuality::Discrete);
-        }
-    }
-
-    void PhysicsWorld::setMassOverride(const ui64 body, const float mass) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.mass_override = mass;
-        const JPH::BodyLockInterface& lock_if = m_impl->system.GetBodyLockInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            JPH::BodyLockWrite lock(lock_if, id);
-            if (lock.Succeeded()) {
-                JPH::Body& jolt_body = lock.GetBody();
-                JPH::MotionProperties* mp = jolt_body.GetMotionPropertiesUnchecked();
-                if (mp) {
-                    JPH::MassProperties mass_props = jolt_body.GetShape()->GetMassProperties();
-                    if (mass > 0.0f) {
-                        mass_props.ScaleToMass(mass);
-                    }
-                    mp->SetMassProperties(MakeAllowedDofs(lb.lock_rotation), mass_props);
-                }
-            }
-        }
-    }
-
-    void PhysicsWorld::teleportBody(const ui64 body, const Vector3f& position, const Quaternion& rotation) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        LogicalBody& lb = it->second;
-        lb.position = position;
-        lb.rotation = rotation;
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : lb.body_ids) {
-            bi.SetPositionAndRotation(id, ToVec3(position), ToJoltQuat(rotation), JPH::EActivation::Activate);
-        }
-    }
-
-    Vector3f PhysicsWorld::getBodyPosition(const ui64 body) const {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return {};
-        }
-        const LogicalBody& lb = it->second;
-        if (lb.body_ids.empty()) {
-            return lb.position;
-        }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        if (bi.IsAdded(lb.body_ids[0])) {
-            return ToVector3(bi.GetPosition(lb.body_ids[0]));
-        }
-        return lb.position;
-    }
-
-    Quaternion PhysicsWorld::getBodyRotation(const ui64 body) const {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return {};
-        }
-        const LogicalBody& lb = it->second;
-        if (lb.body_ids.empty()) {
-            return lb.rotation;
-        }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        if (bi.IsAdded(lb.body_ids[0])) {
-            return ToGlmQuat(bi.GetRotation(lb.body_ids[0]));
-        }
-        return lb.rotation;
-    }
-
-    void PhysicsWorld::setBodyLinearVelocity(const ui64 body, const Vector3f& velocity) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : it->second.body_ids) {
-            bi.SetLinearVelocity(id, ToVec3(velocity));
-        }
-    }
-
-    void PhysicsWorld::applyBodyForce(const ui64 body, const Vector3f& force) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : it->second.body_ids) {
-            bi.AddForce(id, ToVec3(force));
-        }
-    }
-
-    void PhysicsWorld::applyBodyImpulse(const ui64 body, const Vector3f& impulse) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return;
-        }
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        for (const JPH::BodyID id : it->second.body_ids) {
-            bi.AddImpulse(id, ToVec3(impulse));
-        }
-    }
-
-    ui64 PhysicsWorld::getBodyUserData(const ui64 body) const {
-        std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-        const auto it = m_impl->contact_data.body_shape_user_data.find(body);
-        if (it == m_impl->contact_data.body_shape_user_data.end()) {
-            return 0;
-        }
-        return it->second & ~kSensorBit;
-    }
-
-    bool PhysicsWorld::isBodyActive(const ui64 body) const {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end() || it->second.body_ids.empty()) {
-            return false;
-        }
-        return m_impl->system.GetBodyInterface().IsActive(it->second.body_ids[0]);
-    }
-
-    ui64 PhysicsWorld::createBoxShape(const ui64 body, const BoxShapeCreateInfo& info) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return 0;
-        }
-        if (info.half_extents.x <= 0.0f || info.half_extents.y <= 0.0f || info.half_extents.z <= 0.0f) {
-            return 0;
-        }
-        LogicalBody& lb = it->second;
-
-        JPH::BoxShapeSettings inner(JPH::Vec3(info.half_extents.x, info.half_extents.y, info.half_extents.z));
-        inner.SetDensity(info.density);
-        const ui64 entity_key = info.user_data != 0 ? info.user_data : lb.user_data;
-        inner.mUserData = MakeShapeUserData(info.is_sensor, entity_key);
-
-        JPH::RotatedTranslatedShapeSettings wrapped(ToVec3(info.offset), ToJoltQuat(Quaternion(info.rotation)), &inner);
-        JPH::ShapeSettings::ShapeResult result = wrapped.Create();
-        if (!result.IsValid()) {
-            return 0;
-        }
-
-        JPH::BodyID body_id = CreateBodyForShape(m_impl->system, lb, info, result.Get(), entity_key);
-        const ui64 shape_handle = m_impl->next_shape_handle++;
-        lb.body_ids.push_back(body_id);
-        m_impl->shape_bodies.emplace(shape_handle, body_id);
-        m_impl->shape_to_body.emplace(shape_handle, body);
-        {
-            std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-            m_impl->contact_data.body_shape_user_data[body_id.GetIndexAndSequenceNumber()] = inner.mUserData;
-        }
-#ifdef DODOE_PERF_ENABLED
-        const Size_t shape_count = s_physics_shape_count.fetch_add(1, std::memory_order_relaxed) + 1;
-        RecordPeak(s_physics_shape_peak, shape_count);
-#endif
-        return shape_handle;
-    }
-
-    ui64 PhysicsWorld::createSphereShape(const ui64 body, const SphereShapeCreateInfo& info) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return 0;
-        }
-        if (info.radius <= 0.0f) {
-            return 0;
-        }
-        LogicalBody& lb = it->second;
-
-        JPH::SphereShapeSettings inner(info.radius);
-        inner.SetDensity(info.density);
-        const ui64 entity_key = info.user_data != 0 ? info.user_data : lb.user_data;
-        inner.mUserData = MakeShapeUserData(info.is_sensor, entity_key);
-
-        JPH::RotatedTranslatedShapeSettings wrapped(ToVec3(info.offset), ToJoltQuat(Quaternion(info.rotation)), &inner);
-        JPH::ShapeSettings::ShapeResult result = wrapped.Create();
-        if (!result.IsValid()) {
-            return 0;
-        }
-
-        JPH::BodyID body_id = CreateBodyForShape(m_impl->system, lb, info, result.Get(), entity_key);
-        const ui64 shape_handle = m_impl->next_shape_handle++;
-        lb.body_ids.push_back(body_id);
-        m_impl->shape_bodies.emplace(shape_handle, body_id);
-        m_impl->shape_to_body.emplace(shape_handle, body);
-        {
-            std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-            m_impl->contact_data.body_shape_user_data[body_id.GetIndexAndSequenceNumber()] = inner.mUserData;
-        }
-#ifdef DODOE_PERF_ENABLED
-        const Size_t shape_count = s_physics_shape_count.fetch_add(1, std::memory_order_relaxed) + 1;
-        RecordPeak(s_physics_shape_peak, shape_count);
-#endif
-        return shape_handle;
-    }
-
-    ui64 PhysicsWorld::createCapsuleShape(const ui64 body, const CapsuleShapeCreateInfo& info) {
-        auto it = m_impl->bodies.find(body);
-        if (it == m_impl->bodies.end()) {
-            return 0;
-        }
-        if (info.radius <= 0.0f || info.half_height < 0.0f) {
-            return 0;
-        }
-        LogicalBody& lb = it->second;
-
-        JPH::CapsuleShapeSettings inner(info.half_height, info.radius);
-        inner.SetDensity(info.density);
-        const ui64 entity_key = info.user_data != 0 ? info.user_data : lb.user_data;
-        inner.mUserData = MakeShapeUserData(info.is_sensor, entity_key);
-
-        JPH::RotatedTranslatedShapeSettings wrapped(ToVec3(info.offset), ToJoltQuat(Quaternion(info.rotation)), &inner);
-        JPH::ShapeSettings::ShapeResult result = wrapped.Create();
-        if (!result.IsValid()) {
-            return 0;
-        }
-
-        JPH::BodyID body_id = CreateBodyForShape(m_impl->system, lb, info, result.Get(), entity_key);
-        const ui64 shape_handle = m_impl->next_shape_handle++;
-        lb.body_ids.push_back(body_id);
-        m_impl->shape_bodies.emplace(shape_handle, body_id);
-        m_impl->shape_to_body.emplace(shape_handle, body);
-        {
-            std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-            m_impl->contact_data.body_shape_user_data[body_id.GetIndexAndSequenceNumber()] = inner.mUserData;
-        }
-#ifdef DODOE_PERF_ENABLED
-        const Size_t shape_count = s_physics_shape_count.fetch_add(1, std::memory_order_relaxed) + 1;
-        RecordPeak(s_physics_shape_peak, shape_count);
-#endif
-        return shape_handle;
-    }
-
-    void PhysicsWorld::destroyShape(const ui64 shape) {
-        auto sit = m_impl->shape_bodies.find(shape);
-        if (sit == m_impl->shape_bodies.end()) {
-            return;
-        }
-        const JPH::BodyID body_id = sit->second;
-        const ui64 body = m_impl->shape_to_body[shape];
-        JPH::BodyInterface& bi = m_impl->system.GetBodyInterface();
-        if (bi.IsAdded(body_id)) {
-            bi.RemoveBody(body_id);
-        }
-        bi.DestroyBody(body_id);
-        {
-            std::lock_guard<std::mutex> lock(m_impl->contact_data.mutex);
-            m_impl->contact_data.body_shape_user_data.erase(body_id.GetIndexAndSequenceNumber());
-        }
-        auto bit = m_impl->bodies.find(body);
-        if (bit != m_impl->bodies.end()) {
-            DynamicArray<JPH::BodyID>& ids = bit->second.body_ids;
-            ids.erase(std::remove(ids.begin(), ids.end(), body_id), ids.end());
-        }
-        m_impl->shape_to_body.erase(shape);
-        m_impl->shape_bodies.erase(sit);
-#ifdef DODOE_PERF_ENABLED
-        s_physics_shape_count.fetch_sub(1, std::memory_order_relaxed);
-#endif
-    }
-
-    void PhysicsWorld::raycast(const Vector3f& origin, const Vector3f& direction, const float max_distance,
-                               const Query3dFilter& filter, DynamicArray<RaycastHit>& out_hits) const {
-        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::raycast", "physics-query");
-        out_hits.clear();
-        const JPH::ObjectLayer object_layer = MakeObjectLayer(filter.layer, filter.mask);
-        const JPH::NarrowPhaseQuery& query = m_impl->system.GetNarrowPhaseQuery();
-        const JPH::RRayCast ray(ToVec3(origin), ToVec3(direction) * max_distance);
-        JPH::RayCastSettings settings;
-        settings.SetBackFaceMode(JPH::EBackFaceMode::IgnoreBackFaces);
-        JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
-        query.CastRay(
-            ray, settings, collector,
-            JPH::DefaultBroadPhaseLayerFilter(m_impl->object_vs_broad_phase, object_layer),
-            JPH::DefaultObjectLayerFilter(m_impl->object_layer_pair, object_layer));
-        collector.Sort();
-        const JPH::BodyLockInterface& lock_if = m_impl->system.GetBodyLockInterface();
-        for (const JPH::RayCastResult& result : collector.mHits) {
-            RaycastHit hit;
-            hit.body = result.mBodyID.GetIndexAndSequenceNumber();
-            hit.point = ToVector3(ray.GetPointOnRay(result.mFraction));
-            hit.normal = Vector3f(0.0f, 1.0f, 0.0f);
-            JPH::BodyLockRead lock(lock_if, result.mBodyID);
-            if (lock.Succeeded()) {
-                hit.normal = ToVector3(lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, ToVec3(hit.point)));
-            }
-            hit.fraction = result.mFraction;
-            out_hits.push_back(hit);
-        }
-    }
-
-    void PhysicsWorld::overlapBox(const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
-                                  const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const {
-        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::overlapBox", "physics-query");
-        out_hits.clear();
-        JPH::BoxShapeSettings shape_settings(JPH::Vec3(half_extents.x, half_extents.y, half_extents.z));
-        JPH::ShapeSettings::ShapeResult shape_result = shape_settings.Create();
-        if (!shape_result.IsValid()) {
-            return;
-        }
-        JPH::CollideShapeSettings collide_settings;
-        collide_settings.mMaxSeparationDistance = 0.0f;
-        collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
-        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
-        const JPH::ObjectLayer object_layer = MakeObjectLayer(filter.layer, filter.mask);
-        const JPH::NarrowPhaseQuery& query = m_impl->system.GetNarrowPhaseQuery();
-        query.CollideShape(
-            shape_result.Get().GetPtr(), JPH::Vec3::sOne(),
-            JPH::RMat44::sRotationTranslation(ToJoltQuat(rotation), ToVec3(center)),
-            collide_settings, ToVec3(center), collector,
-            JPH::DefaultBroadPhaseLayerFilter(m_impl->object_vs_broad_phase, object_layer),
-            JPH::DefaultObjectLayerFilter(m_impl->object_layer_pair, object_layer));
-        collector.Sort();
-        for (const JPH::CollideShapeResult& result : collector.mHits) {
-            out_hits.push_back({ result.mBodyID2.GetIndexAndSequenceNumber() });
-        }
-    }
-
-    void PhysicsWorld::overlapSphere(const Vector3f& center, const float radius,
-                                     const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const {
-        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::overlapSphere", "physics-query");
-        out_hits.clear();
-        JPH::SphereShapeSettings shape_settings(radius);
-        JPH::ShapeSettings::ShapeResult shape_result = shape_settings.Create();
-        if (!shape_result.IsValid()) {
-            return;
-        }
-        JPH::CollideShapeSettings collide_settings;
-        collide_settings.mMaxSeparationDistance = 0.0f;
-        collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
-        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
-        const JPH::ObjectLayer object_layer = MakeObjectLayer(filter.layer, filter.mask);
-        const JPH::NarrowPhaseQuery& query = m_impl->system.GetNarrowPhaseQuery();
-        query.CollideShape(
-            shape_result.Get().GetPtr(), JPH::Vec3::sOne(),
-            JPH::RMat44::sRotationTranslation(JPH::Quat::sIdentity(), ToVec3(center)),
-            collide_settings, ToVec3(center), collector,
-            JPH::DefaultBroadPhaseLayerFilter(m_impl->object_vs_broad_phase, object_layer),
-            JPH::DefaultObjectLayerFilter(m_impl->object_layer_pair, object_layer));
-        collector.Sort();
-        for (const JPH::CollideShapeResult& result : collector.mHits) {
-            out_hits.push_back({ result.mBodyID2.GetIndexAndSequenceNumber() });
-        }
-    }
-
-    void PhysicsWorld::enableDebugDraw(const bool enabled) {
-        m_impl->debug_enabled = enabled;
-    }
-
-    int PhysicsWorld::getLastStepCount() const {
-        return m_impl->last_step_count;
-    }
-
-    int PhysicsWorld::getActiveBodyCount() const {
-        return static_cast<int>(m_impl->system.GetNumActiveBodies(JPH::EBodyType::RigidBody));
     }
 
 } // dodoe

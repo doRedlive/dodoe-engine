@@ -25,10 +25,10 @@ namespace dodoe {
 
         Vector4f ColorToVector4(const UInt32 rgba) {
             return {
-                static_cast<float>((rgba >> 24) & 0xFF) / 255.0f,
-                static_cast<float>((rgba >> 16) & 0xFF) / 255.0f,
-                static_cast<float>((rgba >> 8) & 0xFF) / 255.0f,
-                static_cast<float>(rgba & 0xFF) / 255.0f,
+                static_cast<Float>((rgba >> 24) & 0xFF) / 255.0f,
+                static_cast<Float>((rgba >> 16) & 0xFF) / 255.0f,
+                static_cast<Float>((rgba >> 8) & 0xFF) / 255.0f,
+                static_cast<Float>(rgba & 0xFF) / 255.0f,
             };
         }
 
@@ -110,7 +110,7 @@ namespace dodoe {
 
     }
 
-    bool PhysicsDebugger::initialize(const PhysicsDebuggerCreateInfo& create_info) {
+    Bool PhysicsDebugger::initialize(const PhysicsDebuggerCreateInfo& create_info) {
         m_line_thickness = std::max(create_info.line_thickness, 0.1f);
         m_point_size = std::max(create_info.point_size, 0.1f);
         return true;
@@ -204,7 +204,7 @@ namespace dodoe {
 
     Matrix4f PhysicsDebugger::buildLineMatrix(const DebugLine& line) const {
         const Vector3f delta = line.end - line.start;
-        const float length = glm::length(delta);
+        const Float length = glm::length(delta);
         if (length <= FLT_EPSILON) {
             return Matrix4f(1.0f);
         }

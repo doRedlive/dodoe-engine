@@ -10,6 +10,8 @@
 namespace dodoe {
 
     class Physics3dRunSystem : public System {
+        Physics3DBackend m_backend{};
+
     public:
         ~Physics3dRunSystem() override;
 
@@ -19,18 +21,24 @@ namespace dodoe {
         void finalize(Registry& reg) override;
 
         [[nodiscard]] UInt64 getBodyHandle(Registry& reg, const Entity& entity) const;
+        [[nodiscard]] Vector3f getBodyPosition(Registry& reg, const Entity& entity) const;
+        [[nodiscard]] Vector3f getBodyLinearVelocity(Registry& reg, const Entity& entity) const;
+        [[nodiscard]] Vector3f getBodyAngularVelocity(Registry& reg, const Entity& entity) const;
         void takeCollisionEvents(Registry& reg, DynamicArray<CollisionEvent>& out_events);
-        void raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, float max_distance,
-                     DynamicArray<RaycastHit3d>& out_hits) const;
+        void raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, Float max_distance,
+                     const Query3dFilter& filter, DynamicArray<RaycastHit3d>& out_hits) const;
+        void sphereCast(Registry& reg, const Vector3f& origin, Float radius, const Vector3f& direction, Float max_distance,
+                        const Query3dFilter& filter, DynamicArray<ShapeCastHit3d>& out_hits) const;
+        void boxCast(Registry& reg, const Vector3f& origin, const Vector3f& half_extents, const Quaternion& rotation,
+                     const Vector3f& direction, Float max_distance,
+                     const Query3dFilter& filter, DynamicArray<ShapeCastHit3d>& out_hits) const;
         void overlapBox(Registry& reg, const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
-                        DynamicArray<UInt32>& out_entities) const;
-        void overlapSphere(Registry& reg, const Vector3f& center, float radius,
-                           DynamicArray<UInt32>& out_entities) const;
-        void setDebugDraw(bool enabled);
+                        const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const;
+        void overlapSphere(Registry& reg, const Vector3f& center, Float radius,
+                           const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const;
+        void ignoreCollision(Registry& reg, const Entity& a, const Entity& b, Bool ignore);
+        void setDebugDraw(Bool enabled);
         void getStats(Registry& reg, PhysicsStats& out_stats) const;
-
-    private:
-        Physics3DBackend m_backend{};
     };
 
 } // dodoe

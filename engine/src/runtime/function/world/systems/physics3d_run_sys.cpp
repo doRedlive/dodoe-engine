@@ -9,10 +9,14 @@ namespace dodoe {
     SystemAccess Physics3dRunSystem::getAccess() const {
         return SystemAccessBuilder{}
             .readsComponents<RigidbodyComponent, BoxColliderComponent, SphereColliderComponent, CapsuleColliderComponent,
-                             SetVelocityRequest, ApplyForceRequest, ApplyImpulseRequest, TeleportRequest,
-                             AnimationPoseComponent, AnimationDriveModeComponent, BoneAttachmentComponent, MeshRendererComponent,
-                             ActiveComponent, HierarchyComponent>()
-            .writesComponents<TransformComponent, SetVelocityRequest, ApplyForceRequest, ApplyImpulseRequest, TeleportRequest>()
+                             CylinderColliderComponent, ConvexHullColliderComponent, MeshColliderComponent, Joint3DComponent,
+                             SetVelocityRequest, SetAngularVelocityRequest, ApplyForceRequest, ApplyForceAtPointRequest,
+                             ApplyTorqueRequest, ApplyImpulseRequest, ApplyImpulseAtPointRequest, ApplyAngularImpulseRequest,
+                             TeleportRequest, AnimationPoseComponent, AnimationDriveModeComponent, BoneAttachmentComponent,
+                             MeshRendererComponent, ActiveComponent, HierarchyComponent>()
+            .writesComponents<TransformComponent, SetVelocityRequest, SetAngularVelocityRequest, ApplyForceRequest,
+                              ApplyForceAtPointRequest, ApplyTorqueRequest, ApplyImpulseRequest, ApplyImpulseAtPointRequest,
+                              ApplyAngularImpulseRequest, TeleportRequest, AnimationPoseComponent, MeshRendererComponent>()
             .hasStructuralChanges(true)
             .build();
     }
@@ -35,26 +39,54 @@ namespace dodoe {
         return m_backend.getBodyHandle(reg, entity);
     }
 
+    Vector3f Physics3dRunSystem::getBodyPosition(Registry& reg, const Entity& entity) const {
+        return m_backend.getBodyPosition(reg, entity);
+    }
+
+    Vector3f Physics3dRunSystem::getBodyLinearVelocity(Registry& reg, const Entity& entity) const {
+        return m_backend.getBodyLinearVelocity(reg, entity);
+    }
+
+    Vector3f Physics3dRunSystem::getBodyAngularVelocity(Registry& reg, const Entity& entity) const {
+        return m_backend.getBodyAngularVelocity(reg, entity);
+    }
+
     void Physics3dRunSystem::takeCollisionEvents(Registry& reg, DynamicArray<CollisionEvent>& out_events) {
         m_backend.takeCollisionEvents(reg, out_events);
     }
 
-    void Physics3dRunSystem::raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, const float max_distance,
-                                     DynamicArray<RaycastHit3d>& out_hits) const {
-        m_backend.raycast(reg, origin, direction, max_distance, out_hits);
+    void Physics3dRunSystem::raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, const Float max_distance,
+                                     const Query3dFilter& filter, DynamicArray<RaycastHit3d>& out_hits) const {
+        m_backend.raycast(reg, origin, direction, max_distance, filter, out_hits);
+    }
+
+    void Physics3dRunSystem::sphereCast(Registry& reg, const Vector3f& origin, const Float radius, const Vector3f& direction,
+                                        const Float max_distance, const Query3dFilter& filter,
+                                        DynamicArray<ShapeCastHit3d>& out_hits) const {
+        m_backend.sphereCast(reg, origin, radius, direction, max_distance, filter, out_hits);
+    }
+
+    void Physics3dRunSystem::boxCast(Registry& reg, const Vector3f& origin, const Vector3f& half_extents,
+                                     const Quaternion& rotation, const Vector3f& direction, const Float max_distance,
+                                     const Query3dFilter& filter, DynamicArray<ShapeCastHit3d>& out_hits) const {
+        m_backend.boxCast(reg, origin, half_extents, rotation, direction, max_distance, filter, out_hits);
     }
 
     void Physics3dRunSystem::overlapBox(Registry& reg, const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
-                                        DynamicArray<UInt32>& out_entities) const {
-        m_backend.overlapBox(reg, center, half_extents, rotation, out_entities);
+                                        const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const {
+        m_backend.overlapBox(reg, center, half_extents, rotation, filter, out_entities);
     }
 
-    void Physics3dRunSystem::overlapSphere(Registry& reg, const Vector3f& center, const float radius,
-                                           DynamicArray<UInt32>& out_entities) const {
-        m_backend.overlapSphere(reg, center, radius, out_entities);
+    void Physics3dRunSystem::overlapSphere(Registry& reg, const Vector3f& center, const Float radius,
+                                           const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const {
+        m_backend.overlapSphere(reg, center, radius, filter, out_entities);
     }
 
-    void Physics3dRunSystem::setDebugDraw(const bool enabled) {
+    void Physics3dRunSystem::ignoreCollision(Registry& reg, const Entity& a, const Entity& b, const Bool ignore) {
+        m_backend.ignoreCollision(reg, a, b, ignore);
+    }
+
+    void Physics3dRunSystem::setDebugDraw(const Bool enabled) {
         m_backend.setDebugDraw(enabled);
     }
 

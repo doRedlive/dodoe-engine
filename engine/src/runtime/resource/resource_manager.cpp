@@ -17,7 +17,8 @@
 #include "runtime/function/render/pixel2d/tileset.h"
 #include "runtime/function/render/pixel2d/sprite_manager.h"
 #include "runtime/function/world/prefab.h"
-#include "runtime/function/world/particle_effect.h"
+#include "runtime/function/particle/particle_effect.h"
+#include "runtime/function/physics/physics_material.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/function/render/texture/texture_manager.h"
 #include "runtime/function/render/render_service/shared_render_service.h"
@@ -31,6 +32,7 @@
 #include "runtime/resource/asset/types/material_asset.h"
 #include "runtime/resource/asset/types/mesh_asset.h"
 #include "runtime/resource/asset/types/prefab_asset.h"
+#include "runtime/resource/asset/types/physics_material_asset.h"
 #include "runtime/resource/asset/types/texture_asset.h"
 #include "runtime/resource/asset/types/tileset_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
@@ -127,6 +129,7 @@ namespace dodoe {
                 case ResourceKind::Prefab: loaded_handle = load.template operator()<Prefab>(); break;
                 case ResourceKind::UIDocument: loaded_handle = load.template operator()<UIDocument>(); break;
                 case ResourceKind::ParticleEffect: loaded_handle = load.template operator()<ParticleEffect>(); break;
+                case ResourceKind::PhysicsMaterial: loaded_handle = load.template operator()<PhysicsMaterial>(); break;
             }
             if (request.by_path && loaded_handle.isAssigned()) publishLoadedPath(request.path, loaded_handle);
         }
@@ -140,6 +143,7 @@ namespace dodoe {
             {"PPtr<Mesh>", &ResolvePPtrReference<Mesh>},
             {"PPtr<Prefab>", &ResolvePPtrReference<Prefab>},
             {"PPtr<ParticleEffect>", &ResolvePPtrReference<ParticleEffect>},
+            {"PPtr<PhysicsMaterial>", &ResolvePPtrReference<PhysicsMaterial>},
             {"PPtr<Skeleton>", &ResolvePPtrReference<Skeleton>},
             {"PPtr<Sprite>", &ResolvePPtrReference<Sprite>},
             {"PPtr<Texture2D>", &ResolvePPtrReference<Texture2D>},
@@ -201,6 +205,7 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("ResourceManager::shutdown", "shutdown");
         SpriteManager::Shutdown();
         Material::Shutdown();
+        PhysicsMaterial::Shutdown();
         Mesh::Shutdown();
         Anim2DClip::Shutdown();
         Skeleton::Shutdown();
@@ -274,6 +279,15 @@ namespace dodoe {
             return nullptr;
         }
         return Material::Create(id, *asset);
+    }
+
+    PhysicsMaterial* ResourceManager::loadPhysicsMaterial(const ObjectID& id) {
+        PhysicsMaterialAsset* asset = m_asset_manager->loadAssetSync<PhysicsMaterialAsset>(id.asset_id);
+        if (!asset) {
+            DO_WARN("ResourceManager: physics material asset not loadable (asset_id={})", static_cast<UInt64>(id.asset_id));
+            return nullptr;
+        }
+        return PhysicsMaterial::Create(id, *asset);
     }
 
     Anim2DClip* ResourceManager::loadAnim2DClip(const ObjectID& id) {

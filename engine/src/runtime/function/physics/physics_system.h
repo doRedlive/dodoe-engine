@@ -9,41 +9,45 @@
 
 namespace dodoe {
 
-	struct PhysicsSystemCreateInfo {
-		float gravity{-9.8f};
-		int sub_step_count{4};
-		float fixed_dt{1.0f / 60.0f};
-		int max_sub_steps{4};
-		bool enable_3d{true};
-	};
+    struct PhysicsSystemCreateInfo {
+        Float gravity{-9.8f};
+        Int sub_step_count{4};
+        Float fixed_dt{1.0f / 60.0f};
+        Int max_sub_steps{4};
+        Bool enable_3d{true};
+        Int worker_threads{0};
+    };
 
-	class PhysicsSystem : public Managed<PhysicsSystem, PhysicsSystemCreateInfo> {
+    class PhysicsSystem : public Managed<PhysicsSystem, PhysicsSystemCreateInfo> {
         friend class Managed<PhysicsSystem, PhysicsSystemCreateInfo>;
-	public:
 
-		void step(float dt);
+        Scope<Physics2DWorld> m_world_2d{nullptr};
+        Scope<PhysicsWorld> m_world_3d{nullptr};
 
-		void setFixedUpdateCallback(std::function<void()> callback) { m_fixed_update_callback = std::move(callback); }
+        std::function<void()> m_fixed_update_callback{nullptr};
+        Float m_fixed_dt{1.0f / 60.0f};
+        Int m_max_sub_steps{4};
+        Int m_sub_step_count{4};
+        Float m_accumulator{0.0f};
+        Int m_last_step_count{0};
 
-		[[nodiscard]] float getFixedDt() const { return m_fixed_dt; }
-		[[nodiscard]] int getLastStepCount() const { return m_last_step_count; }
+    public:
+        void step(Float dt);
 
-		[[nodiscard]] Physics2DWorld* getWorld2d() { return m_world_2d.get(); }
-		[[nodiscard]] const Physics2DWorld* getWorld2d() const { return m_world_2d.get(); }
-		[[nodiscard]] PhysicsWorld* getWorld3d() { return m_world_3d.get(); }
-		[[nodiscard]] const PhysicsWorld* getWorld3d() const { return m_world_3d.get(); }
+        void setFixedUpdateCallback(std::function<void()> callback) { m_fixed_update_callback = std::move(callback); }
 
-	private:
-		Scope<Physics2DWorld> m_world_2d{nullptr};
-		Scope<PhysicsWorld> m_world_3d{nullptr};
+        [[nodiscard]] Float getFixedDt() const { return m_fixed_dt; }
+        [[nodiscard]] Int getLastStepCount() const { return m_last_step_count; }
+        [[nodiscard]] Int getSubStepCount() const { return m_sub_step_count; }
 
-		std::function<void()> m_fixed_update_callback{nullptr};
-		float m_fixed_dt{1.0f / 60.0f};
-		int m_max_sub_steps{4};
-		float m_accumulator{0.0f};
-		int m_last_step_count{0};
+        [[nodiscard]] Physics2DWorld* getWorld2d() { return m_world_2d.get(); }
+        [[nodiscard]] const Physics2DWorld* getWorld2d() const { return m_world_2d.get(); }
+        [[nodiscard]] PhysicsWorld* getWorld3d() { return m_world_3d.get(); }
+        [[nodiscard]] const PhysicsWorld* getWorld3d() const { return m_world_3d.get(); }
 
-		bool initialize(const PhysicsSystemCreateInfo& create_info);
-		void shutdown();
-	};
+    private:
+        Bool initialize(const PhysicsSystemCreateInfo& create_info);
+        void shutdown();
+    };
+
 } // dodoe

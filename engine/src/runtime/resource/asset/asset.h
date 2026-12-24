@@ -29,6 +29,7 @@ namespace dodoe {
         Cubemap,
         UIDocument,
         ParticleEffect,
+        PhysicsMaterial,
         Count
     };
 

@@ -2,10 +2,9 @@
 
 #include "physics3d_backend.h"
 
-#include "runtime/function/time/time_system.h"
-
-#include "runtime/function/world/scene.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/function/time/time_system.h"
+#include "runtime/function/world/scene.h"
 
 namespace dodoe {
 
@@ -25,12 +24,20 @@ namespace dodoe {
         state.sphere_destroy = raw_reg.on_destroy<SphereColliderComponent>().connect<&Physics3DBackend::onDestroySphereCollider>(*this);
         state.capsule_construct = raw_reg.on_construct<CapsuleColliderComponent>().connect<&Physics3DBackend::onConstructCapsuleCollider>(*this);
         state.capsule_destroy = raw_reg.on_destroy<CapsuleColliderComponent>().connect<&Physics3DBackend::onDestroyCapsuleCollider>(*this);
+        state.cylinder_construct = raw_reg.on_construct<CylinderColliderComponent>().connect<&Physics3DBackend::onConstructCylinderCollider>(*this);
+        state.cylinder_destroy = raw_reg.on_destroy<CylinderColliderComponent>().connect<&Physics3DBackend::onDestroyCylinderCollider>(*this);
+        state.convex_hull_construct = raw_reg.on_construct<ConvexHullColliderComponent>().connect<&Physics3DBackend::onConstructConvexHullCollider>(*this);
+        state.convex_hull_destroy = raw_reg.on_destroy<ConvexHullColliderComponent>().connect<&Physics3DBackend::onDestroyConvexHullCollider>(*this);
+        state.mesh_construct = raw_reg.on_construct<MeshColliderComponent>().connect<&Physics3DBackend::onConstructMeshCollider>(*this);
+        state.mesh_destroy = raw_reg.on_destroy<MeshColliderComponent>().connect<&Physics3DBackend::onDestroyMeshCollider>(*this);
+        state.joint_construct = raw_reg.on_construct<Joint3DComponent>().connect<&Physics3DBackend::onConstructJoint3D>(*this);
+        state.joint_destroy = raw_reg.on_destroy<Joint3DComponent>().connect<&Physics3DBackend::onDestroyJoint3D>(*this);
 
         auto view = reg.view<RigidbodyComponent, TransformComponent>();
         for (auto entity : view) {
             const entt::entity handle = GetEntityHandle_Help(entity);
             const UInt32 key = static_cast<UInt32>(handle);
-            if (state.body_umap.contains(key)) {
+            if (state.entities.contains(key)) {
                 continue;
             }
             if (createBody(state, raw_reg, handle) == 0) {
@@ -47,9 +54,10 @@ namespace dodoe {
         }
 
         auto* world = GetPhysicsSystem()->getWorld3d();
-        for (auto& [_, body] : it->second.body_umap) {
-            if (world) {
-                world->destroyBody(body);
+        destroyAllRagdolls(it->second);
+        for (auto& [_, entity_state] : it->second.entities) {
+            if (world && entity_state.body != 0) {
+                world->destroyBody(entity_state.body);
             }
         }
         it->second.rb3d_construct.release();
@@ -60,6 +68,14 @@ namespace dodoe {
         it->second.sphere_destroy.release();
         it->second.capsule_construct.release();
         it->second.capsule_destroy.release();
+        it->second.cylinder_construct.release();
+        it->second.cylinder_destroy.release();
+        it->second.convex_hull_construct.release();
+        it->second.convex_hull_destroy.release();
+        it->second.mesh_construct.release();
+        it->second.mesh_destroy.release();
+        it->second.joint_construct.release();
+        it->second.joint_destroy.release();
         m_registry_state_umap.erase(it);
     }
 
@@ -67,9 +83,11 @@ namespace dodoe {
         auto& state = getRegistryState(reg.raw());
         updateRuntimeParams(state, reg.raw());
         applyRequests(state, reg.raw());
+        updateJoints(state, reg.raw());
 
         syncTransform(state, reg.raw());
         syncBoneAttachments(state, reg.raw());
+        syncRagdolls(state, reg.raw());
         processCollisionEvents(state, reg.raw());
     }
 
@@ -80,10 +98,53 @@ namespace dodoe {
         }
 
         const UInt32 key = static_cast<UInt32>(GetEntityHandle_Help(entity));
-        if (auto body_it = it->second.body_umap.find(key); body_it != it->second.body_umap.end()) {
-            return body_it->second;
+        const auto body_it = it->second.entities.find(key);
+        if (body_it == it->second.entities.end() || body_it->second.body == 0) {
+            return 0;
         }
-        return 0;
+        return body_it->second.body;
+    }
+
+    Vector3f Physics3DBackend::getBodyPosition(Registry& reg, const Entity& entity) const {
+        const auto it = m_registry_state_umap.find(&reg.raw());
+        if (it == m_registry_state_umap.end()) {
+            return {};
+        }
+        const UInt32 key = static_cast<UInt32>(GetEntityHandle_Help(entity));
+        const auto body_it = it->second.entities.find(key);
+        if (body_it == it->second.entities.end() || body_it->second.body == 0) {
+            return {};
+        }
+        auto* world = GetPhysicsSystem()->getWorld3d();
+        return world ? world->getBodyPosition(body_it->second.body) : Vector3f{};
+    }
+
+    Vector3f Physics3DBackend::getBodyLinearVelocity(Registry& reg, const Entity& entity) const {
+        const auto it = m_registry_state_umap.find(&reg.raw());
+        if (it == m_registry_state_umap.end()) {
+            return {};
+        }
+        const UInt32 key = static_cast<UInt32>(GetEntityHandle_Help(entity));
+        const auto body_it = it->second.entities.find(key);
+        if (body_it == it->second.entities.end() || body_it->second.body == 0) {
+            return {};
+        }
+        auto* world = GetPhysicsSystem()->getWorld3d();
+        return world ? world->getBodyLinearVelocity(body_it->second.body) : Vector3f{};
+    }
+
+    Vector3f Physics3DBackend::getBodyAngularVelocity(Registry& reg, const Entity& entity) const {
+        const auto it = m_registry_state_umap.find(&reg.raw());
+        if (it == m_registry_state_umap.end()) {
+            return {};
+        }
+        const UInt32 key = static_cast<UInt32>(GetEntityHandle_Help(entity));
+        const auto body_it = it->second.entities.find(key);
+        if (body_it == it->second.entities.end() || body_it->second.body == 0) {
+            return {};
+        }
+        auto* world = GetPhysicsSystem()->getWorld3d();
+        return world ? world->getBodyAngularVelocity(body_it->second.body) : Vector3f{};
     }
 
     void Physics3DBackend::takeCollisionEvents(Registry& reg, DynamicArray<CollisionEvent>& out_events) {
@@ -95,8 +156,8 @@ namespace dodoe {
         out_events.swap(it->second.collision_events);
     }
 
-    void Physics3DBackend::raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, const float max_distance,
-                                   DynamicArray<RaycastHit3d>& out_hits) const {
+    void Physics3DBackend::raycast(Registry& reg, const Vector3f& origin, const Vector3f& direction, const Float max_distance,
+                                   const Query3dFilter& filter, DynamicArray<RaycastHit3d>& out_hits) const {
         DO_PROFILE_SCOPE_CATEGORY("Physics3dRunSystem::raycast", "physics-query");
         (void)reg;
         out_hits.clear();
@@ -107,8 +168,8 @@ namespace dodoe {
 
         DynamicArray<RaycastHit> raw_hits{};
         const UInt64 ray_start_us = TimeSystem::GetSteadyTimeUs();
-        world->raycast(origin, direction, max_distance, {}, raw_hits);
-        m_last_raycast_ms = static_cast<float>(TimeSystem::GetSteadyTimeUs() - ray_start_us) / 1000.0f;
+        world->raycast(origin, direction, max_distance, filter, raw_hits);
+        m_last_raycast_ms = static_cast<Float>(TimeSystem::GetSteadyTimeUs() - ray_start_us) / 1000.0f;
 
         for (const auto& raw_hit : raw_hits) {
             const UInt32 entity = BodyToEntity(world, raw_hit.body);
@@ -124,8 +185,54 @@ namespace dodoe {
         }
     }
 
+    void Physics3DBackend::sphereCast(Registry& reg, const Vector3f& origin, const Float radius, const Vector3f& direction,
+                                      const Float max_distance, const Query3dFilter& filter,
+                                      DynamicArray<ShapeCastHit3d>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("Physics3dRunSystem::sphereCast", "physics-query");
+        (void)reg;
+        out_hits.clear();
+        const auto* world = GetPhysicsSystem()->getWorld3d();
+        if (!world) {
+            return;
+        }
+        DynamicArray<ShapeCastHit> raw_hits{};
+        const UInt64 cast_start_us = TimeSystem::GetSteadyTimeUs();
+        world->sphereCast(origin, radius, direction, max_distance, filter, raw_hits);
+        m_last_raycast_ms = static_cast<Float>(TimeSystem::GetSteadyTimeUs() - cast_start_us) / 1000.0f;
+        for (const ShapeCastHit& raw_hit : raw_hits) {
+            const UInt32 entity = BodyToEntity(world, raw_hit.body);
+            if (entity == 0) {
+                continue;
+            }
+            out_hits.push_back({ entity, raw_hit.point, raw_hit.normal, raw_hit.fraction });
+        }
+    }
+
+    void Physics3DBackend::boxCast(Registry& reg, const Vector3f& origin, const Vector3f& half_extents, const Quaternion& rotation,
+                                   const Vector3f& direction, const Float max_distance, const Query3dFilter& filter,
+                                   DynamicArray<ShapeCastHit3d>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("Physics3dRunSystem::boxCast", "physics-query");
+        (void)reg;
+        out_hits.clear();
+        const auto* world = GetPhysicsSystem()->getWorld3d();
+        if (!world) {
+            return;
+        }
+        DynamicArray<ShapeCastHit> raw_hits{};
+        const UInt64 cast_start_us = TimeSystem::GetSteadyTimeUs();
+        world->boxCast(origin, half_extents, rotation, direction, max_distance, filter, raw_hits);
+        m_last_raycast_ms = static_cast<Float>(TimeSystem::GetSteadyTimeUs() - cast_start_us) / 1000.0f;
+        for (const ShapeCastHit& raw_hit : raw_hits) {
+            const UInt32 entity = BodyToEntity(world, raw_hit.body);
+            if (entity == 0) {
+                continue;
+            }
+            out_hits.push_back({ entity, raw_hit.point, raw_hit.normal, raw_hit.fraction });
+        }
+    }
+
     void Physics3DBackend::overlapBox(Registry& reg, const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
-                                      DynamicArray<UInt32>& out_entities) const {
+                                      const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const {
         DO_PROFILE_SCOPE_CATEGORY("Physics3dRunSystem::overlapBox", "physics-query");
         (void)reg;
         out_entities.clear();
@@ -135,7 +242,7 @@ namespace dodoe {
         }
 
         DynamicArray<OverlapHit> raw_hits{};
-        world->overlapBox(center, half_extents, rotation, {}, raw_hits);
+        world->overlapBox(center, half_extents, rotation, filter, raw_hits);
 
         for (const auto& raw_hit : raw_hits) {
             const UInt32 entity = BodyToEntity(world, raw_hit.body);
@@ -146,8 +253,8 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::overlapSphere(Registry& reg, const Vector3f& center, const float radius,
-                                         DynamicArray<UInt32>& out_entities) const {
+    void Physics3DBackend::overlapSphere(Registry& reg, const Vector3f& center, const Float radius,
+                                         const Query3dFilter& filter, DynamicArray<UInt32>& out_entities) const {
         DO_PROFILE_SCOPE_CATEGORY("Physics3dRunSystem::overlapSphere", "physics-query");
         (void)reg;
         out_entities.clear();
@@ -157,7 +264,7 @@ namespace dodoe {
         }
 
         DynamicArray<OverlapHit> raw_hits{};
-        world->overlapSphere(center, radius, {}, raw_hits);
+        world->overlapSphere(center, radius, filter, raw_hits);
 
         for (const auto& raw_hit : raw_hits) {
             const UInt32 entity = BodyToEntity(world, raw_hit.body);
@@ -168,7 +275,30 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::setDebugDraw(const bool enabled) {
+    void Physics3DBackend::ignoreCollision(Registry& reg, const Entity& a, const Entity& b, const Bool ignore) {
+        if (!a.valid() || !b.valid()) {
+            return;
+        }
+        auto* world = GetPhysicsSystem()->getWorld3d();
+        if (!world) {
+            return;
+        }
+        const auto it = m_registry_state_umap.find(&reg.raw());
+        if (it == m_registry_state_umap.end()) {
+            return;
+        }
+        const auto body_a = it->second.entities.find(static_cast<UInt32>(GetEntityHandle_Help(a)));
+        const auto body_b = it->second.entities.find(static_cast<UInt32>(GetEntityHandle_Help(b)));
+        if (body_a == it->second.entities.end() || body_b == it->second.entities.end()) {
+            return;
+        }
+        if (body_a->second.body == 0 || body_b->second.body == 0) {
+            return;
+        }
+        world->ignoreCollision(body_a->second.body, body_b->second.body, ignore);
+    }
+
+    void Physics3DBackend::setDebugDraw(const Bool enabled) {
         m_debug_draw = enabled;
         if (auto* world = GetPhysicsSystem()->getWorld3d()) {
             world->enableDebugDraw(enabled);
@@ -194,7 +324,7 @@ namespace dodoe {
     void Physics3DBackend::onConstructRigidbody(entt::registry& registry, const entt::entity entity) {
         auto& state = getRegistryState(registry);
         const UInt32 key = static_cast<UInt32>(entity);
-        if (state.body_umap.contains(key)) {
+        if (state.entities.contains(key)) {
             return;
         }
         if (!registry.all_of<TransformComponent>(entity)) {
@@ -221,7 +351,8 @@ namespace dodoe {
         }
         const UInt32 key = static_cast<UInt32>(entity);
         auto& state = it->second;
-        if (!state.body_umap.contains(key) || state.box_shape_umap.contains(key)) {
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.box_shape != 0) {
             return;
         }
         createBoxShape(state, registry, entity);
@@ -242,7 +373,8 @@ namespace dodoe {
         }
         const UInt32 key = static_cast<UInt32>(entity);
         auto& state = it->second;
-        if (!state.body_umap.contains(key) || state.sphere_shape_umap.contains(key)) {
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.sphere_shape != 0) {
             return;
         }
         createSphereShape(state, registry, entity);
@@ -263,7 +395,8 @@ namespace dodoe {
         }
         const UInt32 key = static_cast<UInt32>(entity);
         auto& state = it->second;
-        if (!state.body_umap.contains(key) || state.capsule_shape_umap.contains(key)) {
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.capsule_shape != 0) {
             return;
         }
         createCapsuleShape(state, registry, entity);
@@ -277,455 +410,86 @@ namespace dodoe {
         destroyCapsuleShape(it->second, entity);
     }
 
-    UInt64 Physics3DBackend::createBody(State& state, entt::registry& registry, const entt::entity entity) {
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
-            return 0;
-        }
-
-        auto& transform = registry.get<TransformComponent>(entity);
-        auto& rb = registry.get<RigidbodyComponent>(entity);
-
-        BodyCreateInfo info;
-        info.type = RigidbodyTypeToJoltType(rb.type);
-        info.position = transform.position;
-        info.rotation = Quaternion(transform.rotation);
-        info.gravity_scale = rb.gravity_scale;
-        info.linear_damping = rb.linear_damping;
-        info.angular_damping = rb.angular_damping;
-        info.lock_rotation = rb.lock_rotation;
-        info.is_bullet = rb.is_bullet;
-        info.mass_override = rb.mass_override;
-        info.enabled = rb.enabled;
-        info.user_data = static_cast<UInt32>(entity);
-
-        const UInt64 body = world->createBody(info);
-        if (body == 0) {
-            DO_ERROR("Created Jolt body failed!");
-            return 0;
-        }
-
-        const UInt32 key = static_cast<UInt32>(entity);
-        state.body_umap[key] = body;
-        state.scale_umap[key] = transform.scale;
-        state.last_transform_umap[key] = { transform.position, transform.rotation };
-        state.body_snapshot_umap[key] = {
-            rb.type, rb.gravity_scale, rb.linear_damping, rb.angular_damping,
-            rb.mass_override, rb.lock_rotation, rb.is_bullet, rb.enabled
-        };
-        return body;
-    }
-
-    void Physics3DBackend::destroyBody(State& state, const entt::entity entity) {
-        const UInt32 key = static_cast<UInt32>(entity);
-        const auto body_it = state.body_umap.find(key);
-        if (body_it != state.body_umap.end()) {
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (world) {
-                world->destroyBody(body_it->second);
-            }
-            state.body_umap.erase(body_it);
-        }
-        state.box_shape_umap.erase(key);
-        state.sphere_shape_umap.erase(key);
-        state.capsule_shape_umap.erase(key);
-        state.scale_umap.erase(key);
-        state.last_transform_umap.erase(key);
-        state.body_snapshot_umap.erase(key);
-        state.box_snapshot_umap.erase(key);
-        state.sphere_snapshot_umap.erase(key);
-        state.capsule_snapshot_umap.erase(key);
-    }
-
-    void Physics3DBackend::destroyBoxShape(State& state, const entt::entity entity) {
-        const UInt32 key = static_cast<UInt32>(entity);
-        if (auto it = state.box_shape_umap.find(key); it != state.box_shape_umap.end()) {
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (world) {
-                world->destroyShape(it->second);
-            }
-            state.box_shape_umap.erase(it);
-        }
-    }
-
-    void Physics3DBackend::destroySphereShape(State& state, const entt::entity entity) {
-        const UInt32 key = static_cast<UInt32>(entity);
-        if (auto it = state.sphere_shape_umap.find(key); it != state.sphere_shape_umap.end()) {
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (world) {
-                world->destroyShape(it->second);
-            }
-            state.sphere_shape_umap.erase(it);
-        }
-    }
-
-    void Physics3DBackend::destroyCapsuleShape(State& state, const entt::entity entity) {
-        const UInt32 key = static_cast<UInt32>(entity);
-        if (auto it = state.capsule_shape_umap.find(key); it != state.capsule_shape_umap.end()) {
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (world) {
-                world->destroyShape(it->second);
-            }
-            state.capsule_shape_umap.erase(it);
-        }
-    }
-
-    void Physics3DBackend::destroyShapes(State& state, const entt::entity entity) {
-        destroyBoxShape(state, entity);
-        destroySphereShape(state, entity);
-        destroyCapsuleShape(state, entity);
-    }
-
-    void Physics3DBackend::createBoxShape(State& state, entt::registry& registry, const entt::entity entity) {
-        const UInt32 key = static_cast<UInt32>(entity);
-        const auto body_it = state.body_umap.find(key);
-        if (body_it == state.body_umap.end()) {
+    void Physics3DBackend::onConstructCylinderCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
             return;
         }
-
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
-            return;
-        }
-
-        auto& transform = registry.get<TransformComponent>(entity);
-        auto& bc = registry.get<BoxColliderComponent>(entity);
-
-        BoxShapeCreateInfo info;
-        info.offset = bc.offset;
-        info.rotation = bc.rotation;
-        info.half_extents = Vector3f(bc.size.x * transform.scale.x, bc.size.y * transform.scale.y, bc.size.z * transform.scale.z) * 0.5f;
-        info.is_sensor = bc.is_sensor;
-        info.layer = bc.layer;
-        info.mask = bc.mask;
-        info.density = bc.density;
-        info.friction = bc.friction;
-        info.restitution = bc.restitution;
-        info.user_data = key;
-
-        const UInt64 shape = world->createBoxShape(body_it->second, info);
-        if (shape != 0) {
-            state.box_shape_umap[key] = shape;
-        }
-    }
-
-    void Physics3DBackend::createSphereShape(State& state, entt::registry& registry, const entt::entity entity) {
         const UInt32 key = static_cast<UInt32>(entity);
-        const auto body_it = state.body_umap.find(key);
-        if (body_it == state.body_umap.end()) {
+        auto& state = it->second;
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.cylinder_shape != 0) {
             return;
         }
-
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
-            return;
-        }
-
-        auto& transform = registry.get<TransformComponent>(entity);
-        auto& sc = registry.get<SphereColliderComponent>(entity);
-
-        const float uniform_scale = Math::Max(Math::Abs(transform.scale.x), Math::Max(Math::Abs(transform.scale.y), Math::Abs(transform.scale.z)));
-
-        SphereShapeCreateInfo info;
-        info.offset = sc.offset;
-        info.rotation = sc.rotation;
-        info.radius = sc.radius * uniform_scale;
-        info.is_sensor = sc.is_sensor;
-        info.layer = sc.layer;
-        info.mask = sc.mask;
-        info.density = sc.density;
-        info.friction = sc.friction;
-        info.restitution = sc.restitution;
-        info.user_data = key;
-
-        const UInt64 shape = world->createSphereShape(body_it->second, info);
-        if (shape != 0) {
-            state.sphere_shape_umap[key] = shape;
-        }
+        createCylinderShape(state, registry, entity);
     }
 
-    void Physics3DBackend::createCapsuleShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::onDestroyCylinderCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
+            return;
+        }
+        destroyCylinderShape(it->second, entity);
+    }
+
+    void Physics3DBackend::onConstructConvexHullCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
+            return;
+        }
         const UInt32 key = static_cast<UInt32>(entity);
-        const auto body_it = state.body_umap.find(key);
-        if (body_it == state.body_umap.end()) {
+        auto& state = it->second;
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.convex_hull_shape != 0) {
             return;
         }
+        createConvexHullShape(state, registry, entity);
+    }
 
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
+    void Physics3DBackend::onDestroyConvexHullCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
             return;
         }
-
-        auto& transform = registry.get<TransformComponent>(entity);
-        auto& cc = registry.get<CapsuleColliderComponent>(entity);
-
-        const float uniform_scale = Math::Max(Math::Abs(transform.scale.y), Math::Max(Math::Abs(transform.scale.x), Math::Abs(transform.scale.z)));
-
-        CapsuleShapeCreateInfo info;
-        info.offset = cc.offset;
-        info.rotation = cc.rotation;
-        info.radius = cc.radius * uniform_scale;
-        info.half_height = cc.half_height * uniform_scale;
-        info.is_sensor = cc.is_sensor;
-        info.layer = cc.layer;
-        info.mask = cc.mask;
-        info.density = cc.density;
-        info.friction = cc.friction;
-        info.restitution = cc.restitution;
-        info.user_data = key;
-
-        const UInt64 shape = world->createCapsuleShape(body_it->second, info);
-        if (shape != 0) {
-            state.capsule_shape_umap[key] = shape;
-        }
+        destroyConvexHullShape(it->second, entity);
     }
 
-    void Physics3DBackend::rebuildShapes(State& state, entt::registry& registry, const entt::entity entity) {
-        destroyShapes(state, entity);
-        if (registry.all_of<BoxColliderComponent>(entity)) {
-            createBoxShape(state, registry, entity);
-        }
-        if (registry.all_of<SphereColliderComponent>(entity)) {
-            createSphereShape(state, registry, entity);
-        }
-        if (registry.all_of<CapsuleColliderComponent>(entity)) {
-            createCapsuleShape(state, registry, entity);
-        }
-    }
-
-    void Physics3DBackend::updateRuntimeParams(State& state, entt::registry& registry) {
-        for (auto entity : registry.view<RigidbodyComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-
-            auto& rb = registry.get<RigidbodyComponent>(entity);
-            const bool body_enabled = rb.enabled && Entity::activeInHierarchy(registry, entity);
-            const Body3dSnapshot snapshot{
-                rb.type, rb.gravity_scale, rb.linear_damping, rb.angular_damping,
-                rb.mass_override, rb.lock_rotation, rb.is_bullet, body_enabled
-            };
-            const auto snap_it = state.body_snapshot_umap.find(key);
-            if (snap_it != state.body_snapshot_umap.end() && snap_it->second == snapshot) {
-                continue;
-            }
-
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (!world) {
-                continue;
-            }
-            world->setBodyType(body_it->second, RigidbodyTypeToJoltType(rb.type));
-            world->setGravityScale(body_it->second, rb.gravity_scale);
-            world->setLinearDamping(body_it->second, rb.linear_damping);
-            world->setAngularDamping(body_it->second, rb.angular_damping);
-            world->setFixedRotation(body_it->second, rb.lock_rotation);
-            world->setBullet(body_it->second, rb.is_bullet);
-            world->setMassOverride(body_it->second, rb.mass_override);
-            world->setBodyEnabled(body_it->second, body_enabled);
-            state.body_snapshot_umap[key] = snapshot;
-        }
-
-        for (auto entity : registry.view<BoxColliderComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            if (!state.body_umap.contains(key)) {
-                continue;
-            }
-
-            auto& bc = registry.get<BoxColliderComponent>(entity);
-            const BoxShape3dSnapshot snapshot{
-                bc.offset, bc.rotation, bc.size, bc.density, bc.friction,
-                bc.restitution, bc.is_sensor, bc.layer, bc.mask
-            };
-            const auto snap_it = state.box_snapshot_umap.find(key);
-            if (snap_it != state.box_snapshot_umap.end() && snap_it->second == snapshot) {
-                continue;
-            }
-
-            destroyBoxShape(state, entity);
-            createBoxShape(state, registry, entity);
-            state.box_snapshot_umap[key] = snapshot;
-        }
-
-        for (auto entity : registry.view<SphereColliderComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            if (!state.body_umap.contains(key)) {
-                continue;
-            }
-
-            auto& sc = registry.get<SphereColliderComponent>(entity);
-            const SphereShape3dSnapshot snapshot{
-                sc.offset, sc.rotation, sc.radius, sc.density, sc.friction,
-                sc.restitution, sc.is_sensor, sc.layer, sc.mask
-            };
-            const auto snap_it = state.sphere_snapshot_umap.find(key);
-            if (snap_it != state.sphere_snapshot_umap.end() && snap_it->second == snapshot) {
-                continue;
-            }
-
-            destroySphereShape(state, entity);
-            createSphereShape(state, registry, entity);
-            state.sphere_snapshot_umap[key] = snapshot;
-        }
-
-        for (auto entity : registry.view<CapsuleColliderComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            if (!state.body_umap.contains(key)) {
-                continue;
-            }
-
-            auto& cc = registry.get<CapsuleColliderComponent>(entity);
-            const CapsuleShape3dSnapshot snapshot{
-                cc.offset, cc.rotation, cc.radius, cc.half_height, cc.density, cc.friction,
-                cc.restitution, cc.is_sensor, cc.layer, cc.mask
-            };
-            const auto snap_it = state.capsule_snapshot_umap.find(key);
-            if (snap_it != state.capsule_snapshot_umap.end() && snap_it->second == snapshot) {
-                continue;
-            }
-
-            destroyCapsuleShape(state, entity);
-            createCapsuleShape(state, registry, entity);
-            state.capsule_snapshot_umap[key] = snapshot;
-        }
-    }
-
-    void Physics3DBackend::applyRequests(State& state, entt::registry& registry) {
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
+    void Physics3DBackend::onConstructMeshCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
             return;
         }
-
-        for (auto entity : registry.view<RigidbodyComponent, SetVelocityRequest>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-            world->setBodyLinearVelocity(body_it->second, registry.get<SetVelocityRequest>(entity).velocity);
-        }
-        registry.clear<SetVelocityRequest>();
-
-        for (auto entity : registry.view<RigidbodyComponent, ApplyForceRequest>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-            world->applyBodyForce(body_it->second, registry.get<ApplyForceRequest>(entity).force);
-        }
-        registry.clear<ApplyForceRequest>();
-
-        for (auto entity : registry.view<RigidbodyComponent, ApplyImpulseRequest>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-            world->applyBodyImpulse(body_it->second, registry.get<ApplyImpulseRequest>(entity).impulse);
-        }
-        registry.clear<ApplyImpulseRequest>();
-
-        for (auto entity : registry.view<RigidbodyComponent, TeleportRequest>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-            const auto& request = registry.get<TeleportRequest>(entity);
-            world->teleportBody(body_it->second, request.position, request.rotation);
-        }
-        registry.clear<TeleportRequest>();
-    }
-
-    void Physics3DBackend::syncTransform(State& state, entt::registry& registry) {
-        for (auto entity : registry.view<RigidbodyComponent, TransformComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-
-            auto& transform = registry.get<TransformComponent>(entity);
-            auto& rb = registry.get<RigidbodyComponent>(entity);
-
-            const auto scale_it = state.scale_umap.find(key);
-            if (scale_it == state.scale_umap.end() || scale_it->second != transform.scale) {
-                state.scale_umap[key] = transform.scale;
-                rebuildShapes(state, registry, entity);
-            }
-
-            auto* world = GetPhysicsSystem()->getWorld3d();
-            if (!world) {
-                continue;
-            }
-
-            if (rb.type == RigidbodyComponent::BodyType::Dynamic) {
-                transform.setPosition(world->getBodyPosition(body_it->second));
-                transform.setRotation(Math::EulerAngles(world->getBodyRotation(body_it->second)));
-            } else {
-                const auto last_it = state.last_transform_umap.find(key);
-                if (last_it != state.last_transform_umap.end()
-                    && (last_it->second.position != transform.position
-                        || last_it->second.rotation != transform.rotation)) {
-                    world->teleportBody(body_it->second, transform.position, Quaternion(transform.rotation));
-                }
-                state.last_transform_umap[key] = { transform.position, transform.rotation };
-            }
-        }
-    }
-
-    void Physics3DBackend::syncBoneAttachments(State& state, entt::registry& registry) {
-        auto* world = GetPhysicsSystem()->getWorld3d();
-        if (!world) {
+        const UInt32 key = static_cast<UInt32>(entity);
+        auto& state = it->second;
+        const auto eit = state.entities.find(key);
+        if (eit == state.entities.end() || eit->second.body == 0 || eit->second.mesh_shape != 0) {
             return;
         }
+        createMeshShape(state, registry, entity);
+    }
 
-        for (auto entity : registry.view<AnimationPoseComponent, BoneAttachmentComponent, RigidbodyComponent, MeshRendererComponent>()) {
-            const UInt32 key = static_cast<UInt32>(entity);
-            const auto body_it = state.body_umap.find(key);
-            if (body_it == state.body_umap.end()) {
-                continue;
-            }
-
-            const auto& rb = registry.get<RigidbodyComponent>(entity);
-            if (rb.type != RigidbodyComponent::BodyType::Kinematic) {
-                continue;
-            }
-
-            if (registry.all_of<AnimationDriveModeComponent>(entity)) {
-                const auto mode = registry.get<AnimationDriveModeComponent>(entity).mode;
-                if (mode == AnimationDriveModeComponent::DriveMode::Ragdoll
-                    || mode == AnimationDriveModeComponent::DriveMode::Partial) {
-                    continue;
-                }
-            }
-
-            const auto& pose = registry.get<AnimationPoseComponent>(entity);
-            if (pose.world_matrices.empty()) {
-                continue;
-            }
-
-            const auto& mesh = registry.get<MeshRendererComponent>(entity);
-            if (!mesh.skeleton) {
-                continue;
-            }
-
-            const auto& attachment = registry.get<BoneAttachmentComponent>(entity);
-            const Int32 bone = mesh.skeleton->findNode(attachment.bone_name);
-            if (bone < 0 || bone >= static_cast<Int32>(pose.world_matrices.size())) {
-                continue;
-            }
-
-            const Matrix4f& bone_matrix = pose.world_matrices[static_cast<Size_t>(bone)];
-            const Quaternion bone_rotation = glm::quat_cast(bone_matrix);
-            const Vector3f bone_position = Vector3f(bone_matrix[3]);
-            const Vector3f target_position = bone_position + bone_rotation * attachment.local_offset;
-            const Quaternion target_rotation = attachment.follow_rotation ? bone_rotation : Quaternion(1.0f, 0.0f, 0.0f, 0.0f);
-
-            world->teleportBody(body_it->second, target_position, target_rotation);
+    void Physics3DBackend::onDestroyMeshCollider(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
+            return;
         }
+        destroyMeshShape(it->second, entity);
+    }
+
+    void Physics3DBackend::onConstructJoint3D(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
+            return;
+        }
+        createJoint3D(it->second, registry, entity);
+    }
+
+    void Physics3DBackend::onDestroyJoint3D(entt::registry& registry, const entt::entity entity) {
+        const auto it = m_registry_state_umap.find(&registry);
+        if (it == m_registry_state_umap.end()) {
+            return;
+        }
+        destroyJoint3D(it->second, entity);
     }
 
     void Physics3DBackend::processCollisionEvents(State& state, entt::registry& registry) {
@@ -758,19 +522,28 @@ namespace dodoe {
     }
 
     UInt32 Physics3DBackend::BodyToEntity(const PhysicsWorld* world, const UInt64 body) {
-        return static_cast<UInt32>(world->getBodyUserData(body));
+        return world ? static_cast<UInt32>(world->getBodyUserData(body)) : 0;
     }
 
-    bool Physics3DBackend::IsSensorEntity(entt::registry& registry, const UInt32 entity_key) {
+    Bool Physics3DBackend::IsSensorEntity(entt::registry& registry, const UInt32 entity_key) {
         const entt::entity entity = static_cast<entt::entity>(entity_key);
-        if (registry.all_of<BoxColliderComponent>(entity) && registry.get<BoxColliderComponent>(entity).is_sensor) {
-            return true;
+        if (const auto* c = registry.try_get<BoxColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
         }
-        if (registry.all_of<SphereColliderComponent>(entity) && registry.get<SphereColliderComponent>(entity).is_sensor) {
-            return true;
+        if (const auto* c = registry.try_get<SphereColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
         }
-        if (registry.all_of<CapsuleColliderComponent>(entity) && registry.get<CapsuleColliderComponent>(entity).is_sensor) {
-            return true;
+        if (const auto* c = registry.try_get<CapsuleColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
+        }
+        if (const auto* c = registry.try_get<CylinderColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
+        }
+        if (const auto* c = registry.try_get<ConvexHullColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
+        }
+        if (const auto* c = registry.try_get<MeshColliderComponent>(entity)) {
+            if (c->is_sensor) return true;
         }
         return false;
     }

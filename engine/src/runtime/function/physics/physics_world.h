@@ -5,6 +5,7 @@
 #include "dopch.h"
 
 #include "physics_debug.h"
+#include "physics_types.h"
 #include "runtime/core/math/math.h"
 #include "runtime/core/memory/own_ptr.h"
 
@@ -12,89 +13,22 @@ namespace dodoe {
 
     struct PhysicsWorldCreateInfo {
         Vector3f gravity{ 0.0f, -9.81f, 0.0f };
-        float fixed_dt{ 1.0f / 60.0f };
-        int max_sub_steps{ 4 };
-        int worker_threads{ 0 };
-    };
-
-    enum class ContactPhase {
-        Begin = 0,
-        End = 1,
-        Hit = 2
-    };
-
-    struct ContactEvent {
-        ui64 body_a{ 0 };
-        ui64 body_b{ 0 };
-        Vector3f point{};
-        Vector3f normal{};
-        float relative_speed{ 0.0f };
-        ContactPhase phase{ ContactPhase::Begin };
-    };
-
-    struct Query3dFilter {
-        ui32 layer{ 1 };
-        ui32 mask{ 0xFFFFFFFF };
-    };
-
-    struct RaycastHit {
-        ui64 body{ 0 };
-        Vector3f point{};
-        Vector3f normal{};
-        float fraction{ 0.0f };
-    };
-
-    struct OverlapHit {
-        ui64 body{ 0 };
-    };
-
-    enum class RigidBodyType {
-        Static = 0,
-        Dynamic = 1,
-        Kinematic = 2
-    };
-
-    struct BodyCreateInfo {
-        RigidBodyType type{ RigidBodyType::Static };
-        Vector3f position{};
-        Quaternion rotation{};
-        float gravity_scale{ 1.0f };
-        float linear_damping{ 0.0f };
-        float angular_damping{ 0.0f };
-        bool lock_rotation{ false };
-        bool is_bullet{ false };
-        float mass_override{ -1.0f };
-        bool enabled{ true };
-        ui64 user_data{ 0 };
-    };
-
-    struct ShapeCreateInfo {
-        Vector3f offset{};
-        Vector3f rotation{};
-        bool is_sensor{ false };
-        ui32 layer{ 1 };
-        ui32 mask{ 0xFFFFFFFF };
-        float density{ 1.0f };
-        float friction{ 0.5f };
-        float restitution{ 0.0f };
-        ui64 user_data{ 0 };
-    };
-
-    struct BoxShapeCreateInfo : ShapeCreateInfo {
-        Vector3f half_extents{ 0.5f, 0.5f, 0.5f };
-    };
-
-    struct SphereShapeCreateInfo : ShapeCreateInfo {
-        float radius{ 0.5f };
-    };
-
-    struct CapsuleShapeCreateInfo : ShapeCreateInfo {
-        float radius{ 0.5f };
-        float half_height{ 0.5f };
+        Float fixed_dt{ 1.0f / 60.0f };
+        Int max_sub_steps{ 4 };
+        Int worker_threads{ 0 };
+        Int sub_step_count{ 1 };
+        Float hit_event_speed_threshold{ 1.0f };
     };
 
     class PhysicsWorld : public Managed<PhysicsWorld, PhysicsWorldCreateInfo> {
         friend class Managed<PhysicsWorld, PhysicsWorldCreateInfo>;
+
+    public:
+        struct Impl;
+
+    private:
+        OwnPtr<Impl> m_impl{ nullptr };
+
     public:
 #ifdef DODOE_PERF_ENABLED
         struct MemoryStats {
@@ -114,50 +48,90 @@ namespace dodoe {
         static MemoryStats QueryMemoryStats();
 #endif
 
-        void step(float dt);
+        void simulate(Float dt);
+        void step(Float dt);
         void takeContactEvents(DynamicArray<ContactEvent>& out_events);
 
-        ui64 createBody(const BodyCreateInfo& info);
-        void destroyBody(ui64 body);
-        void setBodyType(ui64 body, RigidBodyType type);
-        void setBodyEnabled(ui64 body, bool enabled);
-        void setGravityScale(ui64 body, float scale);
-        void setLinearDamping(ui64 body, float damping);
-        void setAngularDamping(ui64 body, float damping);
-        void setFixedRotation(ui64 body, bool fixed);
-        void setBullet(ui64 body, bool bullet);
-        void setMassOverride(ui64 body, float mass);
-        void teleportBody(ui64 body, const Vector3f& position, const Quaternion& rotation);
-        [[nodiscard]] Vector3f getBodyPosition(ui64 body) const;
-        [[nodiscard]] Quaternion getBodyRotation(ui64 body) const;
-        void setBodyLinearVelocity(ui64 body, const Vector3f& velocity);
-        void applyBodyForce(ui64 body, const Vector3f& force);
-        void applyBodyImpulse(ui64 body, const Vector3f& impulse);
-        [[nodiscard]] ui64 getBodyUserData(ui64 body) const;
-        [[nodiscard]] bool isBodyActive(ui64 body) const;
+        void setGravity(const Vector3f& gravity);
+        [[nodiscard]] Vector3f getGravity() const;
 
-        ui64 createBoxShape(ui64 body, const BoxShapeCreateInfo& info);
-        ui64 createSphereShape(ui64 body, const SphereShapeCreateInfo& info);
-        ui64 createCapsuleShape(ui64 body, const CapsuleShapeCreateInfo& info);
-        void destroyShape(ui64 shape);
+        UInt64 createBody(const BodyCreateInfo& info);
+        void destroyBody(UInt64 body);
+        void setBodyEnabled(UInt64 body, Bool enabled);
+        void setBodyType(UInt64 body, RigidBodyType type);
+        void setGravityScale(UInt64 body, Float scale);
+        void setLinearDamping(UInt64 body, Float damping);
+        void setAngularDamping(UInt64 body, Float damping);
+        void setFixedRotation(UInt64 body, Bool fixed);
+        void setBodyMotionLocks(UInt64 body, UInt32 lock_flags);
+        [[nodiscard]] UInt32 getBodyMotionLocks(UInt64 body) const;
+        void setBullet(UInt64 body, Bool bullet);
+        void setMassOverride(UInt64 body, Float mass);
+        [[nodiscard]] Float getBodyMass(UInt64 body) const;
+        [[nodiscard]] Vector3f getBodyCenterOfMass(UInt64 body) const;
+        [[nodiscard]] Vector3f getBodyInertia(UInt64 body) const;
+        void teleportBody(UInt64 body, const Vector3f& position, const Quaternion& rotation);
+        [[nodiscard]] Vector3f getBodyPosition(UInt64 body) const;
+        [[nodiscard]] Quaternion getBodyRotation(UInt64 body) const;
+        void setBodyLinearVelocity(UInt64 body, const Vector3f& velocity);
+        [[nodiscard]] Vector3f getBodyLinearVelocity(UInt64 body) const;
+        void setBodyAngularVelocity(UInt64 body, const Vector3f& velocity);
+        [[nodiscard]] Vector3f getBodyAngularVelocity(UInt64 body) const;
+        void applyBodyForce(UInt64 body, const Vector3f& force);
+        void applyBodyForceAtPoint(UInt64 body, const Vector3f& force, const Vector3f& point);
+        void applyBodyTorque(UInt64 body, const Vector3f& torque);
+        void applyBodyImpulse(UInt64 body, const Vector3f& impulse);
+        void applyBodyImpulseAtPoint(UInt64 body, const Vector3f& impulse, const Vector3f& point);
+        void applyBodyAngularImpulse(UInt64 body, const Vector3f& impulse);
+        void wakeBody(UInt64 body);
+        void sleepBody(UInt64 body);
+        [[nodiscard]] Bool isBodyActive(UInt64 body) const;
 
-        void raycast(const Vector3f& origin, const Vector3f& direction, float max_distance,
+        [[nodiscard]] UInt64 getBodyUserData(UInt64 body) const;
+        void setBodyUserData(UInt64 body, UInt64 user_data);
+        void setBodyEmitEvents(UInt64 body, Bool emit);
+        void ignoreCollision(UInt64 body_a, UInt64 body_b, Bool ignore);
+
+        UInt64 createBoxShape(UInt64 body, const BoxShapeCreateInfo& info);
+        UInt64 createSphereShape(UInt64 body, const SphereShapeCreateInfo& info);
+        UInt64 createCapsuleShape(UInt64 body, const CapsuleShapeCreateInfo& info);
+        UInt64 createCylinderShape(UInt64 body, const CylinderShapeCreateInfo& info);
+        UInt64 createConvexHullShape(UInt64 body, const ConvexHullShapeCreateInfo& info);
+        UInt64 createTriangleMeshShape(UInt64 body, const TriangleMeshShapeCreateInfo& info);
+        UInt64 createHeightFieldShape(UInt64 body, const HeightFieldShapeCreateInfo& info);
+        Bool updateBoxShape(UInt64 body, UInt64 shape, const BoxShapeCreateInfo& info);
+        Bool updateSphereShape(UInt64 body, UInt64 shape, const SphereShapeCreateInfo& info);
+        Bool updateCapsuleShape(UInt64 body, UInt64 shape, const CapsuleShapeCreateInfo& info);
+        Bool updateCylinderShape(UInt64 body, UInt64 shape, const CylinderShapeCreateInfo& info);
+        Bool updateConvexHullShape(UInt64 body, UInt64 shape, const ConvexHullShapeCreateInfo& info);
+        Bool updateTriangleMeshShape(UInt64 body, UInt64 shape, const TriangleMeshShapeCreateInfo& info);
+        Bool updateHeightFieldShape(UInt64 body, UInt64 shape, const HeightFieldShapeCreateInfo& info);
+        void destroyShape(UInt64 shape);
+
+        UInt64 createConstraint(const ConstraintCreateInfo& info);
+        void destroyConstraint(UInt64 constraint);
+        void setConstraintMotor(UInt64 constraint, Bool enabled, Float target_velocity, Float max_force);
+        void takeBrokenConstraints(DynamicArray<UInt64>& out_constraints);
+
+        void raycast(const Vector3f& origin, const Vector3f& direction, Float max_distance,
                      const Query3dFilter& filter, DynamicArray<RaycastHit>& out_hits) const;
+        void sphereCast(const Vector3f& origin, Float radius, const Vector3f& direction, Float max_distance,
+                        const Query3dFilter& filter, DynamicArray<ShapeCastHit>& out_hits) const;
+        void boxCast(const Vector3f& origin, const Vector3f& half_extents, const Quaternion& rotation,
+                     const Vector3f& direction, Float max_distance,
+                     const Query3dFilter& filter, DynamicArray<ShapeCastHit>& out_hits) const;
         void overlapBox(const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
                         const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const;
-        void overlapSphere(const Vector3f& center, float radius,
+        void overlapSphere(const Vector3f& center, Float radius,
                            const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const;
 
-        void enableDebugDraw(bool enabled);
+        void enableDebugDraw(Bool enabled);
 
-        [[nodiscard]] int getLastStepCount() const;
-        [[nodiscard]] int getActiveBodyCount() const;
+        [[nodiscard]] Int getLastStepCount() const;
+        [[nodiscard]] Int getActiveBodyCount() const;
 
     private:
-        struct Impl;
-        OwnPtr<Impl> m_impl{ nullptr };
-
-        bool initialize(const PhysicsWorldCreateInfo& create_info);
+        Bool initialize(const PhysicsWorldCreateInfo& create_info);
         void shutdown();
     };
 

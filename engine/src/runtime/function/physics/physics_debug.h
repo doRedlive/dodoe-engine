@@ -12,8 +12,8 @@ namespace dodoe {
     class PrimitiveRenderObject;
 
     struct PhysicsDebuggerCreateInfo {
-        float line_thickness{1.0f};
-        float point_size{4.0f};
+        Float line_thickness{1.0f};
+        Float point_size{4.0f};
     };
 
     class PhysicsDebugger : public Managed<PhysicsDebugger, PhysicsDebuggerCreateInfo> {
@@ -34,14 +34,14 @@ namespace dodoe {
             UInt32 color{0xFFFFFFFF};
         };
 
-        float m_line_thickness{2.0f};
-        float m_point_size{4.0f};
+        Float m_line_thickness{2.0f};
+        Float m_point_size{4.0f};
         DynamicArray<DebugLine> m_lines{};
         DynamicArray<DebugPoint> m_points{};
         DynamicArray<UUID> m_line_uuids{};
         DynamicArray<UUID> m_point_uuids{};
 
-        bool initialize(const PhysicsDebuggerCreateInfo& create_info);
+        Bool initialize(const PhysicsDebuggerCreateInfo& create_info);
         void shutdown();
 
         Scope<PrimitiveRenderObject> buildLineObject(const DebugLine& line) const;

@@ -35,6 +35,10 @@ namespace dodoe {
         bool is_bullet{ false };
         META(Enable)
         bool enabled{ true };
+        META(Enable)
+        uint32_t motion_lock_flags{ 0 };
+        META(Enable)
+        bool emit_contact_events{ true };
     };
 
 } // dodoe

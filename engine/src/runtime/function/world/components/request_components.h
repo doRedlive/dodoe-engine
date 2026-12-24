@@ -20,16 +20,60 @@ namespace dodoe {
         Vector2f impulse{ 0.0f, 0.0f };
     };
 
+    struct SetAngularVelocity2DRequest {
+        Float angular_velocity{ 0.0f };
+    };
+
+    struct ApplyTorque2DRequest {
+        Float torque{ 0.0f };
+    };
+
+    struct ApplyAngularImpulse2DRequest {
+        Float angular_impulse{ 0.0f };
+    };
+
+    struct ApplyForceAtPoint2DRequest {
+        Vector2f force{ 0.0f, 0.0f };
+        Vector2f point{ 0.0f, 0.0f };
+    };
+
+    struct ApplyImpulseAtPoint2DRequest {
+        Vector2f impulse{ 0.0f, 0.0f };
+        Vector2f point{ 0.0f, 0.0f };
+    };
+
     struct SetVelocityRequest {
         Vector3f velocity{ 0.0f, 0.0f, 0.0f };
+    };
+
+    struct SetAngularVelocityRequest {
+        Vector3f angular_velocity{ 0.0f, 0.0f, 0.0f };
     };
 
     struct ApplyForceRequest {
         Vector3f force{ 0.0f, 0.0f, 0.0f };
     };
 
+    struct ApplyForceAtPointRequest {
+        Vector3f force{ 0.0f, 0.0f, 0.0f };
+        Vector3f point{ 0.0f, 0.0f, 0.0f };
+    };
+
+    struct ApplyTorqueRequest {
+        Vector3f torque{ 0.0f, 0.0f, 0.0f };
+    };
+
     struct ApplyImpulseRequest {
         Vector3f impulse{ 0.0f, 0.0f, 0.0f };
+    };
+
+    struct ApplyImpulseAtPointRequest {
+        Vector3f impulse{ 0.0f, 0.0f, 0.0f };
+        Vector3f point{ 0.0f, 0.0f, 0.0f };
+    };
+
+    struct ApplyAngularImpulseRequest {
+        Vector3f angular_impulse{ 0.0f, 0.0f, 0.0f };
     };
 
     struct TeleportRequest {

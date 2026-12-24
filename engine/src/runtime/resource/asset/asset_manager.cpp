@@ -23,6 +23,7 @@
 #include "runtime/resource/asset/types/audio_clip_asset.h"
 #include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
+#include "runtime/resource/asset/types/physics_material_asset.h"
 
 namespace dodoe {
     namespace {
@@ -37,6 +38,8 @@ namespace dodoe {
                     return "ParticleEffectImporter";
                 case AssetType::Material:
                     return "MaterialImporter";
+                case AssetType::PhysicsMaterial:
+                    return "PhysicsMaterialImporter";
                 case AssetType::Anim2DClip:
                     return "Anim2DClipImporter";
                 case AssetType::AnimatorController:
@@ -74,6 +77,7 @@ namespace dodoe {
         const String kPrefabExt = ".prefab";
         const String kParticleEffectExt = ".dopfx";
         const String kMaterialExt = ".domat";
+        const String kPhysicsMaterialExt = ".dopmat";
         const String kAnimClipExt = ".doaniclip";
         const String kAnimatorControllerExt = ".doanim";
         const String kTilesetExt = ".tsx";
@@ -141,6 +145,7 @@ namespace dodoe {
             case AssetType::Sprite:          return create_scope<SpriteAsset>();
             case AssetType::Mesh:           return create_scope<MeshAsset>();
             case AssetType::Material:        return create_scope<MaterialAsset>();
+            case AssetType::PhysicsMaterial: return create_scope<PhysicsMaterialAsset>();
             case AssetType::Anim2DClip:      return create_scope<Anim2DClipAsset>();
             case AssetType::AnimatorController: return create_scope<AnimatorControllerAsset>();
             case AssetType::Scene:           return create_scope<SceneAsset>();
@@ -811,6 +816,7 @@ namespace dodoe {
             if (ext == kPrefabExt) return AssetType::Prefab;
             if (ext == kParticleEffectExt) return AssetType::ParticleEffect;
             if (ext == kMaterialExt) return AssetType::Material;
+            if (ext == kPhysicsMaterialExt) return AssetType::PhysicsMaterial;
             if (ext == kAnimClipExt) return AssetType::Anim2DClip;
             if (ext == kAnimatorControllerExt) return AssetType::AnimatorController;
             if (ext == kTilesetExt) return AssetType::Tileset;

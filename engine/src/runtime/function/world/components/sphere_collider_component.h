@@ -6,10 +6,13 @@
 
 #include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/math/math.h"
+#include "runtime/core/object/pptr.h"
 
 REFLECTION_TYPE(SphereColliderComponent)
 
 namespace dodoe {
+    class PhysicsMaterial;
+
     STRUCT(SphereColliderComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(SphereColliderComponent)
 
@@ -31,6 +34,8 @@ namespace dodoe {
         float friction{ 0.5f };
         META(Enable)
         float restitution{ 0.0f };
+        META(Enable)
+        PPtr<PhysicsMaterial> material{};
     };
 
 } // dodoe

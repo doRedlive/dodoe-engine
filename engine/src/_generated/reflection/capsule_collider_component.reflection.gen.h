@@ -51,6 +51,9 @@ public:
             if (json_context.contains("restitution")) {
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
             }
+            if (json_context.contains("material")) {
+                dodoe::Serializer::read(json_context.at("material"), obj->material);
+            }
         }
         return obj;
     }
@@ -68,6 +71,7 @@ public:
         j["density"] = dodoe::Serializer::write(obj->density);
         j["friction"] = dodoe::Serializer::write(obj->friction);
         j["restitution"] = dodoe::Serializer::write(obj->restitution);
+        j["material"] = dodoe::Serializer::write(obj->material);
         return j;
     }
 
@@ -276,6 +280,26 @@ public:
                 []() -> const char* { return "float"; },
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
+                [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("Enable", "");
+                }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2fieldmap(
+            TypeName(),
+            new dodoe::FieldFuncTuple(
+                [](void* instance, void* value) {
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CapsuleColliderComponent*>(instance)->material)>>;
+                    static_cast<CapsuleColliderComponent*>(instance)->material = *static_cast<FieldType*>(value);
+                },
+                [](void* instance) -> void* {
+                    return &(static_cast<CapsuleColliderComponent*>(instance)->material);
+                },
+                []() -> const char* { return "CapsuleColliderComponent"; },
+                []() -> const char* { return "material"; },
+                []() -> const char* { return "PPtr<PhysicsMaterial>"; },
+                []() -> bool { return false; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }

@@ -45,6 +45,12 @@ public:
             if (json_context.contains("enabled")) {
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
             }
+            if (json_context.contains("motion_lock_flags")) {
+                dodoe::Serializer::read(json_context.at("motion_lock_flags"), obj->motion_lock_flags);
+            }
+            if (json_context.contains("emit_contact_events")) {
+                dodoe::Serializer::read(json_context.at("emit_contact_events"), obj->emit_contact_events);
+            }
         }
         return obj;
     }
@@ -60,6 +66,8 @@ public:
         j["lock_rotation"] = dodoe::Serializer::write(obj->lock_rotation);
         j["is_bullet"] = dodoe::Serializer::write(obj->is_bullet);
         j["enabled"] = dodoe::Serializer::write(obj->enabled);
+        j["motion_lock_flags"] = dodoe::Serializer::write(obj->motion_lock_flags);
+        j["emit_contact_events"] = dodoe::Serializer::write(obj->emit_contact_events);
         return j;
     }
 
@@ -225,6 +233,46 @@ public:
                 },
                 []() -> const char* { return "RigidbodyComponent"; },
                 []() -> const char* { return "enabled"; },
+                []() -> const char* { return "bool"; },
+                []() -> bool { return false; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
+                [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("Enable", "");
+                }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2fieldmap(
+            TypeName(),
+            new dodoe::FieldFuncTuple(
+                [](void* instance, void* value) {
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<RigidbodyComponent*>(instance)->motion_lock_flags)>>;
+                    static_cast<RigidbodyComponent*>(instance)->motion_lock_flags = *static_cast<FieldType*>(value);
+                },
+                [](void* instance) -> void* {
+                    return &(static_cast<RigidbodyComponent*>(instance)->motion_lock_flags);
+                },
+                []() -> const char* { return "RigidbodyComponent"; },
+                []() -> const char* { return "motion_lock_flags"; },
+                []() -> const char* { return "uint32_t"; },
+                []() -> bool { return false; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
+                [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("Enable", "");
+                }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2fieldmap(
+            TypeName(),
+            new dodoe::FieldFuncTuple(
+                [](void* instance, void* value) {
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<RigidbodyComponent*>(instance)->emit_contact_events)>>;
+                    static_cast<RigidbodyComponent*>(instance)->emit_contact_events = *static_cast<FieldType*>(value);
+                },
+                [](void* instance) -> void* {
+                    return &(static_cast<RigidbodyComponent*>(instance)->emit_contact_events);
+                },
+                []() -> const char* { return "RigidbodyComponent"; },
+                []() -> const char* { return "emit_contact_events"; },
                 []() -> const char* { return "bool"; },
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },

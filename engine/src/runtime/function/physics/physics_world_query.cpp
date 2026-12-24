@@ -1,0 +1,228 @@
+// do@Redlive
+
+#include "physics_world_impl.h"
+
+#include <Jolt/Jolt.h>
+
+#include <Jolt/Physics/Body/BodyLock.h>
+#include <Jolt/Physics/Body/BodyManager.h>
+#include <Jolt/Physics/Collision/CastResult.h>
+#include <Jolt/Physics/Collision/CollideShape.h>
+#include <Jolt/Physics/Collision/CollisionCollector.h>
+#include <Jolt/Physics/Collision/CollisionCollectorImpl.h>
+#include <Jolt/Physics/Collision/NarrowPhaseQuery.h>
+#include <Jolt/Physics/Collision/RayCast.h>
+#include <Jolt/Physics/Collision/Shape/Shape.h>
+#include <Jolt/Physics/Collision/ShapeCast.h>
+
+namespace dodoe {
+
+    namespace physics_internal {
+
+        Bool MatchesQueryFilter(const LogicalBody& body, const Query3dFilter& filter) {
+            if (body.handle == filter.exclude_body) {
+                return false;
+            }
+            return (body.filter_layer & filter.mask) != 0 && (filter.layer & body.filter_mask) != 0;
+        }
+
+    } // namespace physics_internal
+
+    namespace {
+
+        void CastShapeImpl(const PhysicsWorld::Impl& impl, const JPH::Shape* shape, const JPH::Vec3& scale,
+                           const JPH::RMat44& start, const JPH::Vec3& displacement, const Query3dFilter& filter,
+                           DynamicArray<ShapeCastHit>& out_hits) {
+            JPH::ShapeCastSettings settings;
+            settings.SetBackFaceMode(JPH::EBackFaceMode::IgnoreBackFaces);
+            JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
+            const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+            const JPH::RShapeCast shape_cast(shape, scale, start, displacement);
+            query.CastShape(
+                shape_cast, settings, JPH::Vec3::sZero(), collector,
+                JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
+                JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+            collector.Sort();
+            for (const JPH::ShapeCastResult& result : collector.mHits) {
+                const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
+                    impl, result.mBodyID2.GetIndexAndSequenceNumber());
+                if (body_handle == 0) {
+                    continue;
+                }
+                const LogicalBody* body = physics_internal::FindBody(impl, body_handle);
+                if (!body || !physics_internal::MatchesQueryFilter(*body, filter)) {
+                    continue;
+                }
+                ShapeCastHit hit;
+                hit.body = body_handle;
+                hit.fraction = result.mFraction;
+                hit.point = jolt_util::ToVector3(result.mContactPointOn2);
+                hit.normal = jolt_util::ToVector3((-result.mPenetrationAxis).Normalized());
+                out_hits.push_back(hit);
+            }
+        }
+
+    } // namespace
+
+    void PhysicsWorld::raycast(const Vector3f& origin, const Vector3f& direction, const Float max_distance,
+                               const Query3dFilter& filter, DynamicArray<RaycastHit>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::raycast", "physics-query");
+        out_hits.clear();
+        if (!m_impl || max_distance <= 0.0f) {
+            return;
+        }
+        const PhysicsWorld::Impl& impl = *m_impl;
+        const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+        const JPH::RRayCast ray(jolt_util::ToVec3(origin), jolt_util::ToVec3(direction) * max_distance);
+        JPH::RayCastSettings settings;
+        settings.SetBackFaceMode(JPH::EBackFaceMode::IgnoreBackFaces);
+        JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
+        query.CastRay(
+            ray, settings, collector,
+            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
+            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+        collector.Sort();
+        const JPH::BodyLockInterface& lock_interface = impl.system.GetBodyLockInterface();
+        for (const JPH::RayCastResult& result : collector.mHits) {
+            const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
+                impl, result.mBodyID.GetIndexAndSequenceNumber());
+            if (body_handle == 0) {
+                continue;
+            }
+            const LogicalBody* body = physics_internal::FindBody(impl, body_handle);
+            if (!body || !physics_internal::MatchesQueryFilter(*body, filter)) {
+                continue;
+            }
+            RaycastHit hit;
+            hit.body = body_handle;
+            hit.point = jolt_util::ToVector3(ray.GetPointOnRay(result.mFraction));
+            hit.normal = Vector3f(0.0f, 1.0f, 0.0f);
+            JPH::BodyLockRead lock(lock_interface, result.mBodyID);
+            if (lock.Succeeded()) {
+                hit.normal = jolt_util::ToVector3(
+                    lock.GetBody().GetWorldSpaceSurfaceNormal(result.mSubShapeID2, jolt_util::ToVec3(hit.point)));
+            }
+            hit.fraction = result.mFraction;
+            out_hits.push_back(hit);
+        }
+    }
+
+    void PhysicsWorld::sphereCast(const Vector3f& origin, const Float radius, const Vector3f& direction,
+                                  const Float max_distance, const Query3dFilter& filter,
+                                  DynamicArray<ShapeCastHit>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::sphereCast", "physics-query");
+        out_hits.clear();
+        if (!m_impl || radius <= 0.0f || max_distance <= 0.0f || !m_impl->unit_sphere_shape) {
+            return;
+        }
+        const PhysicsWorld::Impl& impl = *m_impl;
+        const JPH::RMat44 start = JPH::RMat44::sRotationTranslation(JPH::Quat::sIdentity(), jolt_util::ToVec3(origin));
+        CastShapeImpl(impl, impl.unit_sphere_shape.GetPtr(), JPH::Vec3::sReplicate(radius * 2.0f), start,
+                      jolt_util::ToVec3(direction) * max_distance, filter, out_hits);
+    }
+
+    void PhysicsWorld::boxCast(const Vector3f& origin, const Vector3f& half_extents, const Quaternion& rotation,
+                               const Vector3f& direction, const Float max_distance,
+                               const Query3dFilter& filter, DynamicArray<ShapeCastHit>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::boxCast", "physics-query");
+        out_hits.clear();
+        if (!m_impl || half_extents.x <= 0.0f || half_extents.y <= 0.0f || half_extents.z <= 0.0f
+            || max_distance <= 0.0f || !m_impl->unit_box_shape) {
+            return;
+        }
+        const PhysicsWorld::Impl& impl = *m_impl;
+        const JPH::RMat44 start = JPH::RMat44::sRotationTranslation(jolt_util::ToQuat(rotation), jolt_util::ToVec3(origin));
+        const JPH::Vec3 scale(half_extents.x * 2.0f, half_extents.y * 2.0f, half_extents.z * 2.0f);
+        CastShapeImpl(impl, impl.unit_box_shape.GetPtr(), scale, start,
+                      jolt_util::ToVec3(direction) * max_distance, filter, out_hits);
+    }
+
+    void PhysicsWorld::overlapBox(const Vector3f& center, const Vector3f& half_extents, const Quaternion& rotation,
+                                  const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::overlapBox", "physics-query");
+        out_hits.clear();
+        if (!m_impl || half_extents.x <= 0.0f || half_extents.y <= 0.0f || half_extents.z <= 0.0f
+            || !m_impl->unit_box_shape) {
+            return;
+        }
+        const PhysicsWorld::Impl& impl = *m_impl;
+        JPH::CollideShapeSettings collide_settings;
+        collide_settings.mMaxSeparationDistance = 0.0f;
+        collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
+        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
+        const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+        query.CollideShape(
+            impl.unit_box_shape.GetPtr(),
+            JPH::Vec3(half_extents.x * 2.0f, half_extents.y * 2.0f, half_extents.z * 2.0f),
+            JPH::RMat44::sRotationTranslation(jolt_util::ToQuat(rotation), jolt_util::ToVec3(center)),
+            collide_settings, JPH::Vec3::sZero(), collector,
+            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
+            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+        collector.Sort();
+        for (const JPH::CollideShapeResult& result : collector.mHits) {
+            const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
+                impl, result.mBodyID2.GetIndexAndSequenceNumber());
+            if (body_handle == 0) {
+                continue;
+            }
+            const LogicalBody* body = physics_internal::FindBody(impl, body_handle);
+            if (!body || !physics_internal::MatchesQueryFilter(*body, filter)) {
+                continue;
+            }
+            out_hits.push_back({ body_handle, jolt_util::ToVector3(result.mContactPointOn2) });
+        }
+    }
+
+    void PhysicsWorld::overlapSphere(const Vector3f& center, const Float radius,
+                                     const Query3dFilter& filter, DynamicArray<OverlapHit>& out_hits) const {
+        DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::overlapSphere", "physics-query");
+        out_hits.clear();
+        if (!m_impl || radius <= 0.0f || !m_impl->unit_sphere_shape) {
+            return;
+        }
+        const PhysicsWorld::Impl& impl = *m_impl;
+        JPH::CollideShapeSettings collide_settings;
+        collide_settings.mMaxSeparationDistance = 0.0f;
+        collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
+        JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
+        const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+        query.CollideShape(
+            impl.unit_sphere_shape.GetPtr(), JPH::Vec3::sReplicate(radius * 2.0f),
+            JPH::RMat44::sRotationTranslation(JPH::Quat::sIdentity(), jolt_util::ToVec3(center)),
+            collide_settings, JPH::Vec3::sZero(), collector,
+            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
+            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+        collector.Sort();
+        for (const JPH::CollideShapeResult& result : collector.mHits) {
+            const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
+                impl, result.mBodyID2.GetIndexAndSequenceNumber());
+            if (body_handle == 0) {
+                continue;
+            }
+            const LogicalBody* body = physics_internal::FindBody(impl, body_handle);
+            if (!body || !physics_internal::MatchesQueryFilter(*body, filter)) {
+                continue;
+            }
+            out_hits.push_back({ body_handle, jolt_util::ToVector3(result.mContactPointOn2) });
+        }
+    }
+
+    void PhysicsWorld::enableDebugDraw(const Bool enabled) {
+        if (!m_impl) {
+            return;
+        }
+        m_impl->debug_enabled = enabled;
+    }
+
+    Int PhysicsWorld::getLastStepCount() const {
+        return m_impl ? m_impl->last_step_count : 0;
+    }
+
+    Int PhysicsWorld::getActiveBodyCount() const {
+        if (!m_impl) {
+            return 0;
+        }
+        return static_cast<Int>(m_impl->system.GetNumActiveBodies(JPH::EBodyType::RigidBody));
+    }
+
+} // dodoe
