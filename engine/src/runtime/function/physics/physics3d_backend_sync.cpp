@@ -68,7 +68,7 @@ namespace dodoe {
             info.mask = PhysicsLayerTable::Self().resolveMask(layer, mask);
         }
 
-        BoxShapeCreateInfo MakeBoxShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key) {
+        BoxShapeCreateInfo MakeBoxShapeInfo(Registry& registry, const Entity& entity, const UInt32 key) {
             auto& transform = registry.get<TransformComponent>(entity);
             auto& bc = registry.get<BoxColliderComponent>(entity);
 
@@ -84,7 +84,7 @@ namespace dodoe {
             return info;
         }
 
-        SphereShapeCreateInfo MakeSphereShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key) {
+        SphereShapeCreateInfo MakeSphereShapeInfo(Registry& registry, const Entity& entity, const UInt32 key) {
             auto& transform = registry.get<TransformComponent>(entity);
             auto& sc = registry.get<SphereColliderComponent>(entity);
 
@@ -103,7 +103,7 @@ namespace dodoe {
             return info;
         }
 
-        CapsuleShapeCreateInfo MakeCapsuleShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key) {
+        CapsuleShapeCreateInfo MakeCapsuleShapeInfo(Registry& registry, const Entity& entity, const UInt32 key) {
             auto& transform = registry.get<TransformComponent>(entity);
             auto& cc = registry.get<CapsuleColliderComponent>(entity);
 
@@ -123,7 +123,7 @@ namespace dodoe {
             return info;
         }
 
-        CylinderShapeCreateInfo MakeCylinderShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key) {
+        CylinderShapeCreateInfo MakeCylinderShapeInfo(Registry& registry, const Entity& entity, const UInt32 key) {
             auto& transform = registry.get<TransformComponent>(entity);
             auto& cc = registry.get<CylinderColliderComponent>(entity);
 
@@ -143,7 +143,7 @@ namespace dodoe {
             return info;
         }
 
-        ConvexHullShapeCreateInfo MakeConvexHullShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key) {
+        ConvexHullShapeCreateInfo MakeConvexHullShapeInfo(Registry& registry, const Entity& entity, const UInt32 key) {
             auto& transform = registry.get<TransformComponent>(entity);
             auto& cc = registry.get<ConvexHullColliderComponent>(entity);
 
@@ -162,7 +162,7 @@ namespace dodoe {
             return info;
         }
 
-        Bool MakeMeshShapeInfo(entt::registry& registry, const entt::entity entity, const UInt32 key,
+        Bool MakeMeshShapeInfo(Registry& registry, const Entity& entity, const UInt32 key,
                                Bool& out_convex, ConvexHullShapeCreateInfo& out_convex_info,
                                TriangleMeshShapeCreateInfo& out_mesh_info) {
             auto& mc = registry.get<MeshColliderComponent>(entity);
@@ -218,7 +218,7 @@ namespace dodoe {
             return true;
         }
 
-        MeshShape3dSnapshot MakeMeshSnapshot(entt::registry& registry, const entt::entity entity) {
+        MeshShape3dSnapshot MakeMeshSnapshot(Registry& registry, const Entity& entity) {
             const auto& mc = registry.get<MeshColliderComponent>(entity);
             const ResolvedPhysicsMaterial material = ResolvePhysicsMaterial(mc.material, mc.friction, mc.restitution);
             MeshShape3dSnapshot snapshot;
@@ -237,9 +237,19 @@ namespace dodoe {
             return snapshot;
         }
 
+        // Non-convex triangle meshes can only live on static bodies (same rule as Unity MeshCollider).
+        Bool MeshColliderAllowed(Registry& registry, const Entity& entity) {
+            const auto* mesh_collider = registry.try_get<MeshColliderComponent>(entity);
+            if (!mesh_collider || mesh_collider->convex) {
+                return true;
+            }
+            const auto* rb = registry.try_get<RigidbodyComponent>(entity);
+            return rb != nullptr && rb->type == RigidbodyComponent::BodyType::Static;
+        }
+
     } // namespace
 
-    UInt64 Physics3DBackend::createBody(State& state, entt::registry& registry, const entt::entity entity) {
+    UInt64 Physics3DBackend::createBody(State& state, Registry& registry, const Entity& entity) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return 0;
@@ -259,7 +269,7 @@ namespace dodoe {
         info.is_bullet = rb.is_bullet;
         info.mass_override = rb.mass_override;
         info.enabled = rb.enabled;
-        info.user_data = static_cast<UInt32>(entity);
+        info.user_data = physics_body_tag::makeEntityUserData(static_cast<UInt32>(entity));
         info.motion_lock_flags = rb.motion_lock_flags;
         info.emit_contact_events = rb.emit_contact_events;
 
@@ -282,7 +292,7 @@ namespace dodoe {
         return body;
     }
 
-    void Physics3DBackend::destroyBody(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyBody(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end()) {
@@ -297,7 +307,7 @@ namespace dodoe {
         state.entities.erase(it);
     }
 
-    void Physics3DBackend::destroyBoxShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyBoxShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.box_shape == 0) {
@@ -310,7 +320,7 @@ namespace dodoe {
         it->second.box_shape = 0;
     }
 
-    void Physics3DBackend::destroySphereShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroySphereShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.sphere_shape == 0) {
@@ -323,7 +333,7 @@ namespace dodoe {
         it->second.sphere_shape = 0;
     }
 
-    void Physics3DBackend::destroyCapsuleShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyCapsuleShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.capsule_shape == 0) {
@@ -336,7 +346,7 @@ namespace dodoe {
         it->second.capsule_shape = 0;
     }
 
-    void Physics3DBackend::destroyCylinderShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyCylinderShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.cylinder_shape == 0) {
@@ -349,7 +359,7 @@ namespace dodoe {
         it->second.cylinder_shape = 0;
     }
 
-    void Physics3DBackend::destroyConvexHullShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyConvexHullShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.convex_hull_shape == 0) {
@@ -362,7 +372,7 @@ namespace dodoe {
         it->second.convex_hull_shape = 0;
     }
 
-    void Physics3DBackend::destroyMeshShape(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyMeshShape(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.mesh_shape == 0) {
@@ -375,7 +385,7 @@ namespace dodoe {
         it->second.mesh_shape = 0;
     }
 
-    void Physics3DBackend::destroyShapes(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyShapes(State& state, const Entity& entity) {
         destroyBoxShape(state, entity);
         destroySphereShape(state, entity);
         destroyCapsuleShape(state, entity);
@@ -384,7 +394,7 @@ namespace dodoe {
         destroyMeshShape(state, entity);
     }
 
-    void Physics3DBackend::createBoxShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createBoxShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0) {
@@ -408,7 +418,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::createSphereShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createSphereShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0) {
@@ -432,7 +442,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::createCapsuleShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createCapsuleShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0) {
@@ -456,7 +466,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::createCylinderShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createCylinderShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0) {
@@ -480,7 +490,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::createConvexHullShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createConvexHullShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0) {
@@ -504,7 +514,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::createMeshShape(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createMeshShape(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto it = state.entities.find(key);
         if (it == state.entities.end() || it->second.body == 0 || it->second.mesh_shape != 0) {
@@ -512,6 +522,9 @@ namespace dodoe {
         }
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
+            return;
+        }
+        if (!MeshColliderAllowed(registry, entity)) {
             return;
         }
         Bool convex = false;
@@ -529,7 +542,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::rebuildShapes(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::rebuildShapes(State& state, Registry& registry, const Entity& entity) {
         destroyShapes(state, entity);
         if (registry.all_of<BoxColliderComponent>(entity)) {
             createBoxShape(state, registry, entity);
@@ -551,7 +564,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::updateRuntimeParams(State& state, entt::registry& registry) {
+    void Physics3DBackend::updateRuntimeParams(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;
@@ -736,6 +749,16 @@ namespace dodoe {
             }
 
             const MeshShape3dSnapshot snapshot = MakeMeshSnapshot(registry, entity);
+            if (!MeshColliderAllowed(registry, entity)) {
+                if (it->second.mesh_shape != 0) {
+                    destroyMeshShape(state, entity);
+                }
+                if (!(it->second.mesh_snapshot == snapshot)) {
+                    it->second.mesh_snapshot = snapshot;
+                    DO_WARN("MeshColliderComponent on entity {} needs a Static Rigidbody for non-convex meshes; collider skipped.", key);
+                }
+                continue;
+            }
             if (it->second.mesh_shape != 0 && it->second.mesh_snapshot == snapshot) {
                 continue;
             }
@@ -750,7 +773,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::applyRequests(State& state, entt::registry& registry) {
+    void Physics3DBackend::applyRequests(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;
@@ -850,7 +873,7 @@ namespace dodoe {
         registry.clear<TeleportRequest>();
     }
 
-    void Physics3DBackend::syncTransform(State& state, entt::registry& registry) {
+    void Physics3DBackend::syncTransform(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;
@@ -885,7 +908,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::syncBoneAttachments(State& state, entt::registry& registry) {
+    void Physics3DBackend::syncBoneAttachments(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;

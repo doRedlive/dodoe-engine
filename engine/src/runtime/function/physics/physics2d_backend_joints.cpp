@@ -15,14 +15,14 @@ namespace dodoe {
         if (!target_entity.valid()) {
             return b2_nullBodyId;
         }
-        const UInt32 target_key = static_cast<UInt32>(GetEntityHandle_Help(target_entity));
+        const UInt32 target_key = static_cast<UInt32>(target_entity);
         if (auto body_it = state.body_umap.find(target_key); body_it != state.body_umap.end()) {
             return body_it->second;
         }
         return b2_nullBodyId;
     }
 
-    void Physics2DBackend::createDistanceJoint(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics2DBackend::createDistanceJoint(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_a_it = state.body_umap.find(key);
         if (body_a_it == state.body_umap.end()) {
@@ -60,7 +60,7 @@ namespace dodoe {
         };
     }
 
-    void Physics2DBackend::createRevoluteJoint(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics2DBackend::createRevoluteJoint(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_a_it = state.body_umap.find(key);
         if (body_a_it == state.body_umap.end()) {
@@ -101,7 +101,7 @@ namespace dodoe {
         };
     }
 
-    void Physics2DBackend::destroyDistanceJoint(State& state, const entt::entity entity) {
+    void Physics2DBackend::destroyDistanceJoint(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (auto it = state.distance_joint_umap.find(key); it != state.distance_joint_umap.end()) {
             if (B2_IS_NON_NULL(it->second) && b2Joint_IsValid(it->second)) {
@@ -112,7 +112,7 @@ namespace dodoe {
         state.distance_joint_snapshot_umap.erase(key);
     }
 
-    void Physics2DBackend::destroyRevoluteJoint(State& state, const entt::entity entity) {
+    void Physics2DBackend::destroyRevoluteJoint(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (auto it = state.revolute_joint_umap.find(key); it != state.revolute_joint_umap.end()) {
             if (B2_IS_NON_NULL(it->second) && b2Joint_IsValid(it->second)) {
@@ -123,7 +123,7 @@ namespace dodoe {
         state.revolute_joint_snapshot_umap.erase(key);
     }
 
-    void Physics2DBackend::createFixedJoint(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics2DBackend::createFixedJoint(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_a_it = state.body_umap.find(key);
         if (body_a_it == state.body_umap.end()) {
@@ -161,7 +161,7 @@ namespace dodoe {
         };
     }
 
-    void Physics2DBackend::destroyFixedJoint(State& state, const entt::entity entity) {
+    void Physics2DBackend::destroyFixedJoint(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (auto it = state.fixed_joint_umap.find(key); it != state.fixed_joint_umap.end()) {
             if (B2_IS_NON_NULL(it->second) && b2Joint_IsValid(it->second)) {
@@ -172,7 +172,7 @@ namespace dodoe {
         state.fixed_joint_snapshot_umap.erase(key);
     }
 
-    void Physics2DBackend::createSliderJoint(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics2DBackend::createSliderJoint(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_a_it = state.body_umap.find(key);
         if (body_a_it == state.body_umap.end()) {
@@ -214,7 +214,7 @@ namespace dodoe {
         };
     }
 
-    void Physics2DBackend::destroySliderJoint(State& state, const entt::entity entity) {
+    void Physics2DBackend::destroySliderJoint(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (auto it = state.slider_joint_umap.find(key); it != state.slider_joint_umap.end()) {
             if (B2_IS_NON_NULL(it->second) && b2Joint_IsValid(it->second)) {
@@ -225,7 +225,7 @@ namespace dodoe {
         state.slider_joint_snapshot_umap.erase(key);
     }
 
-    void Physics2DBackend::createWheelJoint(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics2DBackend::createWheelJoint(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_a_it = state.body_umap.find(key);
         if (body_a_it == state.body_umap.end()) {
@@ -271,7 +271,7 @@ namespace dodoe {
         };
     }
 
-    void Physics2DBackend::destroyWheelJoint(State& state, const entt::entity entity) {
+    void Physics2DBackend::destroyWheelJoint(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (auto it = state.wheel_joint_umap.find(key); it != state.wheel_joint_umap.end()) {
             if (B2_IS_NON_NULL(it->second) && b2Joint_IsValid(it->second)) {
@@ -282,7 +282,7 @@ namespace dodoe {
         state.wheel_joint_snapshot_umap.erase(key);
     }
 
-    void Physics2DBackend::updateJoints(State& state, entt::registry& registry) {
+    void Physics2DBackend::updateJoints(State& state, Registry& registry) {
         for (auto entity : registry.view<DistanceJoint2DComponent>()) {
             const UInt32 key = static_cast<UInt32>(entity);
             auto& joint = registry.get<DistanceJoint2DComponent>(entity);

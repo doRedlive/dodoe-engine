@@ -50,6 +50,8 @@ namespace dodoe {
 
         void simulate(Float dt);
         void step(Float dt);
+        // Clears accumulated time so the next step() starts from a clean timestep.
+        void resetAccumulator();
         void takeContactEvents(DynamicArray<ContactEvent>& out_events);
 
         void setGravity(const Vector3f& gravity);
@@ -93,6 +95,8 @@ namespace dodoe {
         void ignoreCollision(UInt64 body_a, UInt64 body_b, Bool ignore);
 
         UInt64 createBoxShape(UInt64 body, const BoxShapeCreateInfo& info);
+        // Adds many box shapes to one compound shape and rebuilds the body only once.
+        Bool addBoxCompoundShape(UInt64 body, const DynamicArray<BoxShapeCreateInfo>& infos);
         UInt64 createSphereShape(UInt64 body, const SphereShapeCreateInfo& info);
         UInt64 createCapsuleShape(UInt64 body, const CapsuleShapeCreateInfo& info);
         UInt64 createCylinderShape(UInt64 body, const CylinderShapeCreateInfo& info);
@@ -113,6 +117,7 @@ namespace dodoe {
         void setConstraintMotor(UInt64 constraint, Bool enabled, Float target_velocity, Float max_force);
         void takeBrokenConstraints(DynamicArray<UInt64>& out_constraints);
 
+        // Returns every hit along the ray sorted by fraction (closest first).
         void raycast(const Vector3f& origin, const Vector3f& direction, Float max_distance,
                      const Query3dFilter& filter, DynamicArray<RaycastHit>& out_hits) const;
         void sphereCast(const Vector3f& origin, Float radius, const Vector3f& direction, Float max_distance,

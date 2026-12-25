@@ -122,6 +122,10 @@ namespace dodoe {
         }
         JPH::MeshShapeSettings settings(std::move(vertices), std::move(triangles), MakeMaterialList(info));
         settings.mUserData = jolt_util::MakeShapeUserData(info.is_sensor, entity_key);
+        settings.mBuildQuality = info.fast_cooking
+            ? JPH::MeshShapeSettings::EBuildQuality::FavorBuildSpeed
+            : JPH::MeshShapeSettings::EBuildQuality::FavorRuntimePerformance;
+        settings.mMaxTrianglesPerLeaf = static_cast<JPH::uint>(std::clamp<Int32>(info.max_triangles_per_leaf, 1, 8));
         settings.SetEmbedded();
         return FinishShapeSettings(settings);
     }

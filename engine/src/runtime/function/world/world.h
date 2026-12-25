@@ -82,6 +82,8 @@ namespace dodoe {
 
         void start();
         void update(float dt);
+        void stepOnce(float dt);
+        void restart();
         void finalize();
 
         void switchState();
@@ -140,8 +142,9 @@ namespace dodoe {
             return it == index.end() ? nullptr : static_cast<T*>(it->second);
         }
 
-        void enterState();
-        void leaveState();
+        void enterState(WorldState state);
+        void leaveState(WorldState state);
+        void resetPhysicsTime();
         void capturePlayState();
         void restorePlayState();
         void notifyFixedUpdate();

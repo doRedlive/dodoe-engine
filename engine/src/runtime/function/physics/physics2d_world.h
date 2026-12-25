@@ -27,6 +27,8 @@ namespace dodoe {
     public:
         void simulate(Float dt);
         void step(Float dt);
+        // Clears accumulated time so the next step() starts from a clean timestep.
+        void resetAccumulator();
 
         [[nodiscard]] b2WorldId getWorldId() const { return m_world_id; }
         [[nodiscard]] Float getFixedDt() const { return m_fixed_dt; }

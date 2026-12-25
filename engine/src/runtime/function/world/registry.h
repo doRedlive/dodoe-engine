@@ -7,11 +7,15 @@
 
 #include "dopch.h"
 
+#include <memory>
+
 #include "entt/entt.hpp"
 
 namespace dodoe {
 	class Scene;
 	class Entity;
+	class ComponentConnection;
+	struct ComponentConnectionBinding;
 
 	Entity CreateEntityByScene_Help(Scene* scene, entt::entity handle);
 	entt::entity GetEntityHandle_Help(const Entity& entity);
@@ -21,6 +25,7 @@ namespace dodoe {
 		Scene* scene_context{ nullptr };
 
 		explicit Registry(Scene* scene);
+		~Registry();
 
 		template<typename... Excludes>
 		struct Exclude final {};
@@ -118,9 +123,12 @@ namespace dodoe {
 			(void)registry_.template view<T>();
 		}
 
+		template<typename... Components>
 		void clear() {
-			registry_.clear();
-			clearTransformDirtyQueue();
+			registry_.template clear<Components...>();
+			if constexpr (sizeof...(Components) == 0u) {
+				clearTransformDirtyQueue();
+			}
 		}
 
 		template<typename Component, typename Compare>
@@ -176,6 +184,34 @@ namespace dodoe {
 		template<typename Component>
 		const Component& get(const entt::entity entity) const {
 			return registry_.template get<Component>(entity);
+		}
+
+		template<typename Component>
+		Component* try_get(const Entity& entity) {
+			return try_get<Component>(static_cast<UInt32>(entity));
+		}
+
+		template<typename Component>
+		const Component* try_get(const Entity& entity) const {
+			return try_get<Component>(static_cast<UInt32>(entity));
+		}
+
+		template<typename Component>
+		Component* try_get(const UInt32 entity_key) {
+			const entt::entity handle = static_cast<entt::entity>(entity_key);
+			if (!registry_.valid(handle)) {
+				return nullptr;
+			}
+			return registry_.template try_get<Component>(handle);
+		}
+
+		template<typename Component>
+		const Component* try_get(const UInt32 entity_key) const {
+			const entt::entity handle = static_cast<entt::entity>(entity_key);
+			if (!registry_.valid(handle)) {
+				return nullptr;
+			}
+			return registry_.template try_get<Component>(handle);
 		}
 
 		template<typename... Components>
@@ -280,10 +316,24 @@ namespace dodoe {
 		void clearTransformDirtyQueue() { dirty_transforms_.clear(); dirty_transform_set_.clear(); }
 		void markAllTransformsDirty();
 
+		// Registers a callback invoked as (Registry&, Entity). Definitions live in registry_connection.h.
+		template<typename Component, typename Callback>
+		[[nodiscard]] ComponentConnection onConstruct(Callback&& callback);
+
+		template<typename Component, typename Callback>
+		[[nodiscard]] ComponentConnection onDestroy(Callback&& callback);
+
 	private:
+		friend class ComponentConnection;
+
+		// Tracks live connections so they are detached before the entt registry (and its signals) is destroyed.
+		void trackConnection(const std::shared_ptr<ComponentConnectionBinding>& binding);
+		void disconnectTrackedConnections();
+
 		entt::registry registry_{};
 		DynamicArray<entt::entity> dirty_transforms_{};
 		UnorderedSet<entt::entity> dirty_transform_set_{};
+		DynamicArray<std::weak_ptr<ComponentConnectionBinding>> connection_bindings_{};
 	};
 
 } // dodoe

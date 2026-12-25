@@ -31,6 +31,7 @@ namespace dodoe {
 
         bool DODOE_API onScriptSourcesChanged();
         bool DODOE_API buildAppAssembly();
+        [[nodiscard]] const String& lastBuildOutput() const { return m_last_build_output; }
         bool autoBuildAppAssembly();
         void unloadAppAssembly(Bool collect_garbage = true);
         bool loadAppAssembly();
@@ -43,6 +44,7 @@ namespace dodoe {
         bool loadCoreAssembly();
 
         String m_pending_fingerprint{};
+        String m_last_build_output{};
         int m_reload_counter{0};
     };
 

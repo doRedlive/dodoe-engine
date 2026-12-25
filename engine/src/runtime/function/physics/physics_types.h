@@ -129,6 +129,8 @@ namespace dodoe {
     struct TriangleMeshShapeCreateInfo : ShapeCreateInfo {
         DynamicArray<Vector3f> vertices{};
         DynamicArray<UInt32> indices{};
+        Bool fast_cooking{ false };
+        Int32 max_triangles_per_leaf{ 8 };
     };
 
     struct HeightFieldShapeCreateInfo : ShapeCreateInfo {

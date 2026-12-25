@@ -94,4 +94,22 @@ namespace dodoe {
         m_backend.getStats(reg, out_stats);
     }
 
+    UInt64 Physics3dRunSystem::createStaticBoxCompound(Registry& reg, const DynamicArray<StaticBoxShape3d>& boxes, const UInt32 layer, const UInt32 mask) {
+        return m_backend.createStaticBoxCompound(reg, boxes, layer, mask);
+    }
+
+    UInt64 Physics3dRunSystem::createStaticTriangleMesh(Registry& reg, const DynamicArray<Vector3f>& vertices, const DynamicArray<UInt32>& indices,
+                                                       const UInt32 layer, const UInt32 mask, const Bool fast_cooking,
+                                                       const Int32 max_triangles_per_leaf) {
+        return m_backend.createStaticTriangleMesh(reg, vertices, indices, layer, mask, fast_cooking, max_triangles_per_leaf);
+    }
+
+    UInt64 Physics3dRunSystem::createStaticConvexHull(Registry& reg, const DynamicArray<Vector3f>& points, const UInt32 layer, const UInt32 mask) {
+        return m_backend.createStaticConvexHull(reg, points, layer, mask);
+    }
+
+    void Physics3dRunSystem::destroyStaticCollider(Registry& reg, const UInt64 handle) {
+        m_backend.destroyStaticCollider(reg, handle);
+    }
+
 } // dodoe

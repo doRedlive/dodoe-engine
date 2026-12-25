@@ -28,6 +28,32 @@ namespace dodoe {
         }
     }
 
+    void PhysicsSystem::stepFixed() {
+        m_last_step_count = 0;
+        if (m_fixed_update_callback) {
+            m_fixed_update_callback();
+        }
+        if (m_world_2d) {
+            m_world_2d->simulate(m_fixed_dt);
+        }
+        if (m_world_3d) {
+            m_world_3d->simulate(m_fixed_dt);
+        }
+        m_last_step_count = 1;
+        m_accumulator = 0.0f;
+    }
+
+    void PhysicsSystem::resetTime() {
+        m_accumulator = 0.0f;
+        m_last_step_count = 0;
+        if (m_world_2d) {
+            m_world_2d->resetAccumulator();
+        }
+        if (m_world_3d) {
+            m_world_3d->resetAccumulator();
+        }
+    }
+
     Bool PhysicsSystem::initialize(const PhysicsSystemCreateInfo& create_info) {
         m_fixed_dt = create_info.fixed_dt > 0.0f ? create_info.fixed_dt : 1.0f / 60.0f;
         m_max_sub_steps = create_info.max_sub_steps > 0 ? create_info.max_sub_steps : 1;

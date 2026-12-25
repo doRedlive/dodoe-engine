@@ -215,8 +215,10 @@ namespace dodoe {
         fs::remove(ScriptFingerprintCachePath(), cacheError);
 #endif
         if (PlatformTool::BuildCSharpAssembly(Project::AssetDirectory(), Project::BinariesDirectory(), active_project->config().name)) {
+            m_last_build_output = PlatformTool::LastBuildOutput();
             return true;
         }
+        m_last_build_output = PlatformTool::LastBuildOutput();
         DO_ERROR("ScriptEngine build script assembly failed!");
         return false;
     }

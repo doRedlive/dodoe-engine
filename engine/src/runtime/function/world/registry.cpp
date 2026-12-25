@@ -2,11 +2,32 @@
 
 #include "registry.h"
 #include "entity.h"
+#include "registry_connection.h"
 #include "components/transform_component.h"
 
 namespace dodoe {
 
 	Registry::Registry(Scene* scene) : scene_context(scene) { }
+
+	Registry::~Registry() {
+		disconnectTrackedConnections();
+	}
+
+	void Registry::trackConnection(const std::shared_ptr<ComponentConnectionBinding>& binding) {
+		if (!binding) {
+			return;
+		}
+		connection_bindings_.push_back(binding);
+	}
+
+	void Registry::disconnectTrackedConnections() {
+		for (auto& weak : connection_bindings_) {
+			if (auto binding = weak.lock()) {
+				binding->disconnect();
+			}
+		}
+		connection_bindings_.clear();
+	}
 
 	Entity Registry::create() {
 		return CreateEntityByScene_Help(scene_context, registry_.create());

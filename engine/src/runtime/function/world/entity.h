@@ -99,6 +99,7 @@ namespace dodoe {
 		void setActive(bool active);
 		[[nodiscard]] bool activeSelf() const;
 		[[nodiscard]] DODOE_API bool activeInHierarchy() const;
+		[[nodiscard]] static bool activeInHierarchy(Registry& registry, const Entity& entity);
 		[[nodiscard]] static bool activeInHierarchy(entt::registry& registry, entt::entity entity);
 		
 		explicit operator bool() const { return valid(); }

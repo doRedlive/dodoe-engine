@@ -392,7 +392,7 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("World::start", "startup");
         if (m_started) return;
         m_started = true;
-        enterState();
+        enterState(m_state);
         syncFixedUpdateCallback();
     }
 
@@ -401,24 +401,44 @@ namespace dodoe {
             return;
         }
         const WorldState previous = m_state;
-        const bool transition = previous != WorldState::Pause && state != WorldState::Pause;
-        if (transition) {
+
+        if (state == WorldState::Pause) {
+            // Pause freezes the active runtime session in place; nothing is torn down.
+            m_state = state;
+            resetPhysicsTime();
+        } else if (previous == WorldState::Pause) {
+            if (state == WorldState::Runtime) {
+                // Unfreeze: the runtime session is still running, only time starts again.
+                m_state = state;
+                resetPhysicsTime();
+            } else {
+                // Pause -> Simulation is a full stop: tear down the paused runtime session
+                // (scripts/scene runtime stop, physics detach) before restoring the snapshot.
+                leaveState(WorldState::Runtime);
+                m_state = state;
+                restorePlayState();
+                resetPhysicsTime();
+                enterState(state);
+            }
+        } else {
             if (previous == WorldState::Simulation && state == WorldState::Runtime) {
                 capturePlayState();
             }
-            leaveState();
+            leaveState(previous);
             m_state = state;
             if (previous == WorldState::Runtime && state == WorldState::Simulation) {
                 restorePlayState();
             }
-            enterState();
-        } else {
-            m_state = state;
-            if (previous == WorldState::Pause && state == WorldState::Simulation) {
-                restorePlayState();
-            }
+            resetPhysicsTime();
+            enterState(state);
         }
         syncFixedUpdateCallback();
+    }
+
+    void World::resetPhysicsTime() {
+        if (PhysicsSystem* physics_system = GetPhysicsSystem()) {
+            physics_system->resetTime();
+        }
     }
 
     void World::capturePlayState() {
@@ -444,6 +464,9 @@ namespace dodoe {
 
     void World::syncFixedUpdateCallback() {
         PhysicsSystem* physics_system = GetPhysicsSystem();
+        if (!physics_system) {
+            return;
+        }
         if (m_state == WorldState::Runtime) {
             physics_system->setFixedUpdateCallback([this]() { notifyFixedUpdate(); });
         } else {
@@ -455,8 +478,8 @@ namespace dodoe {
         setState(m_state == WorldState::Runtime ? WorldState::Simulation : WorldState::Runtime);
     }
 
-    void World::enterState() {
-        switch (m_state) {
+    void World::enterState(const WorldState state) {
+        switch (state) {
             case WorldState::Runtime:
                 for (auto& scene : m_active_scenes) {
                     scene->onRuntimeStart();
@@ -472,8 +495,8 @@ namespace dodoe {
         }
     }
 
-    void World::leaveState() {
-        switch (m_state) {
+    void World::leaveState(const WorldState state) {
+        switch (state) {
             case WorldState::Runtime:
                 if (ScriptSystem* script_system = GetScriptSystem()) {
                     script_system->onRuntimeFinalize();
@@ -524,14 +547,63 @@ namespace dodoe {
         }
     }
 
+    void World::stepOnce(const float dt) {
+        DO_PROFILE_SCOPE_CATEGORY("World::stepOnce", "frame");
+        if (m_state != WorldState::Pause) {
+            // Runtime is already driven by update(); Simulation (editor) has no single-frame step.
+            if (m_state == WorldState::Runtime) {
+                update(dt);
+            }
+            return;
+        }
+        drainAsyncCompletions();
+
+        const float fixed_dt = GetPhysicsSystem() ? GetPhysicsSystem()->getFixedDt() : (dt > 0.0f ? dt : 1.0f / 60.0f);
+        const float frame_dt = dt > 0.0f ? dt : fixed_dt;
+
+        // Pause keeps the fixed callback disabled, so driven gameplay FixedUpdate explicitly here
+        // to make a single step mirror exactly one fixed frame of Runtime.
+        notifyFixedUpdate();
+        if (PhysicsSystem* physics_system = GetPhysicsSystem()) {
+            physics_system->stepFixed();
+        }
+        if (!m_active_scenes.empty()) {
+            if (ScriptSystem* script_system = GetScriptSystem()) {
+                script_system->onRuntimeUpdate(frame_dt);
+            }
+        }
+        for (auto& scene : m_active_scenes) {
+            scene->onRuntimeUpdate(frame_dt);
+        }
+    }
+
+    void World::restart() {
+        DO_PROFILE_SCOPE_CATEGORY("World::restart", "frame");
+        if (m_state == WorldState::Simulation) {
+            setState(WorldState::Runtime);
+            return;
+        }
+        // Runtime or Pause: tear down the current runtime session, restore the snapshot captured
+        // when Play started, then start a fresh runtime session from that baseline.
+        leaveState(WorldState::Runtime);
+        restorePlayState();
+        capturePlayState();
+        m_state = WorldState::Runtime;
+        resetPhysicsTime();
+        enterState(WorldState::Runtime);
+        syncFixedUpdateCallback();
+    }
+
     void World::finalize() {
-        leaveState();
+        // A paused runtime session is still alive and must be finalized too.
+        leaveState(m_state == WorldState::Pause ? WorldState::Runtime : m_state);
         m_started = false;
     }
 
     void World::notifyFixedUpdate() {
         DO_PROFILE_SCOPE_CATEGORY("World::notifyFixedUpdate", "frame");
-        const float fixed_dt = GetPhysicsSystem()->getFixedDt();
+        PhysicsSystem* physics_system = GetPhysicsSystem();
+        const float fixed_dt = physics_system ? physics_system->getFixedDt() : 1.0f / 60.0f;
         if (ScriptSystem* script_system = GetScriptSystem()) {
             script_system->onRuntimeFixedUpdate(fixed_dt);
         }
@@ -701,7 +773,8 @@ namespace dodoe {
             return;
         }
         Scene* scene = *it;
-        if (m_state == WorldState::Runtime) {
+        if (m_state == WorldState::Runtime || m_state == WorldState::Pause) {
+            // While paused the runtime session is still alive, so a deactivated scene must be torn down.
             scene->onRuntimeStop();
         } else if (m_state == WorldState::Simulation) {
             scene->onSimulationStop();

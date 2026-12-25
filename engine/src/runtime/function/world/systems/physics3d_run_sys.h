@@ -39,6 +39,12 @@ namespace dodoe {
         void ignoreCollision(Registry& reg, const Entity& a, const Entity& b, Bool ignore);
         void setDebugDraw(Bool enabled);
         void getStats(Registry& reg, PhysicsStats& out_stats) const;
+
+        UInt64 createStaticBoxCompound(Registry& reg, const DynamicArray<StaticBoxShape3d>& boxes, UInt32 layer, UInt32 mask);
+        UInt64 createStaticTriangleMesh(Registry& reg, const DynamicArray<Vector3f>& vertices, const DynamicArray<UInt32>& indices,
+                                        UInt32 layer, UInt32 mask, Bool fast_cooking = false, Int32 max_triangles_per_leaf = 8);
+        UInt64 createStaticConvexHull(Registry& reg, const DynamicArray<Vector3f>& points, UInt32 layer, UInt32 mask);
+        void destroyStaticCollider(Registry& reg, UInt64 handle);
     };
 
 } // dodoe

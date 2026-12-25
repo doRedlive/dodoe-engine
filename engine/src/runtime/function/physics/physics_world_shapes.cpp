@@ -139,6 +139,49 @@ namespace dodoe {
         return RegisterShapeRecord(*m_impl, *body, MakeShapeRecord(info, entity_key, std::move(shape)));
     }
 
+    Bool PhysicsWorld::addBoxCompoundShape(const UInt64 body_handle, const DynamicArray<BoxShapeCreateInfo>& infos) {
+        if (!m_impl || infos.empty()) {
+            return false;
+        }
+        LogicalBody* body = physics_internal::FindBody(*m_impl, body_handle);
+        if (!body) {
+            return false;
+        }
+
+        const Size_t previous_size = body->shapes.size();
+        body->shapes.reserve(previous_size + infos.size());
+        for (const BoxShapeCreateInfo& info : infos) {
+            const UInt64 entity_key = ResolveEntityKey(info, *body);
+            JPH::ShapeRefC shape = PhysicsShapeBuilder::CreateBox(info, entity_key);
+            if (!shape) {
+                continue;
+            }
+            PhysicsShapeRecord record = MakeShapeRecord(info, entity_key, std::move(shape));
+            record.handle = m_impl->next_shape_handle++;
+            const UInt64 handle = record.handle;
+            body->shapes.push_back(std::move(record));
+            m_impl->shape_to_body.emplace(handle, body->handle);
+#ifdef DODOE_PERF_ENABLED
+            const Size_t shape_count = physics_perf::s_physics_shape_count.fetch_add(1, std::memory_order_relaxed) + 1;
+            physics_perf::RecordPeak(physics_perf::s_physics_shape_peak, shape_count);
+#endif
+        }
+        if (body->shapes.size() == previous_size) {
+            return false;
+        }
+        if (!physics_internal::RebuildBodyShape(*m_impl, *body)) {
+            while (body->shapes.size() > previous_size) {
+                m_impl->shape_to_body.erase(body->shapes.back().handle);
+                body->shapes.pop_back();
+#ifdef DODOE_PERF_ENABLED
+                physics_perf::s_physics_shape_count.fetch_sub(1, std::memory_order_relaxed);
+#endif
+            }
+            return false;
+        }
+        return true;
+    }
+
     UInt64 PhysicsWorld::createSphereShape(const UInt64 body_handle, const SphereShapeCreateInfo& info) {
         if (!m_impl) return 0;
         LogicalBody* body = physics_internal::FindBody(*m_impl, body_handle);

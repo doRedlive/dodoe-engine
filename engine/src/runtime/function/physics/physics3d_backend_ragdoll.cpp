@@ -17,7 +17,7 @@ namespace dodoe {
             Quaternion rotation{ 1.0f, 0.0f, 0.0f, 0.0f };
         };
 
-        RagdollTransformContext ReadTransformContext(const entt::registry& registry, const entt::entity entity) {
+        RagdollTransformContext ReadTransformContext(const Registry& registry, const Entity& entity) {
             RagdollTransformContext context;
             if (const auto* transform = registry.try_get<TransformComponent>(entity)) {
                 context.position = transform->position;
@@ -73,7 +73,7 @@ namespace dodoe {
 
     } // namespace
 
-    void Physics3DBackend::createRagdoll(State& state, entt::registry& registry, const entt::entity entity, const UInt32 key) {
+    void Physics3DBackend::createRagdoll(State& state, Registry& registry, const Entity& entity, const UInt32 key) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;
@@ -97,6 +97,7 @@ namespace dodoe {
 
         const RagdollTransformContext context = ReadTransformContext(registry, entity);
         RagdollRuntime runtime;
+        runtime.entity = entity;
         runtime.node_count = node_count;
         runtime.bodies.resize(node_count, 0);
 
@@ -243,7 +244,7 @@ namespace dodoe {
         }
     }
 
-    void Physics3DBackend::syncRagdolls(State& state, entt::registry& registry) {
+    void Physics3DBackend::syncRagdolls(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;
@@ -251,13 +252,12 @@ namespace dodoe {
 
         DynamicArray<UInt32> to_destroy{};
         for (const auto& [key, runtime] : state.ragdolls) {
-            (void)runtime;
-            const entt::entity entity = static_cast<entt::entity>(key);
-            if (!registry.valid(entity) || !registry.all_of<AnimationDriveModeComponent, AnimationPoseComponent, MeshRendererComponent>(entity)) {
+            if (!registry.valid(runtime.entity)
+                || !registry.all_of<AnimationDriveModeComponent, AnimationPoseComponent, MeshRendererComponent>(runtime.entity)) {
                 to_destroy.push_back(key);
                 continue;
             }
-            const auto& drive = registry.get<AnimationDriveModeComponent>(entity);
+            const auto& drive = registry.get<AnimationDriveModeComponent>(runtime.entity);
             if (!drive.enabled || (drive.mode != AnimationDriveModeComponent::DriveMode::Ragdoll
                                    && drive.mode != AnimationDriveModeComponent::DriveMode::Partial)) {
                 to_destroy.push_back(key);

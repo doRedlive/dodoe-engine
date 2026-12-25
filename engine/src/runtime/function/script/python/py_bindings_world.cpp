@@ -88,7 +88,7 @@ namespace dodoe::py_bindings {
             .def("createEntity", &Registry::create)
             .def("destroyEntity", [](Registry& reg, const Entity& entity) { reg.destroy(entity); })
             .def("isEntityValid", [](Registry& reg, const Entity& entity) { return reg.valid(entity); })
-            .def("clear", &Registry::clear);
+            .def("clear", [](Registry& reg) { reg.clear(); });
 
         py::class_<Scene>(m, "Scene")
             .def("isValid", [](Scene& scene) {

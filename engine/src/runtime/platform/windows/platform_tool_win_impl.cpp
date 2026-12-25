@@ -1,6 +1,6 @@
 // do@Redlive
 
-#include "../platform_tool.h"
+#include "runtime/platform/platform_tool.h"
 
 #include "runtime/resource/file/file_system.h"
 
@@ -122,9 +122,31 @@ namespace dodoe {
             return true;
         }
 
-        bool RunProcessAndWait(const String& command_line, const FsPath& working_directory) {
+        std::mutex g_build_output_mutex;
+        String g_last_build_output;
+
+        bool RunProcessAndWait(const String& command_line, const FsPath& working_directory,
+                               String& out_output) {
+            out_output.clear();
+            SECURITY_ATTRIBUTES security_attributes{};
+            security_attributes.nLength = sizeof(security_attributes);
+            security_attributes.bInheritHandle = TRUE;
+            HANDLE read_pipe = nullptr;
+            HANDLE write_pipe = nullptr;
+            if (!CreatePipe(&read_pipe, &write_pipe, &security_attributes, 0)) {
+                DO_ERROR("RunProcessAndWait: CreatePipe failed, error code: {}", GetLastError());
+            } else {
+                SetHandleInformation(read_pipe, HANDLE_FLAG_INHERIT, 0);
+            }
+
             STARTUPINFOA startup_info{};
             startup_info.cb = sizeof(startup_info);
+            if (write_pipe != nullptr) {
+                startup_info.dwFlags = STARTF_USESTDHANDLES;
+                startup_info.hStdOutput = write_pipe;
+                startup_info.hStdError = write_pipe;
+                startup_info.hStdInput = GetStdHandle(STD_INPUT_HANDLE);
+            }
             PROCESS_INFORMATION process_info{};
 
             String mutable_command = command_line;
@@ -134,7 +156,7 @@ namespace dodoe {
                 mutable_command.data(),
                 nullptr,
                 nullptr,
-                FALSE,
+                write_pipe != nullptr ? TRUE : FALSE,
                 CREATE_NO_WINDOW,
                 nullptr,
                 working_dir_string.empty() ? nullptr : working_dir_string.c_str(),
@@ -143,8 +165,45 @@ namespace dodoe {
 
             if (!launched) {
                 const DWORD err = GetLastError();
+                if (write_pipe != nullptr) CloseHandle(write_pipe);
+                if (read_pipe != nullptr) CloseHandle(read_pipe);
                 DO_ERROR("RunProcessAndWait: CreateProcessA failed for '{}', error code: {}", command_line, err);
                 return false;
+            }
+
+            if (write_pipe != nullptr) {
+                CloseHandle(write_pipe);
+            }
+            if (read_pipe != nullptr) {
+                std::string captured;
+                char buffer[4096];
+                for (;;) {
+                    DWORD available = 0;
+                    if (PeekNamedPipe(read_pipe, nullptr, 0, nullptr, &available, nullptr) && available > 0) {
+                        const DWORD chunk = available < static_cast<DWORD>(sizeof(buffer))
+                            ? available : static_cast<DWORD>(sizeof(buffer));
+                        DWORD bytes_read = 0;
+                        if (ReadFile(read_pipe, buffer, chunk, &bytes_read, nullptr) && bytes_read > 0) {
+                            captured.append(buffer, bytes_read);
+                            continue;
+                        }
+                    }
+                    if (WaitForSingleObject(process_info.hProcess, 20) == WAIT_OBJECT_0) {
+                        while (PeekNamedPipe(read_pipe, nullptr, 0, nullptr, &available, nullptr)
+                               && available > 0) {
+                            const DWORD chunk = available < static_cast<DWORD>(sizeof(buffer))
+                                ? available : static_cast<DWORD>(sizeof(buffer));
+                            DWORD bytes_read = 0;
+                            if (!ReadFile(read_pipe, buffer, chunk, &bytes_read, nullptr) || bytes_read == 0) {
+                                break;
+                            }
+                            captured.append(buffer, bytes_read);
+                        }
+                        break;
+                    }
+                }
+                out_output = String(captured.c_str(), captured.size());
+                CloseHandle(read_pipe);
             }
 
             WaitForSingleObject(process_info.hProcess, INFINITE);
@@ -250,7 +309,18 @@ namespace dodoe {
         }
 
         const String command(std::string("dotnet build \"" + generated_project_path.string() + "\" -c Debug --nologo"));
-        return RunProcessAndWait(command, output_directory);
+        String output;
+        const bool ok = RunProcessAndWait(command, output_directory, output);
+        {
+            std::lock_guard<std::mutex> lock(g_build_output_mutex);
+            g_last_build_output = std::move(output);
+        }
+        return ok;
+    }
+
+    String PlatformTool::LastBuildOutput() {
+        std::lock_guard<std::mutex> lock(g_build_output_mutex);
+        return g_last_build_output;
     }
 
 #endif//DO_PLATFORM_WINDOWS

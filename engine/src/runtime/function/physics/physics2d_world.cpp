@@ -40,6 +40,11 @@ namespace dodoe {
         }
     }
 
+    void Physics2DWorld::resetAccumulator() {
+        m_accumulator = 0.0f;
+        m_last_step_count = 0;
+    }
+
     void Physics2DWorld::stepFixed(const Float dt) {
         b2World_Step(m_world_id, dt, m_sub_step_count);
         collectContactEvents();

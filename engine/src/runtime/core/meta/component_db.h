@@ -21,6 +21,7 @@ namespace dodoe {
         using EditFunc = void (*)(Entity&);
         using WriteJsonFunc = Json (*)(void*);
         using ReadJsonFunc = bool (*)(void*, const Json&);
+        using DefaultJsonFunc = Json (*)();
         using WarmupPoolFunc = void (*)(Registry&);
 
         struct DODOE_API Entry {
@@ -35,6 +36,7 @@ namespace dodoe {
             EditFunc markDirty{ nullptr };
             WriteJsonFunc writeJson{ nullptr };
             ReadJsonFunc readJson{ nullptr };
+            DefaultJsonFunc defaultJson{ nullptr };
             WarmupPoolFunc warmupPool{ nullptr };
 
             bool contains(Entity& entity) const;

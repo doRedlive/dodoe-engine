@@ -166,9 +166,14 @@ namespace dodoe {
                 Serializer::read(json, *static_cast<T*>(component));
                 return true;
             };
+            entry.defaultJson = +[]() -> Json {
+                T value{};
+                return Serializer::write(value);
+            };
         } else {
             entry.writeJson = nullptr;
             entry.readJson = nullptr;
+            entry.defaultJson = nullptr;
         }
 
         const std::size_t index = m_entries.size();
@@ -212,6 +217,11 @@ namespace dodoe {
         registerComponent<CircleCollider2DComponent>("CircleCollider2DComponent");
         registerComponent<EdgeCollider2DComponent>("EdgeCollider2DComponent");
         registerComponent<PolygonCollider2DComponent>("PolygonCollider2DComponent");
+        registerComponent<DistanceJoint2DComponent>("DistanceJoint2DComponent");
+        registerComponent<FixedJoint2DComponent>("FixedJoint2DComponent");
+        registerComponent<RevoluteJoint2DComponent>("RevoluteJoint2DComponent");
+        registerComponent<SliderJoint2DComponent>("SliderJoint2DComponent");
+        registerComponent<WheelJoint2DComponent>("WheelJoint2DComponent");
         registerComponent<FoliageRendererComponent>("FoliageRendererComponent");
         registerComponent<PointLightComponent>("PointLightComponent");
         registerComponent<SpotLightComponent>("SpotLightComponent");

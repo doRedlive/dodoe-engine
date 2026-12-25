@@ -334,6 +334,14 @@ namespace dodoe {
         }
     }
 
+    void PhysicsWorld::resetAccumulator() {
+        if (!m_impl) {
+            return;
+        }
+        m_impl->accumulator = 0.0f;
+        m_impl->last_step_count = 0;
+    }
+
     void PhysicsWorld::takeContactEvents(DynamicArray<ContactEvent>& out_events) {
         DO_PROFILE_SCOPE_CATEGORY("PhysicsWorld::takeContactEvents", "physics");
         out_events.clear();

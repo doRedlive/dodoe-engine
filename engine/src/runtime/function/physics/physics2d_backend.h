@@ -9,6 +9,7 @@
 #include "runtime/function/world/components.h"
 #include "runtime/function/world/entity.h"
 #include "runtime/function/world/registry.h"
+#include "runtime/function/world/registry_connection.h"
 
 namespace dodoe {
 
@@ -61,31 +62,31 @@ namespace dodoe {
             UnorderedMap<UInt32, SliderJoint2dSnapshot> slider_joint_snapshot_umap{};
             UnorderedMap<UInt32, WheelJoint2dSnapshot> wheel_joint_snapshot_umap{};
             DynamicArray<Collision2DEvent> collision_events{};
-            entt::connection rb2d_construct{};
-            entt::connection rb2d_destroy{};
-            entt::connection box_construct{};
-            entt::connection box_destroy{};
-            entt::connection capsule_construct{};
-            entt::connection capsule_destroy{};
-            entt::connection circle_construct{};
-            entt::connection circle_destroy{};
-            entt::connection edge_construct{};
-            entt::connection edge_destroy{};
-            entt::connection polygon_construct{};
-            entt::connection polygon_destroy{};
-            entt::connection distance_joint_construct{};
-            entt::connection distance_joint_destroy{};
-            entt::connection fixed_joint_construct{};
-            entt::connection fixed_joint_destroy{};
-            entt::connection revolute_joint_construct{};
-            entt::connection revolute_joint_destroy{};
-            entt::connection slider_joint_construct{};
-            entt::connection slider_joint_destroy{};
-            entt::connection wheel_joint_construct{};
-            entt::connection wheel_joint_destroy{};
+            ComponentConnection rb2d_construct{};
+            ComponentConnection rb2d_destroy{};
+            ComponentConnection box_construct{};
+            ComponentConnection box_destroy{};
+            ComponentConnection capsule_construct{};
+            ComponentConnection capsule_destroy{};
+            ComponentConnection circle_construct{};
+            ComponentConnection circle_destroy{};
+            ComponentConnection edge_construct{};
+            ComponentConnection edge_destroy{};
+            ComponentConnection polygon_construct{};
+            ComponentConnection polygon_destroy{};
+            ComponentConnection distance_joint_construct{};
+            ComponentConnection distance_joint_destroy{};
+            ComponentConnection fixed_joint_construct{};
+            ComponentConnection fixed_joint_destroy{};
+            ComponentConnection revolute_joint_construct{};
+            ComponentConnection revolute_joint_destroy{};
+            ComponentConnection slider_joint_construct{};
+            ComponentConnection slider_joint_destroy{};
+            ComponentConnection wheel_joint_construct{};
+            ComponentConnection wheel_joint_destroy{};
         };
 
-        UnorderedMap<entt::registry*, State> m_registry_state_umap{};
+        UnorderedMap<Registry*, State> m_registry_state_umap{};
 
     public:
         void attach(Registry& reg);
@@ -116,65 +117,65 @@ namespace dodoe {
         Bool colliderDistance(Registry& reg, const Entity& a, const Entity& b, Float& out_distance) const;
 
     private:
-        State& getRegistryState(entt::registry& registry);
+        State& getRegistryState(Registry& registry);
 
-        void onConstructRigidbody2d(entt::registry& registry, entt::entity entity);
-        void onDestroyRigidbody2d(entt::registry& registry, entt::entity entity);
-        void onConstructBoxCollider2d(entt::registry& registry, entt::entity entity);
-        void onDestroyBoxCollider2d(entt::registry& registry, entt::entity entity);
-        void onConstructCapsuleCollider2d(entt::registry& registry, entt::entity entity);
-        void onDestroyCapsuleCollider2d(entt::registry& registry, entt::entity entity);
-        void onConstructCircleCollider2d(entt::registry& registry, entt::entity entity);
-        void onDestroyCircleCollider2d(entt::registry& registry, entt::entity entity);
-        void onConstructEdgeCollider2d(entt::registry& registry, entt::entity entity);
-        void onDestroyEdgeCollider2d(entt::registry& registry, entt::entity entity);
-        void onConstructPolygonCollider2d(entt::registry& registry, entt::entity entity);
-        void onDestroyPolygonCollider2d(entt::registry& registry, entt::entity entity);
-        void onConstructDistanceJoint2d(entt::registry& registry, entt::entity entity);
-        void onDestroyDistanceJoint2d(entt::registry& registry, entt::entity entity);
-        void onConstructFixedJoint2d(entt::registry& registry, entt::entity entity);
-        void onDestroyFixedJoint2d(entt::registry& registry, entt::entity entity);
-        void onConstructRevoluteJoint2d(entt::registry& registry, entt::entity entity);
-        void onDestroyRevoluteJoint2d(entt::registry& registry, entt::entity entity);
-        void onConstructSliderJoint2d(entt::registry& registry, entt::entity entity);
-        void onDestroySliderJoint2d(entt::registry& registry, entt::entity entity);
-        void onConstructWheelJoint2d(entt::registry& registry, entt::entity entity);
-        void onDestroyWheelJoint2d(entt::registry& registry, entt::entity entity);
+        void onConstructRigidbody2d(Registry& registry, const Entity& entity);
+        void onDestroyRigidbody2d(Registry& registry, const Entity& entity);
+        void onConstructBoxCollider2d(Registry& registry, const Entity& entity);
+        void onDestroyBoxCollider2d(Registry& registry, const Entity& entity);
+        void onConstructCapsuleCollider2d(Registry& registry, const Entity& entity);
+        void onDestroyCapsuleCollider2d(Registry& registry, const Entity& entity);
+        void onConstructCircleCollider2d(Registry& registry, const Entity& entity);
+        void onDestroyCircleCollider2d(Registry& registry, const Entity& entity);
+        void onConstructEdgeCollider2d(Registry& registry, const Entity& entity);
+        void onDestroyEdgeCollider2d(Registry& registry, const Entity& entity);
+        void onConstructPolygonCollider2d(Registry& registry, const Entity& entity);
+        void onDestroyPolygonCollider2d(Registry& registry, const Entity& entity);
+        void onConstructDistanceJoint2d(Registry& registry, const Entity& entity);
+        void onDestroyDistanceJoint2d(Registry& registry, const Entity& entity);
+        void onConstructFixedJoint2d(Registry& registry, const Entity& entity);
+        void onDestroyFixedJoint2d(Registry& registry, const Entity& entity);
+        void onConstructRevoluteJoint2d(Registry& registry, const Entity& entity);
+        void onDestroyRevoluteJoint2d(Registry& registry, const Entity& entity);
+        void onConstructSliderJoint2d(Registry& registry, const Entity& entity);
+        void onDestroySliderJoint2d(Registry& registry, const Entity& entity);
+        void onConstructWheelJoint2d(Registry& registry, const Entity& entity);
+        void onDestroyWheelJoint2d(Registry& registry, const Entity& entity);
 
-        b2BodyId createBody(State& state, entt::registry& registry, entt::entity entity);
-        void destroyBody(State& state, entt::entity entity);
+        b2BodyId createBody(State& state, Registry& registry, const Entity& entity);
+        void destroyBody(State& state, const Entity& entity);
         b2BodyId findJointTargetBody(State& state, const UUID target_entity_uuid) const;
-        void destroyBoxShape(State& state, entt::entity entity);
-        void destroyCapsuleShape(State& state, entt::entity entity);
-        void destroyCircleShape(State& state, entt::entity entity);
-        void destroyEdgeShape(State& state, entt::entity entity);
-        void destroyPolygonShape(State& state, entt::entity entity);
-        void destroyShapes(State& state, entt::entity entity);
-        void createBoxShape(State& state, entt::registry& registry, entt::entity entity);
-        void createCapsuleShape(State& state, entt::registry& registry, entt::entity entity);
-        void createCircleShape(State& state, entt::registry& registry, entt::entity entity);
-        void createEdgeShape(State& state, entt::registry& registry, entt::entity entity);
-        void createPolygonShape(State& state, entt::registry& registry, entt::entity entity);
-        void createDistanceJoint(State& state, entt::registry& registry, entt::entity entity);
-        void createFixedJoint(State& state, entt::registry& registry, entt::entity entity);
-        void createRevoluteJoint(State& state, entt::registry& registry, entt::entity entity);
-        void createSliderJoint(State& state, entt::registry& registry, entt::entity entity);
-        void createWheelJoint(State& state, entt::registry& registry, entt::entity entity);
-        void destroyDistanceJoint(State& state, entt::entity entity);
-        void destroyFixedJoint(State& state, entt::entity entity);
-        void destroyRevoluteJoint(State& state, entt::entity entity);
-        void destroySliderJoint(State& state, entt::entity entity);
-        void destroyWheelJoint(State& state, entt::entity entity);
-        void rebuildShapes(State& state, entt::registry& registry, entt::entity entity);
-        void applyRequests(State& state, entt::registry& registry);
-        void updateRuntimeParams(State& state, entt::registry& registry);
-        void updateJoints(State& state, entt::registry& registry);
-        void syncTransform(State& state, entt::registry& registry);
-        void processCollisionEvents(State& state, entt::registry& registry);
+        void destroyBoxShape(State& state, const Entity& entity);
+        void destroyCapsuleShape(State& state, const Entity& entity);
+        void destroyCircleShape(State& state, const Entity& entity);
+        void destroyEdgeShape(State& state, const Entity& entity);
+        void destroyPolygonShape(State& state, const Entity& entity);
+        void destroyShapes(State& state, const Entity& entity);
+        void createBoxShape(State& state, Registry& registry, const Entity& entity);
+        void createCapsuleShape(State& state, Registry& registry, const Entity& entity);
+        void createCircleShape(State& state, Registry& registry, const Entity& entity);
+        void createEdgeShape(State& state, Registry& registry, const Entity& entity);
+        void createPolygonShape(State& state, Registry& registry, const Entity& entity);
+        void createDistanceJoint(State& state, Registry& registry, const Entity& entity);
+        void createFixedJoint(State& state, Registry& registry, const Entity& entity);
+        void createRevoluteJoint(State& state, Registry& registry, const Entity& entity);
+        void createSliderJoint(State& state, Registry& registry, const Entity& entity);
+        void createWheelJoint(State& state, Registry& registry, const Entity& entity);
+        void destroyDistanceJoint(State& state, const Entity& entity);
+        void destroyFixedJoint(State& state, const Entity& entity);
+        void destroyRevoluteJoint(State& state, const Entity& entity);
+        void destroySliderJoint(State& state, const Entity& entity);
+        void destroyWheelJoint(State& state, const Entity& entity);
+        void rebuildShapes(State& state, Registry& registry, const Entity& entity);
+        void applyRequests(State& state, Registry& registry);
+        void updateRuntimeParams(State& state, Registry& registry);
+        void updateJoints(State& state, Registry& registry);
+        void syncTransform(State& state, Registry& registry);
+        void processCollisionEvents(State& state, Registry& registry);
 
         static b2BodyType RigidbodyTypeToBox2dType(Rigidbody2DComponent::BodyType type);
         static UInt32 ShapeToEntity(const b2ShapeId shape_id);
-        static Bool IsSensorEntity(entt::registry& registry, UInt32 entity_key);
+        static Bool IsSensorEntity(const Registry& registry, UInt32 entity_key);
     };
 
 } // dodoe

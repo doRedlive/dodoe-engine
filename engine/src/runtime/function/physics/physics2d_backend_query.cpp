@@ -19,28 +19,28 @@ namespace dodoe {
             UInt32 mask{ 0xFFFFFFFFu };
         };
 
-        ColliderFilter2D ReadColliderFilter2D(const entt::registry& registry, const entt::entity entity) {
+        ColliderFilter2D ReadColliderFilter2D(const Registry& registry, const UInt32 entity_key) {
             ColliderFilter2D filter{};
-            if (const auto* c = registry.try_get<BoxCollider2DComponent>(entity)) {
+            if (const auto* c = registry.try_get<BoxCollider2DComponent>(entity_key)) {
                 filter.layer = c->layer; filter.mask = c->mask;
-            } else if (const auto* c = registry.try_get<CapsuleCollider2DComponent>(entity)) {
+            } else if (const auto* c = registry.try_get<CapsuleCollider2DComponent>(entity_key)) {
                 filter.layer = c->layer; filter.mask = c->mask;
-            } else if (const auto* c = registry.try_get<CircleCollider2DComponent>(entity)) {
+            } else if (const auto* c = registry.try_get<CircleCollider2DComponent>(entity_key)) {
                 filter.layer = c->layer; filter.mask = c->mask;
-            } else if (const auto* c = registry.try_get<EdgeCollider2DComponent>(entity)) {
+            } else if (const auto* c = registry.try_get<EdgeCollider2DComponent>(entity_key)) {
                 filter.layer = c->layer; filter.mask = c->mask;
-            } else if (const auto* c = registry.try_get<PolygonCollider2DComponent>(entity)) {
+            } else if (const auto* c = registry.try_get<PolygonCollider2DComponent>(entity_key)) {
                 filter.layer = c->layer; filter.mask = c->mask;
             }
             filter.mask = PhysicsLayerTable::Self().resolveMask(filter.layer, filter.mask);
             return filter;
         }
 
-        Bool PassesQueryFilter(const UInt32 entity, const entt::registry& registry, const Query2DFilter& filter) {
-            if (entity == filter.exclude_entity) {
+        Bool PassesQueryFilter(const UInt32 entity_key, const Registry& registry, const Query2DFilter& filter) {
+            if (entity_key == filter.exclude_entity) {
                 return false;
             }
-            const ColliderFilter2D collider = ReadColliderFilter2D(registry, static_cast<entt::entity>(entity));
+            const ColliderFilter2D collider = ReadColliderFilter2D(registry, entity_key);
             return (collider.layer & filter.mask) != 0 && (filter.layer & collider.mask) != 0;
         }
 
@@ -53,10 +53,9 @@ namespace dodoe {
 
         void AppendCastHits(const DynamicArray<Raycast2DHit>& raw_hits, Registry& reg, const Query2DFilter& filter,
                             DynamicArray<RaycastHit2D>& out_hits) {
-            auto& raw_reg = reg.raw();
             for (const Raycast2DHit& raw_hit : raw_hits) {
                 const UInt32 entity = ShapeIdToEntity(raw_hit.shape);
-                if (entity == 0 || !PassesQueryFilter(entity, raw_reg, filter)) {
+                if (entity == 0 || !PassesQueryFilter(entity, reg, filter)) {
                     continue;
                 }
                 RaycastHit2D hit;
@@ -90,10 +89,9 @@ namespace dodoe {
         DynamicArray<b2ShapeId> raw_shapes{};
         world_2d->overlapAABB(center, half_size, filter, raw_shapes);
 
-        auto& raw_reg = reg.raw();
         for (const auto& shape : raw_shapes) {
             const UInt32 entity = ShapeToEntity(shape);
-            if (entity == 0 || !PassesQueryFilter(entity, raw_reg, filter)) continue;
+            if (entity == 0 || !PassesQueryFilter(entity, reg, filter)) continue;
             out_entities.push_back(entity);
         }
     }
@@ -147,8 +145,8 @@ namespace dodoe {
         if (!a.valid() || !b.valid()) return;
         auto* world_2d = GetPhysicsSystem()->getWorld2d();
         if (!world_2d) return;
-        const UInt32 key_a = static_cast<UInt32>(GetEntityHandle_Help(a));
-        const UInt32 key_b = static_cast<UInt32>(GetEntityHandle_Help(b));
+        const UInt32 key_a = static_cast<UInt32>(a);
+        const UInt32 key_b = static_cast<UInt32>(b);
         world_2d->setCollisionIgnored(key_a, key_b, ignore);
     }
 
@@ -210,7 +208,7 @@ namespace dodoe {
         return b2Body_GetAngularVelocity(body_id);
     }
 
-    void Physics2DBackend::applyRequests(State& state, entt::registry& registry) {
+    void Physics2DBackend::applyRequests(State& state, Registry& registry) {
         for (auto entity : registry.view<Rigidbody2DComponent, SetVelocity2DRequest>()) {
             const UInt32 key = static_cast<UInt32>(entity);
             const auto body_it = state.body_umap.find(key);
@@ -297,7 +295,7 @@ namespace dodoe {
         registry.clear<ApplyAngularImpulse2DRequest>();
     }
 
-    void Physics2DBackend::syncTransform(State& state, entt::registry& registry) {
+    void Physics2DBackend::syncTransform(State& state, Registry& registry) {
         for (auto entity : registry.view<Rigidbody2DComponent, TransformComponent>()) {
             const UInt32 key = static_cast<UInt32>(entity);
             const auto body_it = state.body_umap.find(key);
@@ -338,7 +336,7 @@ namespace dodoe {
         }
     }
 
-    void Physics2DBackend::processCollisionEvents(State& state, entt::registry& registry) {
+    void Physics2DBackend::processCollisionEvents(State& state, Registry& registry) {
         auto* world_2d = GetPhysicsSystem()->getWorld2d();
         if (!world_2d) {
             return;
@@ -374,21 +372,20 @@ namespace dodoe {
         return static_cast<UInt32>(reinterpret_cast<uintptr_t>(b2Shape_GetUserData(shape_id)));
     }
 
-    Bool Physics2DBackend::IsSensorEntity(entt::registry& registry, const UInt32 entity_key) {
-        const entt::entity entity = static_cast<entt::entity>(entity_key);
-        if (const auto* c = registry.try_get<BoxCollider2DComponent>(entity)) {
+    Bool Physics2DBackend::IsSensorEntity(const Registry& registry, const UInt32 entity_key) {
+        if (const auto* c = registry.try_get<BoxCollider2DComponent>(entity_key)) {
             if (c->is_sensor) return true;
         }
-        if (const auto* c = registry.try_get<CapsuleCollider2DComponent>(entity)) {
+        if (const auto* c = registry.try_get<CapsuleCollider2DComponent>(entity_key)) {
             if (c->is_sensor) return true;
         }
-        if (const auto* c = registry.try_get<CircleCollider2DComponent>(entity)) {
+        if (const auto* c = registry.try_get<CircleCollider2DComponent>(entity_key)) {
             if (c->is_sensor) return true;
         }
-        if (const auto* c = registry.try_get<EdgeCollider2DComponent>(entity)) {
+        if (const auto* c = registry.try_get<EdgeCollider2DComponent>(entity_key)) {
             if (c->is_sensor) return true;
         }
-        if (const auto* c = registry.try_get<PolygonCollider2DComponent>(entity)) {
+        if (const auto* c = registry.try_get<PolygonCollider2DComponent>(entity_key)) {
             if (c->is_sensor) return true;
         }
         return false;

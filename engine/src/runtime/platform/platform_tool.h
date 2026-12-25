@@ -13,6 +13,7 @@ namespace dodoe {
         static bool BuildCSharpAssembly(const FsPath& asset_directory,
             const FsPath& output_directory,
             const String& assembly_name);
+        static String LastBuildOutput();
     };
 
 } // dodoe

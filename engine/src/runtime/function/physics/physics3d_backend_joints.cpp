@@ -68,8 +68,7 @@ namespace dodoe {
 
     } // namespace
 
-    UInt64 Physics3DBackend::ResolveTargetBodyHandle(State& state, entt::registry& registry, const UUID target_entity_uuid) const {
-        (void)registry;
+    UInt64 Physics3DBackend::ResolveTargetBodyHandle(State& state, const UUID target_entity_uuid) const {
         if (!state.scene_context || !target_entity_uuid.isValid()) {
             return 0;
         }
@@ -77,7 +76,7 @@ namespace dodoe {
         if (!target_entity.valid()) {
             return 0;
         }
-        const UInt32 target_key = static_cast<UInt32>(GetEntityHandle_Help(target_entity));
+        const UInt32 target_key = static_cast<UInt32>(target_entity);
         const auto body_it = state.entities.find(target_key);
         if (body_it == state.entities.end()) {
             return 0;
@@ -85,7 +84,7 @@ namespace dodoe {
         return body_it->second.body;
     }
 
-    void Physics3DBackend::createJoint3D(State& state, entt::registry& registry, const entt::entity entity) {
+    void Physics3DBackend::createJoint3D(State& state, Registry& registry, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         const auto body_it = state.entities.find(key);
         if (body_it == state.entities.end() || body_it->second.body == 0) {
@@ -99,7 +98,7 @@ namespace dodoe {
             return;
         }
         const auto& joint = registry.get<Joint3DComponent>(entity);
-        const UInt64 target_body = ResolveTargetBodyHandle(state, registry, joint.target_entity);
+        const UInt64 target_body = ResolveTargetBodyHandle(state, joint.target_entity);
         if (target_body == 0) {
             return;
         }
@@ -110,7 +109,7 @@ namespace dodoe {
         state.joint_snapshot_umap[key] = MakeJointSnapshot(joint);
     }
 
-    void Physics3DBackend::destroyJoint3D(State& state, const entt::entity entity) {
+    void Physics3DBackend::destroyJoint3D(State& state, const Entity& entity) {
         const UInt32 key = static_cast<UInt32>(entity);
         if (const auto it = state.joint_umap.find(key); it != state.joint_umap.end()) {
             if (auto* world = GetPhysicsSystem()->getWorld3d()) {
@@ -122,7 +121,7 @@ namespace dodoe {
         state.broken_joint_keys.erase(key);
     }
 
-    void Physics3DBackend::updateJoints(State& state, entt::registry& registry) {
+    void Physics3DBackend::updateJoints(State& state, Registry& registry) {
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (!world) {
             return;

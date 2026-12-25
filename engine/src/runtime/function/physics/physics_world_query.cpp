@@ -4,6 +4,7 @@
 
 #include <Jolt/Jolt.h>
 
+#include <Jolt/Physics/Body/BodyFilter.h>
 #include <Jolt/Physics/Body/BodyLock.h>
 #include <Jolt/Physics/Body/BodyManager.h>
 #include <Jolt/Physics/Collision/CastResult.h>
@@ -30,6 +31,28 @@ namespace dodoe {
 
     namespace {
 
+        // Rejects bodies that do not pass the logical layer/mask filter before narrowphase runs.
+        // Works for both all-hit and closest-hit collectors; hit results are still re-checked after collection.
+        class QueryBodyFilter final : public JPH::BodyFilter {
+        public:
+            QueryBodyFilter(const PhysicsWorld::Impl& impl, const Query3dFilter& filter)
+                : m_impl(impl), m_filter(filter) {}
+
+            bool ShouldCollide(const JPH::BodyID& inBodyID) const override {
+                const UInt64 handle = physics_internal::JoltBodyToLogicalHandle(
+                    m_impl, inBodyID.GetIndexAndSequenceNumber());
+                if (handle == 0) {
+                    return false;
+                }
+                const LogicalBody* body = physics_internal::FindBody(m_impl, handle);
+                return body != nullptr && physics_internal::MatchesQueryFilter(*body, m_filter);
+            }
+
+        private:
+            const PhysicsWorld::Impl& m_impl;
+            const Query3dFilter& m_filter;
+        };
+
         void CastShapeImpl(const PhysicsWorld::Impl& impl, const JPH::Shape* shape, const JPH::Vec3& scale,
                            const JPH::RMat44& start, const JPH::Vec3& displacement, const Query3dFilter& filter,
                            DynamicArray<ShapeCastHit>& out_hits) {
@@ -37,11 +60,15 @@ namespace dodoe {
             settings.SetBackFaceMode(JPH::EBackFaceMode::IgnoreBackFaces);
             JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
             const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+            const JPH::DefaultBroadPhaseLayerFilter broad_phase_filter(
+                impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer);
+            const JPH::DefaultObjectLayerFilter object_layer_filter(
+                impl.object_layer_pair, jolt_util::kDefaultObjectLayer);
+            const QueryBodyFilter body_filter(impl, filter);
             const JPH::RShapeCast shape_cast(shape, scale, start, displacement);
             query.CastShape(
                 shape_cast, settings, JPH::Vec3::sZero(), collector,
-                JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
-                JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+                broad_phase_filter, object_layer_filter, body_filter);
             collector.Sort();
             for (const JPH::ShapeCastResult& result : collector.mHits) {
                 const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
@@ -76,11 +103,17 @@ namespace dodoe {
         const JPH::RRayCast ray(jolt_util::ToVec3(origin), jolt_util::ToVec3(direction) * max_distance);
         JPH::RayCastSettings settings;
         settings.SetBackFaceMode(JPH::EBackFaceMode::IgnoreBackFaces);
+        const JPH::DefaultBroadPhaseLayerFilter broad_phase_filter(
+            impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer);
+        const JPH::DefaultObjectLayerFilter object_layer_filter(
+            impl.object_layer_pair, jolt_util::kDefaultObjectLayer);
+        const QueryBodyFilter body_filter(impl, filter);
+        // Raycast keeps returning every hit sorted by fraction (closest first); callers that only
+        // need the first hit read out_hits.front(). This matches Physics2DWorld::raycast semantics.
         JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
         query.CastRay(
             ray, settings, collector,
-            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
-            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+            broad_phase_filter, object_layer_filter, body_filter);
         collector.Sort();
         const JPH::BodyLockInterface& lock_interface = impl.system.GetBodyLockInterface();
         for (const JPH::RayCastResult& result : collector.mHits) {
@@ -151,13 +184,17 @@ namespace dodoe {
         collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+        const JPH::DefaultBroadPhaseLayerFilter broad_phase_filter(
+            impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer);
+        const JPH::DefaultObjectLayerFilter object_layer_filter(
+            impl.object_layer_pair, jolt_util::kDefaultObjectLayer);
+        const QueryBodyFilter body_filter(impl, filter);
         query.CollideShape(
             impl.unit_box_shape.GetPtr(),
             JPH::Vec3(half_extents.x * 2.0f, half_extents.y * 2.0f, half_extents.z * 2.0f),
             JPH::RMat44::sRotationTranslation(jolt_util::ToQuat(rotation), jolt_util::ToVec3(center)),
             collide_settings, JPH::Vec3::sZero(), collector,
-            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
-            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+            broad_phase_filter, object_layer_filter, body_filter);
         collector.Sort();
         for (const JPH::CollideShapeResult& result : collector.mHits) {
             const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
@@ -186,12 +223,16 @@ namespace dodoe {
         collide_settings.mBackFaceMode = JPH::EBackFaceMode::CollideWithBackFaces;
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
         const JPH::NarrowPhaseQuery& query = impl.system.GetNarrowPhaseQuery();
+        const JPH::DefaultBroadPhaseLayerFilter broad_phase_filter(
+            impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer);
+        const JPH::DefaultObjectLayerFilter object_layer_filter(
+            impl.object_layer_pair, jolt_util::kDefaultObjectLayer);
+        const QueryBodyFilter body_filter(impl, filter);
         query.CollideShape(
             impl.unit_sphere_shape.GetPtr(), JPH::Vec3::sReplicate(radius * 2.0f),
             JPH::RMat44::sRotationTranslation(JPH::Quat::sIdentity(), jolt_util::ToVec3(center)),
             collide_settings, JPH::Vec3::sZero(), collector,
-            JPH::DefaultBroadPhaseLayerFilter(impl.object_vs_broad_phase, jolt_util::kDefaultObjectLayer),
-            JPH::DefaultObjectLayerFilter(impl.object_layer_pair, jolt_util::kDefaultObjectLayer));
+            broad_phase_filter, object_layer_filter, body_filter);
         collector.Sort();
         for (const JPH::CollideShapeResult& result : collector.mHits) {
             const UInt64 body_handle = physics_internal::JoltBodyToLogicalHandle(
