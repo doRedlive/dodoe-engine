@@ -1,7 +1,7 @@
 # Cakery Workspace / Tab 系统规格（UE5 式工作区交互，保留现有视觉风格）
 
-状态：第一版已落地（2026-12-24；见文末 §9 实现状态）
-日期：2026-12-24
+状态：第一版已落地（2026-12-24；见文末 §9 实现状态）；2026-12-25 补充 §4.1“双布局模式”（Classic / Collapsible）
+日期：2026-12-25（初版 2026-12-24）
 范围：`engine/src/editor/ui/shell/`、`engine/src/editor/ui/panels/`、`engine/src/editor/ui/common/`、`engine/src/editor/core/application/`、`engine/src/editor/presentation/`、`engine/res/editor/themes/`、`engine/res/editor/config/`
 
 相关文档：[cakery-unity-editor-alignment.md](cakery-unity-editor-alignment.md)（差距评估与需求判定）、[cakery-editor-followups.md](cakery-editor-followups.md)、[dodoe-prefab-system.md](dodoe-prefab-system.md)
@@ -19,6 +19,7 @@
 - 任意 Tab/面板可最大化与还原；最大化是几何覆盖，不改变 Dock 树与隐藏状态。
 - 整个工作区（Dock 树、尺寸、可见/隐藏、最大化、Tab 顺序）可保存为命名布局预设、切换、重置、按项目恢复。
 - 保持现有视觉风格与主题体系，不引入新 UI 框架。
+- 提供两种可切换的**布局模式**（§4.1）：`classic`（Unity 式：面板常驻、无面板级折叠/边缘条，默认）与 `collapsible`（UE 式：面板可收起为边缘条）；切换即时生效、不重启、不丢面板状态。
 
 **非目标**
 
@@ -51,6 +52,21 @@
 3. 亮色主题修复时把 `cakery-workspace.qss` 的规则同步纳入（当前 `ThemeController.cpp:77-82` 在亮色下跳过了 workspace 样式），但**暗色紫色圆角是默认与基准**。
 4. Tab 头、边缘隐藏条、面板标题按钮、最大化的浮动覆盖层也必须是圆角紫色风格（不是 ADS/Qt 默认外观）。
 
+### 2.1 工具栏分组与状态 token（2026-12-25 补充）
+
+工具栏改为 Unity/UE 式分组后，新增原语与 token（样式落点 `cakery-workspace.qss`，亮色对应覆盖在 `cakery-light.qss`）：
+
+| 原语 | 属性/选择器 | 规格 |
+|---|---|---|
+| 分组容器 | `QWidget#toolbarGroup` | `#21222c` 底、`1px #343746` 描边、`7px` 圆角；主工具栏内按钮 `28×28`、icon `16px` |
+| 组内按钮 | `QToolButton#toolbarToolButton` / `#runtimeToolButton` | 默认透明；hover `#343746` + `#44475a`；checked `#44475a` + `#bd93f9`；工具语义色沿用 translate `#8be9fd` / rotate `#ff79c6` / scale `#ffb86c` |
+| 组间分隔 | `QWidget#toolbarSeparator` | `1px × 18px`、`#44475a` |
+| 下拉按钮 | `QToolButton#toolbarMenuButton` / `#workspaceToolbarButton` | `28×28`，`InstantPopup`，hover `#343746` |
+| 视口栏 | `QWidget#sceneToolbar` + 组内 `#toolbarGroup` | 底 `#21222c`、`border-bottom 1px #343746`；组底 `#282a36`；只保留视图开关（2D / Frame Selected）与场景名 |
+| Play 状态 | `#sceneViewportHost[playState]` / `#gameViewportHost[playState]` | `playing` → `2px #50fa7b`；`paused` → `2px #f1fa8c`；`edit` → 无边框 |
+
+说明：暗色（`cakery-dark` / `cakery-color`）由 `cakery-workspace.qss` 提供上述样式；亮色目前不加载 workspace 样式，因此同一组规则在 `cakery-light.qss` 中以浅色 token 重复定义，避免亮色工具栏失去分组外观。亮色下完整纳入 workspace 样式仍待后续专门一轮处理。
+
 ---
 
 ## 3. 术语与状态模型
@@ -69,7 +85,7 @@
 
 | 层 | 内容 | 存储位置/键 |
 |---|---|---|
-| L1 工作区布局 | Dock 树、尺寸、Tab 顺序、隐藏/自动隐藏、最大化 Tab | 用户+项目级布局文件（支持命名预设、版本号） |
+| L1 工作区布局 | Dock 树、尺寸、Tab 顺序、隐藏/自动隐藏、最大化 Tab、布局模式 `layoutMode`（`classic` / `collapsible`） | 用户+项目级布局文件（支持命名预设、版本号） |
 | L2 面板内分区展开状态 | Inspector 组件/类别折叠、Project 过滤区、自定义面板 section | 按面板类型（必要时叠加实体/资产 uuid）；当前 Inspector 的“按索引内存记忆”改为按 uuid 持久化 |
 | L3 树节点展开 | Hierarchy、Project 目录树 | 按场景 / 按项目 |
 | L4 文档列表（可选） | 上次打开的内容编辑器 Tab | 会话恢复开关控制；默认不恢复或只恢复场景 |
@@ -116,6 +132,22 @@
 - **W14 键盘与焦点**：`Ctrl+W` 关闭当前 Tab；`Ctrl+Tab`/`Ctrl+Shift+Tab` 循环 Main Stack；`Ctrl+Shift+W` 关闭所有文档 Tab；最大化/还原快捷键可配置；Tab 获得焦点时快捷键作用域正确（不与 ScriptPanel/Hierarchy 的快捷键冲突）。
 - **W15 错误与空态**：打开不存在的资产/失败编辑时的提示；布局恢复失败的回退提示；隐藏所有面板后 Workbench 仍需保有 Main Stack（Scene）。
 
+### 4.1 双布局模式（W16–W20，2026-12-25 补充）
+
+**目标**：同时保留 Unity 式“面板常驻、无面板级折叠”的默认体验与 UE5 式“面板可收起为边缘条”的体验，作为正交于布局预设的 `layoutMode` 切换。需求背景与验收细节见 [cakery-unity-editor-alignment.md](cakery-unity-editor-alignment.md) §2.4.3。
+
+| 能力 | `classic`（Unity 式，**默认**） | `collapsible`（UE 式） |
+|---|---|---|
+| 面板级自动隐藏 / 边缘条 / 标题栏 pin 按钮 | 禁用（无入口、无边缘条；布局中不出现 auto-hidden 面板） | 启用 |
+| 最大化/还原、拖拽停靠/浮动、Main Stack 文档 Tab、面板内 `CollapsibleSection` | 保留 | 保留 |
+| 默认几何 | 两者共用同一套 Unity 式默认几何（Hierarchy 左、Inspector 右、Scene 中、Project/Console/History 底部 Tab 组） | 同左（UE 风格几何/Content Drawer 化留作后续可选项） |
+
+- **W16 切换入口与方式**：`Window > Layout > Layout Mode` 互斥勾选 `Classic (Unity-style)` / `Collapsible (UE-style)`；`WorkspaceController::setLayoutMode(mode)` 统一入口（可另在状态栏/工具栏提供快捷按钮）。切换即时生效：**不重启、不重建 `CDockManager`、不销毁任何 View/ViewModel**（树展开、搜索词、滚动、选择、未保存编辑全部保留）。
+- **W17 Classic 约束**：`classic` 模式下不提供任何面板级自动隐藏入口（标题栏 pin、Window 菜单 Auto Hide、Tab 右键 Auto Hide 均隐藏/禁用）；若从 `collapsible` 切换过来，**先将所有 auto-hidden 面板 pin 回原停靠区**（锚点丢失则回 home），再关闭折叠能力；普通隐藏（已关闭）状态、尺寸、最大化不变。
+- **W18 Collapsible 开启**：从 `classic` 切到 `collapsible` 只开启折叠能力（恢复 `DockWidgetPinnable`、标题栏/菜单入口），几何与可见性完全不变；何时收起由用户决定。
+- **W19 持久化**：布局信封顶层新增 `layoutMode: "classic" | "collapsible"`（信封版本 v4，文件名为 `*_workspace_v4.json`；不兼容旧 v3/v2 布局文件，旧文件忽略并回退默认布局）；命名预设与项目级 `layout_v1.json` 各自携带模式，切换预设时一并应用；`Default Layout` = `classic` 默认布局；`Reset Layout` 重置为当前模式的默认几何并保持当前模式；模式切换立即落盘（不等 3 秒防抖）。
+- **W20 实现约束（ADS）**：不运行时翻转 ADS 全局静态 flag（`CDockManager::setAutoHideConfigFlag` 需在创建 `CDockManager` 前调用，且 `AutoHideFeatureEnabled=false` 时 `restoreState` 会丢弃 auto-hide 容器，见 `DockContainerWidget.cpp:1131-1136`）。保持 flag 开启，在 `EditorWindow` 层门控：有效折叠能力 = `descriptor.autoHideable/pinnable && mode == collapsible`；进入 `classic` 时对所有 dock 执行 `dock->setAutoHide(false)` + `setFeature(DockWidgetPinnable, false)` + 隐藏各 DockArea 标题栏 `TitleBarButtonAutoHide` 按钮，并在 `restoreState` 后统一 normalize；进入 `collapsible` 时恢复该 feature 与按钮可见性。`EditorLayoutController::encodeEnvelope/decodeEnvelope` 增加 `layoutMode` 字段（信封 v4）。
+
 ---
 
 ## 5. 架构落地
@@ -148,6 +180,7 @@ ViewDescriptor
 {
   version: 1,
   presetName: "Default" | "<user>",
+  layoutMode: "classic" | "collapsible",
   layout: <dock tree: areas, groups, tab order, sizes, active tab>,
   hidden: ["hierarchy", ...],
   autoHidden: ["project", ...],
@@ -220,6 +253,7 @@ ViewDescriptor
 6. **dirty 与关闭确认**：内容编辑器打开且修改 → Tab 显示星号 → `Ctrl+W` 弹 Save/Discard/Cancel。
 7. **折叠持久化**：Inspector 折叠某组件 → 切换实体再切回 → 折叠状态保持；重启编辑器仍保持；重置布局不影响该状态。
 8. **键盘**：`Ctrl+W`、`Ctrl+Tab`、最大化/还原快捷键与 ScriptPanel/Hierarchy 面板内快捷键不冲突（场景获得焦点时的 ShortcutOverride 行为沿用现有测试思路）。
+9. **双布局模式**：默认 `classic` 下没有任何 pin/自动隐藏入口与边缘条（Window 菜单、Tab 右键、面板头均无）→ 切到 `collapsible` 把 Hierarchy 收起为边缘条 → 切回 `classic` 后 Hierarchy 自动回左栏常驻且尺寸不变 → 重启编辑器恢复 `classic`；`collapsible` 下保存预设 `UELike` 后切到 `classic` 预设，再切回 `UELike` 时模式与折叠状态一并恢复。
 
 ---
 
@@ -255,9 +289,10 @@ ViewDescriptor
 - `EditorWindow` 工作区 API：`openView / closeView / hideView / toggleAutoHideView / maximizeView / restoreMaximizedView / toggleMaximizeView / maximizedViewId / openDocumentTab / setDocumentDirty`。
 - **Main Stack 文档 Tab**：`openDocumentTab` 把新编辑器页面作为 Tab 加入 Scene 所在 Tab 组（重复打开只聚焦）；ADS `AllTabsHaveCloseButton` + `MiddleMouseButtonClosesTab` 打开，关闭按钮使用主题化 `x.svg` 图标（紫色圆角 hover）。
 - **Tab 头语义**：Tab 右键菜单（Maximize/Restore View、Auto Hide、Close、Close Others、Close All）；Scene/Script 标题随 dirty 状态显示 ` *`（`ScriptPanel::dirtyChanged` 驱动）。Document 视图使用 `CustomCloseHandling` 拦截关闭，Script 关闭前走未保存确认（`promptUnsavedScripts`）；Scene 不可关闭。
-- **隐藏/自动隐藏**：Tool 面板保留 ADS auto-hide 配置（标题栏 pin 按钮 → 边缘竖条收起/弹出）；`Window` 菜单勾选项显示/隐藏并恢复原位。
+- **隐藏/自动隐藏**：Tool 面板保留 ADS auto-hide 配置（标题栏 pin 按钮 → 边缘竖条收起/弹出）；`Window` 菜单勾选项显示/隐藏并恢复原位。当前 ADS 自动隐藏为全局启用、无模式区分（即 UE 式），§4.1 的 `classic` / `collapsible` 双布局模式已于 2026-12-25 落地（见下）。
+- **双布局模式（§4.1，2026-12-25）**：`Window > Layout > Layout Mode` 提供 `Classic (Unity-style)`（默认）与 `Collapsible (UE-style)` 互斥勾选；`EditorWindow::layoutMode()/setLayoutMode()` 切换即时生效、不重启、不销毁面板；`classic` 下 `applyLayoutModeCapabilities()` 会把 auto-hidden 面板 `setAutoHide(false)` 钉回原停靠区、清 `DockWidgetPinnable`、隐藏标题栏 `TitleBarButtonAutoHide` 并关闭我们的 Auto Hide 菜单入口，`collapsible` 下恢复；`EditorLayoutController` 布局信封升 v4（`layoutMode` 字段，`*_workspace_v4.json`，不兼容旧 v3/v2 文件）；预设携带模式，`Default Layout` = `classic` 默认布局，`Reset Layout` 保持当前模式。
 - **最大化/还原**：采用“快照 + 隐藏其它视图 + 还原快照”的几何覆盖实现（`Ctrl+Shift+Space`、Tab 右键菜单）；与隐藏状态正交，最大化期间不改写布局快照。
-- **布局持久化 v3**：`EditorLayoutController` 改为版本化 JSON 信封（base64 ADS 状态 + `maximizedView`），`QSaveFile` 原子写；AppData 下 `*_workspace_v3.json` 为上次会话布局，`*_workspace_presets/*.json` 为命名预设；兼容读取旧 `*_workspace_v2.state`。3 秒定时自动保存 + `closeEvent` 落盘，不再只在关闭时写；写失败/损坏回退默认布局。
+- **布局持久化 v4**：`EditorLayoutController` 使用版本化 JSON 信封（base64 ADS 状态 + `maximizedView` + `layoutMode`），`QSaveFile` 原子写；AppData 下 `*_workspace_v4.json` 为上次会话布局，`*_workspace_presets/*.json` 为命名预设（不兼容旧 v3/v2 文件，旧文件忽略并回退默认布局）。3 秒定时自动保存 + `closeEvent` 落盘，不再只在关闭时写；写失败/损坏回退默认布局。
 - **Window > Layout 菜单**：Default Layout、命名预设列表（当前预设勾选）、Save Layout As…（名称校验）、Reset Layout。
 - 视图注册表与 ADS `objectName` 解耦：`viewId` 用于 API/元数据，原 Dock `objectName` 保持不变以兼容旧布局。
 - **项目级布局与预设（第二轮）**：`<project>/ProjectSettings/Editor/Workspace/layout_v1.json` 与 `presets/<name>.json`；打开项目时 `EditorLayoutController::setProjectRoot` 生效，加载优先级为项目布局 > 用户布局 > 旧 v2 布局；拖拽/预设切换后同时写用户与项目文件；`Window > Layout` 预设列表合并项目与用户预设（同名项目优先）。
@@ -278,4 +313,4 @@ ViewDescriptor
 - 脚本编辑器草稿恢复（当前恢复范围仅场景文档）。
 - 自定义 `WorkspaceTabBar` / `WorkspacePanelHeader` / `EdgeAutoHideBar` 自绘组件（当前使用 ADS 原生标签 + 自动隐藏侧栏 + 标题栏自定义按钮，并套现有 QSS）。
 - 内容编辑器视图接入 Main Stack（材质/动画/粒子/Prefab Stage/UI 编辑器本身，属于其他计划）。
-- 未编写自动化测试（布局信封编解码、草稿恢复、最大化/隐藏组合不变式）。
+- 未编写自动化测试（布局信封编解码、草稿恢复、最大化/隐藏组合不变式、双布局模式切换与迁移）。
