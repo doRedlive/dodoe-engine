@@ -6,8 +6,10 @@ local W = config.world_width
 local H = config.world_height
 local D = config.world_depth
 
-local PLAYER_WALK_GRAVITY_SCALE = config.gravity / config.physics_world_gravity
-local PLAYER_WATER_GRAVITY_SCALE = config.water_gravity / config.physics_world_gravity
+local HALF_WIDTH = config.player_half_width
+local PLAYER_HEIGHT = config.player_height
+local EPSILON = 1e-4
+local MAX_SWEEP_STEP = 0.45
 
 local Player = {}
 Player.__index = Player
@@ -20,6 +22,7 @@ function Player.new()
     return setmetatable({
         mode = "walk",
         feet = { 0.0, 20.0, 0.0 },
+        velocity = { 0.0, 0.0, 0.0 },
         yaw = 0.0,
         pitch = -8.0,
         on_ground = false,
@@ -27,22 +30,7 @@ function Player.new()
         spawn_feet = { 0.0, 20.0, 0.0 },
         spawn_yaw = 0.0,
         spawn_pitch = -8.0,
-        body_entity = nil,
-        transform = nil,
-        rigidbody = nil,
-        capsule = nil,
-        gravity_scale = nil,
-        teleport_pending = false,
-        reset_velocity_pending = false,
     }, Player)
-end
-
-function Player:bindPhysics(body_entity, transform, rigidbody, capsule)
-    self.body_entity = body_entity
-    self.transform = transform
-    self.rigidbody = rigidbody
-    self.capsule = capsule
-    self.gravity_scale = rigidbody.gravity_scale
 end
 
 function Player:columnTop(blocks, x, z)
@@ -111,7 +99,7 @@ function Player:computeSpawn(blocks, house_site)
         table.sort(candidates, function(a, b) return a.score < b.score end)
         local best = candidates[1]
         feet_x = best.x - W * 0.5 + 0.5
-        feet_y = best.top + 1.0 + 1e-3
+        feet_y = best.top + 1.0 + EPSILON
         feet_z = best.z - D * 0.5 + 0.5
     else
         feet_x, feet_y, feet_z = 0.5, 20.0, 0.5
@@ -125,49 +113,119 @@ function Player:computeSpawn(blocks, house_site)
     self.spawn_pitch = -8.0
 end
 
-function Player:applyGravityScale(scale)
-    if self.gravity_scale == scale then return end
-    self.gravity_scale = scale
-    if self.rigidbody then
-        self.rigidbody.gravity_scale = scale
+-- Voxel AABB helpers. All collision is resolved directly against the block grid.
+function Player:aabbSolid(blocks, feet_x, feet_y, feet_z, half_width, height)
+    local min_x = feet_x - half_width
+    local max_x = feet_x + half_width
+    local min_y = feet_y
+    local max_y = feet_y + height
+    local min_z = feet_z - half_width
+    local max_z = feet_z + half_width
+    local x0 = math.floor(min_x + W * 0.5)
+    local x1 = math.floor(max_x + W * 0.5 - EPSILON)
+    local y0 = math.floor(min_y)
+    local y1 = math.floor(max_y - EPSILON)
+    local z0 = math.floor(min_z + D * 0.5)
+    local z1 = math.floor(max_z + D * 0.5 - EPSILON)
+    for y = y0, y1 do
+        for x = x0, x1 do
+            for z = z0, z1 do
+                if voxel.isSolid(blocks, x, y, z) then
+                    return true
+                end
+            end
+        end
     end
+    return false
 end
 
-function Player:syncFromBody()
-    if self.teleport_pending then
-        return
+function Player:resolveAxis(blocks, axis, sign)
+    local min_x = self.feet[1] - HALF_WIDTH
+    local max_x = self.feet[1] + HALF_WIDTH
+    local min_y = self.feet[2]
+    local max_y = self.feet[2] + PLAYER_HEIGHT
+    local min_z = self.feet[3] - HALF_WIDTH
+    local max_z = self.feet[3] + HALF_WIDTH
+    local x0 = math.floor(min_x + W * 0.5)
+    local x1 = math.floor(max_x + W * 0.5 - EPSILON)
+    local y0 = math.floor(min_y)
+    local y1 = math.floor(max_y - EPSILON)
+    local z0 = math.floor(min_z + D * 0.5)
+    local z1 = math.floor(max_z + D * 0.5 - EPSILON)
+    local best = nil
+    for y = y0, y1 do
+        for x = x0, x1 do
+            for z = z0, z1 do
+                if voxel.isSolid(blocks, x, y, z) then
+                    local clamp
+                    if axis == 1 then
+                        local cell_min = x - W * 0.5
+                        if sign > 0 then
+                            clamp = cell_min - HALF_WIDTH - EPSILON
+                        else
+                            clamp = cell_min + 1.0 + HALF_WIDTH + EPSILON
+                        end
+                    elseif axis == 2 then
+                        local cell_min = y
+                        if sign > 0 then
+                            clamp = cell_min - PLAYER_HEIGHT - EPSILON
+                        else
+                            clamp = cell_min + 1.0 + EPSILON
+                        end
+                    else
+                        local cell_min = z - D * 0.5
+                        if sign > 0 then
+                            clamp = cell_min - HALF_WIDTH - EPSILON
+                        else
+                            clamp = cell_min + 1.0 + HALF_WIDTH + EPSILON
+                        end
+                    end
+                    if best == nil or (sign > 0 and clamp < best) or (sign < 0 and clamp > best) then
+                        best = clamp
+                    end
+                end
+            end
+        end
     end
-    if self.rigidbody then
-        local position = self.rigidbody:getPosition()
-        self.feet[1] = position.x
-        self.feet[2] = position.y
-        self.feet[3] = position.z
-    end
+    return best
 end
 
-function Player:getVelocity()
-    if self.rigidbody then
-        local velocity = self.rigidbody:getVelocity()
-        return velocity.x, velocity.y, velocity.z
+-- Moves along one axis in small steps (< block size) so fast movement cannot tunnel.
+function Player:moveAxis(blocks, axis, delta)
+    if delta == 0.0 then return false end
+    local sign = delta > 0.0 and 1 or -1
+    local remaining = delta
+    while math.abs(remaining) > 1e-9 do
+        local step = remaining
+        if math.abs(step) > MAX_SWEEP_STEP then
+            step = sign * MAX_SWEEP_STEP
+        end
+        if axis == 1 then
+            self.feet[1] = self.feet[1] + step
+        elseif axis == 2 then
+            self.feet[2] = self.feet[2] + step
+        else
+            self.feet[3] = self.feet[3] + step
+        end
+        local clamp = self:resolveAxis(blocks, axis, sign)
+        if clamp ~= nil then
+            if axis == 1 then
+                self.feet[1] = clamp
+            elseif axis == 2 then
+                self.feet[2] = clamp
+            else
+                self.feet[3] = clamp
+            end
+            return true
+        end
+        remaining = remaining - step
     end
-    return 0.0, 0.0, 0.0
-end
-
-function Player:setVelocity(x, y, z)
-    if self.rigidbody then
-        self.rigidbody:setVelocity(Vector3.new(x, y, z))
-    end
+    return false
 end
 
 function Player:teleport(x, y, z)
     self.feet[1], self.feet[2], self.feet[3] = x, y, z
-    self.teleport_pending = true
-    if self.transform then
-        self.transform.position = Vector3.new(x, y, z)
-    end
-    if self.rigidbody then
-        self.rigidbody:teleport(Vector3.new(x, y, z))
-    end
+    self.velocity[1], self.velocity[2], self.velocity[3] = 0.0, 0.0, 0.0
 end
 
 function Player:respawn()
@@ -176,52 +234,28 @@ function Player:respawn()
     self.mode = "walk"
     self.on_ground = false
     self.in_water = false
-    self:applyGravityScale(PLAYER_WALK_GRAVITY_SCALE)
     self:teleport(self.spawn_feet[1], self.spawn_feet[2], self.spawn_feet[3])
-    self:setVelocity(0.0, 0.0, 0.0)
-    self.reset_velocity_pending = true
 end
 
-function Player:overlapsSolidBox(center_x, center_y, center_z, half_x, half_y, half_z)
-    local count = dodoe.Physics3D.overlapBox(
-        Vector3.new(center_x, center_y, center_z),
-        Vector3.new(half_x, half_y, half_z),
-        config.block_query_layer,
-        config.block_query_mask
-    )
-    return count > 0
+function Player:overlapsBlocks(blocks)
+    return self:aabbSolid(blocks, self.feet[1], self.feet[2], self.feet[3], HALF_WIDTH, PLAYER_HEIGHT)
 end
 
-function Player:overlapsBlocks()
-    local fx, fy, fz = self.feet[1], self.feet[2], self.feet[3]
-    return self:overlapsSolidBox(
-        fx, fy + config.player_height * 0.5, fz,
-        config.player_half_width * 0.95,
-        config.player_height * 0.5 - 0.05,
-        config.player_half_width * 0.95
-    )
-end
-
-function Player:toggleFly()
-    self:syncFromBody()
+function Player:toggleFly(blocks)
     if self.mode == "walk" then
         self.mode = "fly"
         self.on_ground = false
         self.in_water = false
-        self:applyGravityScale(0.0)
-        local velocity_x, _, velocity_z = self:getVelocity()
-        self:setVelocity(velocity_x, 0.0, velocity_z)
+        self.velocity[2] = 0.0
     else
         self.mode = "walk"
-        self:applyGravityScale(PLAYER_WALK_GRAVITY_SCALE)
-        self:setVelocity(0.0, 0.0, 0.0)
-        self.reset_velocity_pending = true
+        self.velocity[1], self.velocity[2], self.velocity[3] = 0.0, 0.0, 0.0
         local fx, fy, fz = self.feet[1], self.feet[2], self.feet[3]
         for _ = 1, 12 do
-            if not self:overlapsBlocks() then break end
+            if not self:aabbSolid(blocks, fx, fy, fz, HALF_WIDTH, PLAYER_HEIGHT) then break end
             fy = fy + 0.5
-            self:teleport(fx, fy, fz)
         end
+        self:teleport(fx, fy, fz)
     end
     return self.mode
 end
@@ -247,49 +281,35 @@ function Player:forwardVector()
     return math.sin(yaw_rad) * cos_pitch, math.sin(pitch_rad), -math.cos(yaw_rad) * cos_pitch
 end
 
-function Player:isOnGround()
-    local fx, fy, fz = self.feet[1], self.feet[2], self.feet[3]
-    return self:overlapsSolidBox(
-        fx, fy - config.ground_probe_offset, fz,
-        config.player_half_width * 0.75,
-        config.ground_probe_half_height,
-        config.player_half_width * 0.75
-    )
+function Player:isOnGround(blocks)
+    return self:aabbSolid(blocks, self.feet[1], self.feet[2] - 0.04, self.feet[3], HALF_WIDTH * 0.9, 0.02)
 end
 
-function Player:shouldStepUp(wish_x, wish_z)
+function Player:shouldStepUp(blocks, wish_x, wish_z)
     local length = hypot(wish_x, wish_z)
     if length <= 1e-4 then return false end
-    local direction = Vector3.new(wish_x / length, 0.0, wish_z / length)
-    local fx, fy, fz = self.feet[1], self.feet[2], self.feet[3]
-    local low_hit = dodoe.Physics3D.raycast(
-        Vector3.new(fx, fy + config.step_probe_low, fz),
-        direction,
-        config.step_probe_distance,
-        config.block_query_layer,
-        config.block_query_mask
-    )
-    if low_hit == nil then return false end
-    local high_hit = dodoe.Physics3D.raycast(
-        Vector3.new(fx, fy + config.step_probe_high, fz),
-        direction,
-        config.step_probe_distance,
-        config.block_query_layer,
-        config.block_query_mask
-    )
-    return high_hit == nil
+    local dx = (wish_x / length) * config.step_probe_distance
+    local dz = (wish_z / length) * config.step_probe_distance
+    if not self:aabbSolid(blocks, self.feet[1] + dx, self.feet[2] + 0.05, self.feet[3] + dz, HALF_WIDTH, PLAYER_HEIGHT) then
+        return false
+    end
+    return not self:aabbSolid(blocks, self.feet[1] + dx, self.feet[2] + 1.0, self.feet[3] + dz, HALF_WIDTH, PLAYER_HEIGHT)
 end
 
 function Player:blockIntersects(px, py, pz)
-    local wx, wy, wz = voxel.cellToWorld(px, py, pz)
-    local half = config.placement_probe_half_extent
-    local count = dodoe.Physics3D.overlapBox(
-        Vector3.new(wx, wy, wz),
-        Vector3.new(half, half, half),
-        config.player_query_layer,
-        config.player_query_mask
-    )
-    return count > 0
+    local cell_min_x = px - W * 0.5
+    local cell_min_z = pz - D * 0.5
+    local min_x = self.feet[1] - HALF_WIDTH
+    local max_x = self.feet[1] + HALF_WIDTH
+    local min_y = self.feet[2]
+    local max_y = self.feet[2] + PLAYER_HEIGHT
+    local min_z = self.feet[3] - HALF_WIDTH
+    local max_z = self.feet[3] + HALF_WIDTH
+    local margin = 1e-3
+    if max_x <= cell_min_x + margin or min_x >= cell_min_x + 1.0 - margin then return false end
+    if max_y <= py + margin or min_y >= py + 1.0 - margin then return false end
+    if max_z <= cell_min_z + margin or min_z >= cell_min_z + 1.0 - margin then return false end
+    return true
 end
 
 function Player:blockAtWorld(blocks, wx, wy, wz)
@@ -308,7 +328,6 @@ function Player:isInWater(blocks)
 end
 
 function Player:update(blocks, move_x, move_y, jump_down, down_down, dt)
-    self:syncFromBody()
     local length = hypot(move_x, move_y)
     if length > 1.0 then
         move_x = move_x / length
@@ -322,63 +341,73 @@ function Player:update(blocks, move_x, move_y, jump_down, down_down, dt)
     local right_z = math.sin(yaw_rad)
     local wish_x = forward_x * move_y + right_x * move_x
     local wish_z = forward_z * move_y + right_z * move_x
-    local reset_velocity = self.reset_velocity_pending
-    self.reset_velocity_pending = false
-    local velocity_x, velocity_y, velocity_z = 0.0, 0.0, 0.0
-    if not reset_velocity then
-        velocity_x, velocity_y, velocity_z = self:getVelocity()
-    end
+
+    local vx, vy, vz = self.velocity[1], self.velocity[2], self.velocity[3]
+    local moving = (math.abs(wish_x) + math.abs(wish_z)) > 0.001
 
     if self.mode == "fly" then
         self.in_water = false
         self.on_ground = false
-        self:applyGravityScale(0.0)
         local blend = math.min(1.0, 12.0 * dt)
-        velocity_x = velocity_x + (wish_x * config.fly_speed - velocity_x) * blend
-        velocity_z = velocity_z + (wish_z * config.fly_speed - velocity_z) * blend
+        vx = vx + (wish_x * config.fly_speed - vx) * blend
+        vz = vz + (wish_z * config.fly_speed - vz) * blend
         local target_y = 0.0
         if jump_down then target_y = target_y + config.fly_speed end
         if down_down then target_y = target_y - config.fly_speed end
-        velocity_y = velocity_y + (target_y - velocity_y) * blend
-        self:setVelocity(velocity_x, velocity_y, velocity_z)
+        vy = vy + (target_y - vy) * blend
     else
         self.in_water = self:isInWater(blocks)
-        self.on_ground = self:isOnGround()
-        local moving = (math.abs(wish_x) + math.abs(wish_z)) > 0.001
+        self.on_ground = self:isOnGround(blocks)
         local speed = (down_down and not self.in_water and moving) and config.sprint_speed or config.walk_speed
         if self.in_water then
             speed = speed * 0.65
         end
         local blend = math.min(1.0, (self.on_ground and 14.0 or 10.0) * dt)
-        velocity_x = velocity_x + (wish_x * speed - velocity_x) * blend
-        velocity_z = velocity_z + (wish_z * speed - velocity_z) * blend
+        vx = vx + (wish_x * speed - vx) * blend
+        vz = vz + (wish_z * speed - vz) * blend
+
+        local gravity = self.in_water and config.water_gravity or config.gravity
+        vy = vy - gravity * dt
         if self.in_water then
-            self:applyGravityScale(PLAYER_WATER_GRAVITY_SCALE)
             if jump_down then
-                velocity_y = config.water_swim_speed
-            elseif velocity_y < -3.5 then
-                velocity_y = -3.5
+                vy = config.water_swim_speed
+            elseif vy < -3.5 then
+                vy = -3.5
             end
         else
-            self:applyGravityScale(PLAYER_WALK_GRAVITY_SCALE)
             if jump_down and self.on_ground then
-                velocity_y = config.jump_speed
+                vy = config.jump_speed
                 self.on_ground = false
-            elseif moving and self.on_ground and not jump_down and self:shouldStepUp(wish_x, wish_z) then
-                velocity_y = config.jump_speed
+            elseif moving and self.on_ground and not jump_down and self:shouldStepUp(blocks, wish_x, wish_z) then
+                vy = config.jump_speed
                 self.on_ground = false
             end
-            if velocity_y < -45.0 then
-                velocity_y = -45.0
+            if vy < -45.0 then
+                vy = -45.0
             end
         end
-        self:setVelocity(velocity_x, velocity_y, velocity_z)
     end
+
+    if self:moveAxis(blocks, 1, vx * dt) then
+        vx = 0.0
+    end
+    if self:moveAxis(blocks, 3, vz * dt) then
+        vz = 0.0
+    end
+    local collided_y = self:moveAxis(blocks, 2, vy * dt)
+    if collided_y then
+        if vy < 0.0 then
+            self.on_ground = true
+        end
+        vy = 0.0
+    elseif self.mode == "walk" then
+        self.on_ground = self:isOnGround(blocks)
+    end
+    self.velocity[1], self.velocity[2], self.velocity[3] = vx, vy, vz
 
     if self.feet[2] < -20.0 then
         self:respawn()
     end
-    self.teleport_pending = false
 end
 
 local PlayerController = dodoe.ScriptBehaviour:extend()
@@ -391,63 +420,6 @@ end
 
 local function actionName(name)
     return config.input_map .. "/" .. name
-end
-
-function PlayerController:createPlayerBody()
-    local world = dodoe.getWorld()
-    local scene = world and world:isValid() and world:getActiveScene() or nil
-    if not scene or not scene:isValid() then
-        error("active scene is unavailable for player physics body")
-    end
-
-    local existing = scene:findEntitiesByTag(config.player_entity_tag)
-    if existing then
-        for _, entity in ipairs(existing) do
-            if entity:isValid() then
-                entity:destroy()
-            end
-        end
-    end
-
-    local components = dodoe.components
-    local body_entity = scene:createEntity(config.player_entity_name)
-    if not body_entity then
-        error("failed to create player physics entity")
-    end
-
-    local tag = body_entity:getComponent(components.TagComponent)
-    if tag then
-        tag.tag = config.player_entity_tag
-    end
-
-    local transform = body_entity:getComponent(components.TransformComponent)
-    if not transform then
-        error("player physics entity needs TransformComponent")
-    end
-    transform.position = Vector3.new(0.0, 20.0, 0.0)
-
-    local rigidbody = body_entity:addComponent(components.RigidbodyComponent)
-    if not rigidbody then
-        error("failed to add RigidbodyComponent to player")
-    end
-    rigidbody.type = dodoe.RigidBodyType.Dynamic
-    rigidbody.gravity_scale = config.gravity / config.physics_world_gravity
-    rigidbody.linear_damping = 0.0
-    rigidbody.angular_damping = 0.0
-    rigidbody.lock_rotation = true
-
-    local capsule = body_entity:addComponent(components.CapsuleColliderComponent)
-    if not capsule then
-        error("failed to add CapsuleColliderComponent to player")
-    end
-    capsule.radius = config.player_half_width
-    capsule.half_height = config.player_height * 0.5 - config.player_half_width
-    capsule.offset = Vector3.new(0.0, config.player_height * 0.5, 0.0)
-    capsule.friction = 0.0
-    capsule.restitution = 0.0
-    capsule.layer = config.player_layer
-
-    return body_entity, transform, rigidbody, capsule
 end
 
 function PlayerController:onStart()
@@ -469,9 +441,6 @@ function PlayerController:onStart()
     self.window = (window_ok and window) or nil
 
     self.player = Player.new()
-    local body_entity, transform, rigidbody, capsule = self:createPlayerBody()
-    self.body_entity = body_entity
-    self.player:bindPhysics(body_entity, transform, rigidbody, capsule)
     self.world_ref = nil
     self.world_version = -1
     self.clock = 0.0
@@ -554,8 +523,8 @@ function PlayerController:onUpdate(dt)
     end
 
     local input = getInputManager()
-    if input and input:wasActionPressed(actionName("Fly")) then
-        local mode = self.player:toggleFly()
+    if input and input:wasActionPressed(actionName("Fly")) and world then
+        local mode = self.player:toggleFly(world.blocks)
         dodoe.logInfo("[VoxelWorld] mode=" .. tostring(mode))
     end
 
@@ -580,10 +549,6 @@ function PlayerController:onUpdate(dt)
 end
 
 function PlayerController:onFinalize()
-    if self.body_entity and self.body_entity:isValid() then
-        self.body_entity:destroy()
-    end
-    self.body_entity = nil
     if state.player == self then
         state.player = nil
     end

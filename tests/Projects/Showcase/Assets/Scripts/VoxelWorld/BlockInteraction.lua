@@ -14,33 +14,13 @@ local function actionName(name)
     return config.input_map .. "/" .. name
 end
 
-local function axisComponent(value)
-    if value > 0.5 then return 1 end
-    if value < -0.5 then return -1 end
-    return 0
-end
-
 local function raycastBlock(world, eye_x, eye_y, eye_z, dir_x, dir_y, dir_z)
-    local hit = dodoe.Physics3D.raycast(
-        Vector3.new(eye_x, eye_y, eye_z),
-        Vector3.new(dir_x, dir_y, dir_z),
-        config.reach_distance,
-        config.block_query_layer,
-        config.block_query_mask
+    return voxel.raycast(
+        world.blocks,
+        eye_x, eye_y, eye_z,
+        dir_x, dir_y, dir_z,
+        config.reach_distance
     )
-    if hit == nil then return nil end
-    local nx = axisComponent(hit.normal.x)
-    local ny = axisComponent(hit.normal.y)
-    local nz = axisComponent(hit.normal.z)
-    local px = hit.point.x - nx * 0.01
-    local py = hit.point.y - ny * 0.01
-    local pz = hit.point.z - nz * 0.01
-    local bx, by, bz = voxel.worldToCell(px, py, pz)
-    local block = voxel.getBlock(world.blocks, bx, by, bz)
-    if block == nil or config.non_solid_blocks[block] then
-        return nil
-    end
-    return bx, by, bz, nx, ny, nz, block
 end
 
 function BlockInteraction:onStart()
@@ -94,13 +74,13 @@ function BlockInteraction:onUpdate(dt)
     local player = player_controller.player
     local eye_x, eye_y, eye_z = player:eyePosition()
     local dir_x, dir_y, dir_z = player:forwardVector()
-    local tx, ty, tz, nx, ny, nz, block = raycastBlock(
+    local hit = raycastBlock(
         world, eye_x, eye_y, eye_z,
         dir_x, dir_y, dir_z
     )
-    if tx ~= nil then
-        self.target = { x = tx, y = ty, z = tz, nx = nx, ny = ny, nz = nz, block = block }
-        self.target_block = block
+    if hit ~= nil then
+        self.target = hit
+        self.target_block = hit.block
     else
         self.target = nil
         self.target_block = nil

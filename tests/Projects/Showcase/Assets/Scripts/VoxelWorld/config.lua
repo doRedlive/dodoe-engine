@@ -85,23 +85,8 @@ return {
     time_transition_seconds = 1.2,
     hud_refresh_seconds = 0.15,
 
-    -- Physics (engine PhysicsWorld gravity is -9.81 on Y)
-    physics_world_gravity = 9.81,
-    block_collider_tag = "VoxelBlockCollider",
-    player_entity_name = "VoxelPlayerBody",
-    player_entity_tag = "VoxelPlayerBody",
-    block_layer = 1,
-    player_layer = 2,
-    block_query_layer = 1,
-    block_query_mask = 1,
-    player_query_layer = 2,
-    player_query_mask = 2,
-    ground_probe_half_height = 0.03,
-    ground_probe_offset = 0.02,
-    step_probe_low = 0.35,
-    step_probe_high = 1.05,
+    -- Voxel AABB collision tuning (no physics engine involved)
     step_probe_distance = 0.55,
-    placement_probe_half_extent = 0.499,
 
     day_presets = {
         {

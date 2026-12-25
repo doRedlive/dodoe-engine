@@ -1,7 +1,6 @@
 local config = require("VoxelWorld.config")
 local voxel = require("VoxelWorld.voxel")
 local state = require("VoxelWorld.state")
-local VoxelPhysics = require("VoxelWorld.VoxelPhysics")
 
 local W = config.world_width
 local H = config.world_height
@@ -857,9 +856,6 @@ function WorldGenerator:onStart()
     self.renderer = VoxelRenderer.new()
     self.renderer:setup(scene, mesh)
 
-    self.physics = VoxelPhysics.new()
-    self.physics:setup(scene)
-
     self.blocks = {}
     self.heights = {}
     self.river_line = {}
@@ -881,15 +877,14 @@ function WorldGenerator:generateWorld(seed)
     self.house_site = house_site
     self.bridge = bridge
     self.renderer:rebuild(self.blocks)
-    self.physics:rebuild(self.blocks)
     self.version = self.version + 1
     local bridge_text = "nil"
     if bridge ~= nil then
         bridge_text = string.format("{%d,%d,%d}", bridge.x, bridge.z, bridge.y)
     end
     dodoe.logInfo(string.format(
-        "[VoxelWorld] seed=%d blocks=%d rendered=%d colliders=%d house={%d,%d} bridge=%s",
-        self.seed, self:blockCount(), self.renderer:renderedCount(), self.physics:colliderCount(),
+        "[VoxelWorld] seed=%d blocks=%d rendered=%d house={%d,%d} bridge=%s",
+        self.seed, self:blockCount(), self.renderer:renderedCount(),
         house_site.x, house_site.z, bridge_text
     ))
 end
@@ -912,9 +907,6 @@ end
 
 function WorldGenerator:setBlock(x, y, z, block)
     local changed = self.renderer:setBlock(self.blocks, x, y, z, block)
-    if changed and self.physics then
-        self.physics:updateAround(self.blocks, x, y, z)
-    end
     return changed
 end
 
@@ -933,10 +925,6 @@ function WorldGenerator:onUpdate(dt)
 end
 
 function WorldGenerator:onFinalize()
-    if self.physics then
-        self.physics:shutdown()
-        self.physics = nil
-    end
     if state.world == self then
         state.world = nil
     end
