@@ -59,6 +59,16 @@ set(EDITOR_CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/RuntimeController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/console/mcp/McpHttp.h
     ${CMAKE_CURRENT_SOURCE_DIR}/core/console/mcp/McpRpc.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AssetEditorViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AssetEditorViewModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/MaterialViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/MaterialViewModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/Anim2DClipViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/Anim2DClipViewModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AnimatorControllerViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AnimatorControllerViewModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/ParticleEffectViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/ParticleEffectViewModel.cpp
 )
 add_library(EditorCore STATIC ${EDITOR_CORE_SOURCES})
 target_link_libraries(EditorCore PUBLIC nlohmann_json::nlohmann_json DodoeRuntime)
@@ -191,6 +201,20 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorLayoutController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorViewRegistry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorViewRegistry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/GameViewPanel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/GameViewPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorPanel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorRegistry.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorRegistry.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AnimatorControllerEditor.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AnimatorControllerEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/Anim2DClipEditor.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/Anim2DClipEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/MaterialEditor.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/MaterialEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/ParticleEffectEditor.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/ParticleEffectEditor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorWindow.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/EditorWindow.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/SceneSurface.h

@@ -43,7 +43,9 @@ inline QColor editorIconAccent(const QString& fileName)
     if (QStringList{"square.svg", "rotate-3d.svg", "image.svg"}.contains(fileName)) return QColor("#ff79c6");
     if (QStringList{"move-3d.svg", "scene.svg", "viewport-2d.svg", "viewport-3d.svg", "copy.svg"}.contains(fileName)) return QColor("#8be9fd");
     if (QStringList{"scale-3d.svg", "box.svg", "undo.svg", "redo.svg"}.contains(fileName)) return QColor("#ffb86c");
-    if (QStringList{"grid.svg", "material.svg"}.contains(fileName)) return QColor("#bd93f9");
+    if (QStringList{"grid.svg", "material.svg", "pivot.svg", "center.svg"}.contains(fileName)) return QColor("#bd93f9");
+    if (QStringList{"local.svg", "world.svg", "frame.svg"}.contains(fileName)) return QColor("#8be9fd");
+    if (fileName == QStringLiteral("magnet.svg")) return QColor("#ffb86c");
     if (fileName == QStringLiteral("pin.svg")) return QColor("#bfbfd2");
     if (fileName == QStringLiteral("pin-auto-hide.svg")) return QColor("#bd93f9");
     if (fileName == QStringLiteral("trash.svg")) return QColor("#ff5555");

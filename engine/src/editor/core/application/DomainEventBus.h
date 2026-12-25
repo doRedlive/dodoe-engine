@@ -28,6 +28,19 @@ struct ScriptReloadStatusEvent {
     String state;
 };
 
+struct ScriptDiagnostic {
+    String file;
+    int line = 0;
+    int column = 0;
+    int severity = 0; // 0 = error, 1 = warning, 2 = info
+    String code;
+    String message;
+};
+
+struct ScriptDiagnosticsEvent {
+    DynamicArray<ScriptDiagnostic> diagnostics;
+};
+
 struct HistoryChangedEvent {};
 
 struct ExecutionRecordedEvent {};

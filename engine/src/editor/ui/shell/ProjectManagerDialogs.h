@@ -14,6 +14,7 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include "services/ProjectConfig.h"
+#include "FramelessChrome.h"
 
 namespace cakery {
 
@@ -27,27 +28,7 @@ struct PmTemplate {
 
 QVector<PmTemplate> pmTemplates();
 
-class IslandDialog : public QDialog {
-    Q_OBJECT
-public:
-    IslandDialog(QWidget* parent, int preferredWidth);
-    ~IslandDialog() override;
-
-    QVBoxLayout* bodyLayout() const { return m_bodyLayout; }
-    void buildHead(const QString& title, const QString& desc);
-    QHBoxLayout* buildFoot(const QString& note);
-
-protected:
-    void showEvent(QShowEvent* event) override;
-    bool eventFilter(QObject* watched, QEvent* event) override;
-
-private:
-    QFrame* m_shell = nullptr;
-    QVBoxLayout* m_shellLayout = nullptr;
-    QVBoxLayout* m_bodyLayout = nullptr;
-    QWidget* m_head = nullptr;
-    bool m_positioned = false;
-};
+using IslandDialog = EditorDialog;
 
 class DirectoryPickerDialog : public IslandDialog {
     Q_OBJECT

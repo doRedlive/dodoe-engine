@@ -27,6 +27,7 @@
 #include <QLabel>
 #include <QLineEdit>
 #include <QListView>
+#include <QListWidget>
 #include <QMessageBox>
 #include <QPainter>
 #include <QPainterPath>
@@ -473,6 +474,50 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
         [this](const ScriptReloadStatusEvent& event) { updateScriptReloadStatus(event.state); });
     updateScriptReloadStatus(m_context.session().scriptReloadState());
 
+    m_diagnosticsPanel = new QWidget(editorBody);
+    m_diagnosticsPanel->setObjectName(QStringLiteral("scriptDiagnosticsPanel"));
+    m_diagnosticsPanel->setAttribute(Qt::WA_StyledBackground, true);
+    auto* diagnosticsLayout = new QVBoxLayout(m_diagnosticsPanel);
+    diagnosticsLayout->setContentsMargins(4, 2, 4, 2);
+    diagnosticsLayout->setSpacing(2);
+    auto* diagnosticsHeader = new QHBoxLayout();
+    diagnosticsHeader->setSpacing(4);
+    m_diagnosticsToggle = new QToolButton(m_diagnosticsPanel);
+    m_diagnosticsToggle->setObjectName(QStringLiteral("scriptDiagnosticsToggle"));
+    m_diagnosticsToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+    m_diagnosticsToggle->setAutoRaise(true);
+    m_diagnosticsToggle->setCheckable(true);
+    m_diagnosticsToggle->setChecked(true);
+    m_diagnosticsToggle->setArrowType(Qt::DownArrow);
+    m_diagnosticsToggle->setText(tr("Problems"));
+    m_diagnosticsTitle = new QLabel(m_diagnosticsPanel);
+    m_diagnosticsTitle->setObjectName(QStringLiteral("scriptDiagnosticsTitle"));
+    diagnosticsHeader->addWidget(m_diagnosticsToggle);
+    diagnosticsHeader->addWidget(m_diagnosticsTitle, 1);
+    diagnosticsLayout->addLayout(diagnosticsHeader);
+    m_diagnosticsList = new QListWidget(m_diagnosticsPanel);
+    m_diagnosticsList->setObjectName(QStringLiteral("scriptDiagnosticsList"));
+    m_diagnosticsList->setMaximumHeight(120);
+    m_diagnosticsList->setSelectionMode(QAbstractItemView::SingleSelection);
+    m_diagnosticsList->setUniformItemSizes(false);
+    m_diagnosticsList->setWordWrap(false);
+    connect(m_diagnosticsList, &QListWidget::itemClicked, this,
+            [this](QListWidgetItem* item) { jumpToDiagnostic(item); });
+    connect(m_diagnosticsList, &QListWidget::itemActivated, this,
+            [this](QListWidgetItem* item) { jumpToDiagnostic(item); });
+    connect(m_diagnosticsToggle, &QToolButton::toggled, this, [this](bool expanded) {
+        if (m_diagnosticsList) m_diagnosticsList->setVisible(expanded);
+        if (m_diagnosticsToggle) {
+            m_diagnosticsToggle->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
+        }
+    });
+    diagnosticsLayout->addWidget(m_diagnosticsList);
+    m_diagnosticsPanel->setVisible(false);
+
+    m_diagnosticsSubscription = m_context.events().subscribe<ScriptDiagnosticsEvent>(
+        [this](const ScriptDiagnosticsEvent& event) { applyDiagnostics(event.diagnostics); });
+    applyDiagnostics(m_context.session().scriptDiagnostics());
+
     m_emptyEditor = new QWidget(editorBody);
     auto* emptyEditorLayout = new QVBoxLayout(m_emptyEditor);
     emptyEditorLayout->addStretch();
@@ -488,6 +533,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
 
     editorLayout->addWidget(toolbar);
     editorLayout->addWidget(m_editorStack, 1);
+    editorLayout->addWidget(m_diagnosticsPanel);
     editorLayout->addWidget(statusBar);
 
     splitter->addWidget(sideSplitter);
@@ -1043,7 +1089,7 @@ void ScriptPanel::updateScriptReloadStatus(const String& state)
     else if (state == "building") text = tr("Building scripts...");
     else if (state == "succeeded") text = tr("Scripts updated");
     else if (state == "unchanged") text = tr("Scripts up to date");
-    else if (state == "failed") text = tr("Update failed (Console)");
+    else if (state == "failed") text = tr("Update failed (see Problems)");
     else if (state == "unavailable") text = tr("Runtime unavailable");
     else text = tr("Update idle");
     m_reloadStatus->setText(text);
@@ -1051,6 +1097,98 @@ void ScriptPanel::updateScriptReloadStatus(const String& state)
     m_reloadStatus->setProperty("failed", state == "failed" || state == "unavailable");
     m_reloadStatus->style()->unpolish(m_reloadStatus);
     m_reloadStatus->style()->polish(m_reloadStatus);
+}
+
+void ScriptPanel::applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnostics)
+{
+    if (!m_diagnosticsPanel || !m_diagnosticsList) {
+        return;
+    }
+    m_diagnosticsList->clear();
+    if (diagnostics.empty()) {
+        m_diagnosticsPanel->setVisible(false);
+        return;
+    }
+
+    const QString projectRoot = ToQString(m_context.project().rootPath);
+    const QString assetRoot = ToQString(m_context.session().assetRoot().string());
+    const auto resolvePath = [&](const QString& raw) -> QString {
+        if (raw.isEmpty()) {
+            return {};
+        }
+        QString normalized = raw;
+        normalized.replace(QLatin1Char('\\'), QLatin1Char('/'));
+        if (QFileInfo(normalized).isAbsolute()) {
+            return QDir::cleanPath(normalized);
+        }
+        const QStringList candidates = {
+            QDir(assetRoot).filePath(normalized),
+            QDir(projectRoot).filePath(normalized),
+            QDir(assetRoot).filePath(QStringLiteral("../") + normalized),
+        };
+        for (const QString& candidate : candidates) {
+            if (QFileInfo::exists(candidate)) {
+                return QDir::cleanPath(candidate);
+            }
+        }
+        return QDir::cleanPath(QDir(assetRoot).filePath(normalized));
+    };
+
+    int errorCount = 0;
+    int warningCount = 0;
+    for (const ScriptDiagnostic& diagnostic : diagnostics) {
+        if (diagnostic.severity == 0) {
+            ++errorCount;
+        } else if (diagnostic.severity == 1) {
+            ++warningCount;
+        }
+        const QString resolved = resolvePath(ToQString(diagnostic.file));
+        const QString shownFile = resolved.isEmpty()
+            ? ToQString(diagnostic.file)
+            : displayPath(resolved);
+        QString text;
+        if (!shownFile.isEmpty()) {
+            text = diagnostic.line > 0
+                ? QStringLiteral("%1(%2,%3)").arg(shownFile).arg(diagnostic.line).arg(diagnostic.column)
+                : shownFile;
+            text += QStringLiteral(": ");
+        }
+        if (!diagnostic.code.empty()) {
+            text += ToQString(diagnostic.code) + QStringLiteral(": ");
+        }
+        text += ToQString(diagnostic.message);
+        const QString severity = diagnostic.severity == 0 ? tr("error")
+            : diagnostic.severity == 1 ? tr("warning") : tr("info");
+        auto* item = new QListWidgetItem(
+            QStringLiteral("[%1] %2").arg(severity, text), m_diagnosticsList);
+        item->setForeground(diagnostic.severity == 0 ? QColor(QStringLiteral("#ff5555"))
+            : diagnostic.severity == 1 ? QColor(QStringLiteral("#f1fa8c"))
+                                       : QColor(QStringLiteral("#8be9fd")));
+        item->setData(Qt::UserRole, resolved);
+        item->setData(Qt::UserRole + 1, diagnostic.line);
+        item->setData(Qt::UserRole + 2, diagnostic.column);
+        item->setToolTip(ToQString(diagnostic.message));
+    }
+
+    if (m_diagnosticsTitle) {
+        m_diagnosticsTitle->setText(
+            tr("%1 error(s), %2 warning(s)").arg(errorCount).arg(warningCount));
+    }
+    m_diagnosticsPanel->setVisible(true);
+}
+
+void ScriptPanel::jumpToDiagnostic(QListWidgetItem* item)
+{
+    if (!item) {
+        return;
+    }
+    const QString path = item->data(Qt::UserRole).toString();
+    const int line = item->data(Qt::UserRole + 1).toInt();
+    const int column = item->data(Qt::UserRole + 2).toInt();
+    if (path.isEmpty() || !QFileInfo::exists(path)) {
+        return;
+    }
+    jumpTo(path, qMax(0, line - 1), qMax(0, column - 1), 0, true);
 }
 
 void ScriptPanel::rebuildWorkspace()

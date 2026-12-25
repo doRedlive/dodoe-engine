@@ -69,6 +69,17 @@ QWidget* fieldLabel(const QString& text, QWidget* parent)
     return label;
 }
 
+QString templateGlyph(const QString& id)
+{
+    if (id == QStringLiteral("blank")) return QStringLiteral("BL");
+    if (id == QStringLiteral("tps")) return QStringLiteral("3D");
+    if (id == QStringLiteral("fps")) return QStringLiteral("FP");
+    if (id == QStringLiteral("2d")) return QStringLiteral("2D");
+    if (id == QStringLiteral("render")) return QStringLiteral("RT");
+    if (id == QStringLiteral("terrain")) return QStringLiteral("TR");
+    return id.left(2).toUpper();
+}
+
 QPushButton* switchRow(const QString& name, const QString& desc, bool checked, QWidget* parent)
 {
     auto* row = new QPushButton(parent);
@@ -123,163 +134,6 @@ QPushButton* switchRow(const QString& name, const QString& desc, bool checked, Q
 }
 
 } // namespace
-
-IslandDialog::IslandDialog(QWidget* parent, int preferredWidth)
-    : QDialog(parent)
-{
-    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
-    setProperty("editorDialog", true);
-    setAttribute(Qt::WA_StyledBackground);
-    setAutoFillBackground(true);
-    setModal(true);
-    setMinimumWidth(preferredWidth);
-
-    auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(0);
-
-    m_shell = new QFrame(this);
-    m_shell->setObjectName(QStringLiteral("pmDialogShell"));
-    m_shell->setAttribute(Qt::WA_StyledBackground);
-    root->addWidget(m_shell);
-
-    m_shellLayout = new QVBoxLayout(m_shell);
-    m_shellLayout->setContentsMargins(0, 0, 0, 0);
-    m_shellLayout->setSpacing(0);
-
-    m_head = new QWidget(m_shell);
-    m_head->setObjectName(QStringLiteral("pmDlgHead"));
-    m_head->installEventFilter(this);
-
-    auto* scroll = new QScrollArea(m_shell);
-    scroll->setObjectName(QStringLiteral("pmDlgScroll"));
-    scroll->setWidgetResizable(true);
-    scroll->setFrameShape(QFrame::NoFrame);
-    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-    scroll->setMinimumHeight(430);
-
-    auto* body = new QWidget;
-    body->setObjectName(QStringLiteral("pmDlgBody"));
-    m_bodyLayout = new QVBoxLayout(body);
-    m_bodyLayout->setContentsMargins(22, 8, 22, 18);
-    m_bodyLayout->setSpacing(14);
-    scroll->setWidget(body);
-    m_shellLayout->addWidget(scroll, 1);
-    qApp->installEventFilter(this);
-}
-
-IslandDialog::~IslandDialog()
-{
-    qApp->removeEventFilter(this);
-}
-
-void IslandDialog::showEvent(QShowEvent* event)
-{
-    if (!m_positioned && parentWidget()) {
-        m_positioned = true;
-        adjustSize();
-        const QRect avail = parentWidget()->geometry();
-        const int targetWidth = qMin(width(), avail.width() - 64);
-        const int targetHeight = qMin(height(), avail.height() - 64);
-        resize(targetWidth, targetHeight);
-        move(avail.center() - QPoint(width() / 2, height() / 2));
-    }
-    QDialog::showEvent(event);
-    applyWindowsFrameAttributes(this);
-}
-
-void IslandDialog::buildHead(const QString& title, const QString& desc)
-{
-    auto* headLayout = new QHBoxLayout(m_head);
-    headLayout->setContentsMargins(22, 16, 14, 12);
-    headLayout->setSpacing(12);
-
-    auto* textColumn = new QVBoxLayout();
-    textColumn->setSpacing(4);
-    auto* titleLabel = new QLabel(title, m_head);
-    titleLabel->setObjectName(QStringLiteral("pmDlgTitle"));
-    auto* descLabel = new QLabel(desc, m_head);
-    descLabel->setObjectName(QStringLiteral("pmDlgDesc"));
-    descLabel->setWordWrap(true);
-    textColumn->addWidget(titleLabel);
-    textColumn->addWidget(descLabel);
-    headLayout->addLayout(textColumn);
-    headLayout->addStretch();
-
-    auto* close = new QPushButton(m_head);
-    close->setObjectName(QStringLiteral("pmDlgClose"));
-    close->setIcon(editorThemedIcon(QStringLiteral("x.svg")));
-    close->setIconSize(QSize(14, 14));
-    close->setToolTip(tr("Close"));
-    close->setFixedSize(28, 28);
-    close->setCursor(Qt::PointingHandCursor);
-    connect(close, &QPushButton::clicked, this, &QDialog::reject);
-    headLayout->addWidget(close, 0, Qt::AlignTop);
-
-    m_shellLayout->insertWidget(0, m_head);
-}
-
-QHBoxLayout* IslandDialog::buildFoot(const QString& note)
-{
-    auto* foot = new QWidget(m_shell);
-    foot->setObjectName(QStringLiteral("pmDlgFoot"));
-    auto* footLayout = new QHBoxLayout(foot);
-    footLayout->setContentsMargins(22, 12, 22, 14);
-    footLayout->setSpacing(10);
-    if (!note.isEmpty()) {
-        auto* noteLabel = new QLabel(note, foot);
-        noteLabel->setObjectName(QStringLiteral("pmFootNote"));
-        footLayout->addWidget(noteLabel);
-    }
-    footLayout->addStretch();
-    m_shellLayout->addWidget(foot);
-    return footLayout;
-}
-
-bool IslandDialog::eventFilter(QObject* watched, QEvent* event)
-{
-    if (event->type() == QEvent::MouseButtonPress) {
-        auto* mouse = static_cast<QMouseEvent*>(event);
-        if (mouse->button() == Qt::LeftButton) {
-            auto* target = QApplication::widgetAt(mouse->globalPosition().toPoint());
-            bool owned = false;
-            for (QWidget* window = target ? target->window() : nullptr;
-                 window; window = window->parentWidget()) {
-                if (window == this) {
-                    owned = true;
-                    break;
-                }
-            }
-            if (owned) {
-                QWidget* focus = focusWidget();
-                bool clickedInsideFocus = false;
-                bool clickedFocusable = false;
-                for (QWidget* ancestor = target; ancestor; ancestor = ancestor->parentWidget()) {
-                    if (ancestor == focus)
-                        clickedInsideFocus = true;
-                    if (ancestor->focusPolicy() != Qt::NoFocus
-                        || qobject_cast<QAbstractButton*>(ancestor)
-                        || qobject_cast<QLineEdit*>(ancestor)
-                        || qobject_cast<QComboBox*>(ancestor)) {
-                        clickedFocusable = true;
-                        break;
-                    }
-                }
-                if (focus && !clickedInsideFocus && !clickedFocusable)
-                    focus->clearFocus();
-            }
-        }
-    }
-    if (watched == m_head && event->type() == QEvent::MouseButtonPress) {
-        auto* mouse = static_cast<QMouseEvent*>(event);
-        if (mouse->button() == Qt::LeftButton && windowHandle()) {
-            windowHandle()->startSystemMove();
-            event->accept();
-            return true;
-        }
-    }
-    return QDialog::eventFilter(watched, event);
-}
 
 DirectoryPickerDialog::DirectoryPickerDialog(QWidget* parent, const QString& startDir)
     : IslandDialog(parent, 560)
@@ -463,16 +317,53 @@ NewProjectDialog::NewProjectDialog(QWidget* parent, const QStringList& existingN
 
     auto* templateGrid = new QGridLayout();
     templateGrid->setSpacing(8);
+    templateGrid->setColumnStretch(0, 1);
+    templateGrid->setColumnStretch(1, 1);
     m_templateGroup = new QButtonGroup(this);
     m_templateGroup->setExclusive(true);
     const QVector<PmTemplate> templates = pmTemplates();
     for (int i = 0; i < templates.size(); ++i) {
         const PmTemplate& tpl = templates[i];
-        auto* button = new QPushButton(tpl.name + QStringLiteral("\n") + tpl.desc, this);
+        auto* button = new QPushButton(this);
         button->setObjectName(QStringLiteral("pmTpl"));
         button->setCheckable(true);
         button->setCursor(Qt::PointingHandCursor);
         button->setToolTip(tpl.tags);
+        button->setMinimumHeight(80);
+        button->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Preferred);
+
+        auto* cardLayout = new QHBoxLayout(button);
+        cardLayout->setContentsMargins(12, 10, 12, 10);
+        cardLayout->setSpacing(12);
+
+        auto* badge = new QLabel(templateGlyph(tpl.id), button);
+        badge->setObjectName(QStringLiteral("pmTplBadge"));
+        badge->setFixedSize(36, 36);
+        badge->setAlignment(Qt::AlignCenter);
+        badge->setAttribute(Qt::WA_TransparentForMouseEvents);
+        cardLayout->addWidget(badge, 0, Qt::AlignTop);
+
+        auto* textColumn = new QVBoxLayout();
+        textColumn->setSpacing(3);
+        auto* titleRow = new QHBoxLayout();
+        titleRow->setSpacing(8);
+        auto* nameLabel = new QLabel(tpl.name, button);
+        nameLabel->setObjectName(QStringLiteral("pmTplName"));
+        nameLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+        auto* tagLabel = new QLabel(tpl.tags, button);
+        tagLabel->setObjectName(QStringLiteral("pmTplTag"));
+        tagLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+        titleRow->addWidget(nameLabel);
+        titleRow->addWidget(tagLabel);
+        titleRow->addStretch();
+        auto* descLabel = new QLabel(tpl.desc, button);
+        descLabel->setObjectName(QStringLiteral("pmTplDesc"));
+        descLabel->setWordWrap(true);
+        descLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+        textColumn->addLayout(titleRow);
+        textColumn->addWidget(descLabel);
+        cardLayout->addLayout(textColumn, 1);
+
         m_templateGroup->addButton(button, i);
         templateGrid->addWidget(button, i / 2, i % 2);
         if (i == 0)

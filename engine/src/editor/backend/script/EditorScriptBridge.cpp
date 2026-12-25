@@ -190,6 +190,8 @@ bool ParseLegacyCommand(const String& name, const String& payload,
         if (name == "pause") { out = PlayActionCommand{PlayAction::Pause}; return true; }
         if (name == "resume") { out = PlayActionCommand{PlayAction::Resume}; return true; }
         if (name == "stop") { out = PlayActionCommand{PlayAction::Stop}; return true; }
+        if (name == "restart") { out = PlayActionCommand{PlayAction::Restart}; return true; }
+        if (name == "step") { out = PlayActionCommand{PlayAction::Step}; return true; }
         if (name == "asset.save_all") { out = AssetSaveAllCommand{}; return true; }
         if (name == "asset.refresh") { out = AssetRefreshCommand{}; return true; }
         if (name == "asset.import") { out = AssetImportCommand{String(payload)}; return true; }

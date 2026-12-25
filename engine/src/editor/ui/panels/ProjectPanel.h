@@ -43,6 +43,7 @@ public:
 
 signals:
     void scriptOpenRequested(const QString& path);
+    void assetOpenRequested(const QString& path);
     void assetPathSelected(const QString& path);
 
 private:

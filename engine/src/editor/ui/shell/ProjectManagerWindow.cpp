@@ -640,11 +640,7 @@ QWidget* ProjectManagerWindow::createSidebar()
     templatesButton->setCheckable(false);
     settingsButton->setCheckable(false);
     connect(templatesButton, &QPushButton::clicked, this, [this] {
-        QMessageBox box(this);
-        box.setWindowTitle(tr("Template Library"));
-        box.setText(tr("Templates are offered while creating a new project."));
-        setupFramelessMessageBox(&box);
-        box.exec();
+        onNewProject();
     });
     connect(settingsButton, &QPushButton::clicked, this, [this] {
         QMessageBox box(this);

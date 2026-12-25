@@ -4,6 +4,7 @@
 
 #include <QDialog>
 
+#include "ui/shell/FramelessChrome.h"
 
 #include <QString>
 
@@ -13,7 +14,7 @@ class QTableWidget;
 
 namespace cakery {
 
-class TilesetPreviewDialog final : public QDialog {
+class TilesetPreviewDialog final : public EditorDialog {
     Q_OBJECT
 public:
     TilesetPreviewDialog(QString path, QString assetRoot, QWidget* parent = nullptr);

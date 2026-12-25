@@ -75,6 +75,7 @@ public:
     void tick();
     void requestScriptReload();
     const String& scriptReloadState() const { return m_scriptReloadState; }
+    const DynamicArray<ScriptDiagnostic>& scriptDiagnostics() const { return m_scriptDiagnostics; }
     void shutdown();
 
     EditorSessionState state() const;
@@ -99,6 +100,9 @@ public:
     bool listToolActions(DynamicArray<String>& actions) const;
     bool invokeToolAction(const String& path);
     bool getCustomInspectorUI(const String& typeName, Json& out) const;
+    bool listNativeComponentTypes(DynamicArray<String>& out) const;
+    bool isNativeComponentAddable(const String& typeName) const;
+    bool getNativeComponentDefault(const String& typeName, Json& out) const;
     bool listManagedComponentTypes(DynamicArray<String>& out) const;
     bool getManagedComponentDefaults(const String& typeName, Json& out) const;
     bool readRuntimeInspectorEntity(UInt64 uuid, EditorEntity& out) const;
@@ -145,8 +149,12 @@ public:
 
     const String& cameraMode() const { return m_cameraMode; }
     const String& gizmoMode() const { return m_gizmoMode; }
+    const String& gizmoPivot() const { return m_gizmoPivot; }
+    const String& gizmoSpace() const { return m_gizmoSpace; }
     Signal<String> cameraModeChanged;
     Signal<String> gizmoModeChanged;
+    Signal<String> gizmoPivotChanged;
+    Signal<String> gizmoSpaceChanged;
 
     PlayState playState() const { return m_playState; }
     bool playDocumentEdited() const { return m_playDocumentEdited; }
@@ -199,6 +207,8 @@ private:
     ViewportMetrics m_pendingViewportMetrics;
     String m_cameraMode{"3d"};
     String m_gizmoMode{"translate"};
+    String m_gizmoPivot{"pivot"};
+    String m_gizmoSpace{"world"};
     bool m_transformDragging = false;
     DynamicArray<EditorEntity> m_clipboard;
     PlayState m_playState = PlayState::Edit;
@@ -210,6 +220,7 @@ private:
     ScopedConnection m_playDocumentSubscription;
     BenchmarkRunner m_benchmark;
     String m_scriptReloadState = "idle";
+    DynamicArray<ScriptDiagnostic> m_scriptDiagnostics;
 };
 
 } // namespace cakery

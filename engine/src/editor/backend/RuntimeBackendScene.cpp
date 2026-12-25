@@ -107,6 +107,66 @@ void SyncManagedComponents(SystemContext& context, Entity entity,
     }
 }
 
+UInt64 DocumentEntityParent(const EditorEntity& entity)
+{
+    if (entity.parent != 0) {
+        return entity.parent;
+    }
+    for (const auto& component : entity.nativeComponents) {
+        if (component.typeName != "HierarchyComponent" || !component.value.contains("parent_uuid")) {
+            continue;
+        }
+        const auto& parentValue = component.value["parent_uuid"];
+        if (parentValue.is_number_unsigned()) {
+            return parentValue.get<UInt64>();
+        }
+        if (parentValue.is_number_integer()) {
+            return static_cast<UInt64>(parentValue.get<Int64>());
+        }
+        return 0;
+    }
+    return 0;
+}
+
+Json DocumentTilemapLayerOrder(const EditorEntity& entity)
+{
+    for (const auto& component : entity.nativeComponents) {
+        if (component.typeName != "TilemapComponent") {
+            continue;
+        }
+        if (component.value.contains("layer_order")) {
+            return component.value["layer_order"];
+        }
+        return Json();
+    }
+    return Json();
+}
+
+bool HierarchyRelevantEqual(const EditorDocument& previous, const EditorDocument& current)
+{
+    if (previous.entities.size() != current.entities.size()) {
+        return false;
+    }
+    UnorderedMap<UInt64, const EditorEntity*> previousByUuid;
+    previousByUuid.reserve(previous.entities.size() * 2 + 1);
+    for (const auto& entity : previous.entities) {
+        previousByUuid[entity.uuid] = &entity;
+    }
+    for (const auto& entity : current.entities) {
+        const auto it = previousByUuid.find(entity.uuid);
+        if (it == previousByUuid.end()) {
+            return false;
+        }
+        if (DocumentEntityParent(entity) != DocumentEntityParent(*it->second)) {
+            return false;
+        }
+        if (DocumentTilemapLayerOrder(entity) != DocumentTilemapLayerOrder(*it->second)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // anonymous namespace
 
 bool RuntimeBackend::readRuntimeInspectorEntity(UInt64 uuid, EditorEntity& out) const
@@ -162,7 +222,11 @@ bool RuntimeBackend::reconcileScene(const EditorDocument& document)
     } else if (!document.name.empty() && scene->getName() != document.name) {
         scene->setName(String(document.name.data(), document.name.size()));
     }
-    DO_INFO("Cakery reconcile: document '{}' ({} entities)", document.name, document.entities.size());
+    UnorderedMap<UInt64, const EditorEntity*> previousByUuid;
+    previousByUuid.reserve(m_reconciledDocument.entities.size() * 2 + 1);
+    for (const EditorEntity& previousEntity : m_reconciledDocument.entities) {
+        previousByUuid[previousEntity.uuid] = &previousEntity;
+    }
 
     for (const EditorEntity& entity : document.entities) {
         const UUID uuid(entity.uuid);
@@ -174,13 +238,11 @@ bool RuntimeBackend::reconcileScene(const EditorDocument& document)
             sceneEntity.getComponent<IDComponent>().setName(
                 String(entity.name.data(), entity.name.size()));
         }
-        const auto previous = std::find_if(m_reconciledDocument.entities.begin(), m_reconciledDocument.entities.end(),
-            [&entity](const auto& old) { return old.uuid == entity.uuid; });
+        const auto previous = previousByUuid.find(entity.uuid);
         SyncNativeComponents(sceneEntity, entity.nativeComponents,
-            previous != m_reconciledDocument.entities.end() ? &*previous : nullptr);
+            previous != previousByUuid.end() ? previous->second : nullptr);
         SyncManagedComponents(*ctx, sceneEntity, entity.managedComponents);
     }
-    DO_INFO("Cakery reconcile: {} entities synced", document.entities.size());
 
     TilemapEditController& tileEdit = m_session->tilemapEdit();
     if (tileEdit.paint().hasTarget()) {
@@ -203,6 +265,11 @@ bool RuntimeBackend::reconcileScene(const EditorDocument& document)
             return std::any_of(entity.nativeComponents.begin(), entity.nativeComponents.end(),
                 [](const EditorComponent& component) { return component.typeName == "CameraComponent"; });
         });
+    UnorderedSet<UInt64> documentUuids;
+    documentUuids.reserve(document.entities.size() * 2 + 1);
+    for (const EditorEntity& entity : document.entities) {
+        documentUuids.insert(entity.uuid);
+    }
     for (Entity sceneEntity : scene->getEntities()) {
         // Only retain the runtime fallback camera when the document has none.
         if (!hasDocumentCamera && sceneEntity.hasComponent<TagComponent>() &&
@@ -212,19 +279,15 @@ bool RuntimeBackend::reconcileScene(const EditorDocument& document)
         if (sceneEntity.hasComponent<PrefabNodeComponent>()) {
             continue;
         }
-        bool keep = false;
-        for (const EditorEntity& entity : document.entities) {
-            if (entity.uuid == static_cast<UInt64>(sceneEntity.uuid())) {
-                keep = true;
-                break;
-            }
-        }
-        if (!keep) {
+        if (!documentUuids.contains(static_cast<UInt64>(sceneEntity.uuid()))) {
             scene->destroyEntity(sceneEntity);
         }
     }
 
-    rebuildHierarchy(*scene, document);
+    const bool hierarchyChanged = !HierarchyRelevantEqual(m_reconciledDocument, document);
+    if (hierarchyChanged) {
+        rebuildHierarchy(*scene, document);
+    }
     m_reconciledDocument = document;
     return true;
 }
@@ -324,7 +387,6 @@ void RuntimeBackend::rebuildHierarchy(Scene& scene, const EditorDocument& docume
         parentHC.child_count = static_cast<int>(parentHC.children.size());
         parentHC.dirty = true;
     }
-    DO_INFO("Cakery rebuildHierarchy: rebuilt {} parent link(s)", childrenByParent.size());
 }
 
 } // namespace cakery

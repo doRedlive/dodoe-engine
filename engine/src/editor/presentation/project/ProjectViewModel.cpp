@@ -37,7 +37,7 @@ bool HasKnownAssetExtension(const FsPath& path)
     static const UnorderedSet<String> kExtensions = {
         ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tga", ".psd", ".hdr",
         ".obj", ".fbx", ".gltf", ".glb", ".tmj", ".tsx", ".doscn", ".domat",
-        ".doaniclip", ".doanim", ".doinput", ".shader", ".cs", ".prefab",
+        ".doaniclip", ".doanim", ".doinput", ".dopfx", ".dopmat", ".shader", ".cs", ".prefab",
         ".wav", ".ogg", ".mp3", ".flac", ".doui", ".ui",
     };
     return kExtensions.find(LowerExtension(path)) != kExtensions.end();

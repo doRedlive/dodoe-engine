@@ -19,19 +19,26 @@
 #include <FloatingDockContainer.h>
 
 #include <QAbstractButton>
+#include <QApplication>
 #include <QColorDialog>
+#include <QComboBox>
 #include <QEvent>
+#include <QFrame>
 #include <QGridLayout>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
 #include <QDialogButtonBox>
 #include <QLineEdit>
+#include <QListWidget>
 #include <QMouseEvent>
 #include <QPainterPath>
 #include <QPixmap>
+#include <QPlainTextEdit>
 #include <QPushButton>
 #include <QRegion>
+#include <QScrollArea>
+#include <QShowEvent>
 #include <QStyle>
 #include <QToolButton>
 #include <QVBoxLayout>
@@ -91,6 +98,179 @@ void applyRoundedCorners(QWidget* widget, int radius)
         return;
     }
     new RoundedCornerMask(widget, radius);
+}
+
+EditorDialog::EditorDialog(QWidget* parent, int preferredWidth)
+    : QDialog(parent)
+{
+    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
+    setProperty("editorDialog", true);
+    setAttribute(Qt::WA_StyledBackground);
+    setAutoFillBackground(true);
+    setModal(true);
+    setMinimumWidth(preferredWidth);
+    applyRoundedCorners(this, 8);
+
+    auto* root = new QVBoxLayout(this);
+    root->setContentsMargins(0, 0, 0, 0);
+    root->setSpacing(0);
+
+    m_shell = new QFrame(this);
+    m_shell->setObjectName(QStringLiteral("pmDialogShell"));
+    m_shell->setAttribute(Qt::WA_StyledBackground);
+    root->addWidget(m_shell);
+
+    m_shellLayout = new QVBoxLayout(m_shell);
+    m_shellLayout->setContentsMargins(0, 0, 0, 0);
+    m_shellLayout->setSpacing(0);
+
+    m_head = new QWidget(m_shell);
+    m_head->setObjectName(QStringLiteral("pmDlgHead"));
+    m_head->installEventFilter(this);
+
+    auto* scroll = new QScrollArea(m_shell);
+    m_scroll = scroll;
+    scroll->setObjectName(QStringLiteral("pmDlgScroll"));
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    if (preferredWidth >= 560) {
+        scroll->setMinimumHeight(430);
+    }
+
+    auto* body = new QWidget;
+    body->setObjectName(QStringLiteral("pmDlgBody"));
+    m_bodyLayout = new QVBoxLayout(body);
+    m_bodyLayout->setContentsMargins(22, 8, 22, 18);
+    m_bodyLayout->setSpacing(14);
+    scroll->setWidget(body);
+    m_shellLayout->addWidget(scroll, 1);
+    qApp->installEventFilter(this);
+}
+
+EditorDialog::~EditorDialog()
+{
+    qApp->removeEventFilter(this);
+}
+
+void EditorDialog::setBodyMinimumHeight(int height)
+{
+    if (auto* scroll = qobject_cast<QScrollArea*>(m_scroll)) {
+        scroll->setMinimumHeight(height);
+    }
+}
+
+void EditorDialog::showEvent(QShowEvent* event)
+{
+    if (!m_positioned && parentWidget()) {
+        m_positioned = true;
+        if (m_autoFitSize) {
+            adjustSize();
+            const QRect avail = parentWidget()->geometry();
+            const int targetWidth = qMin(width(), qMax(minimumWidth(), avail.width() - 64));
+            const int targetHeight = qMin(height(), qMax(1, avail.height() - 64));
+            resize(targetWidth, targetHeight);
+        }
+        const QRect avail = parentWidget()->geometry();
+        move(avail.center() - QPoint(width() / 2, height() / 2));
+    }
+    QDialog::showEvent(event);
+    applyWindowsFrameAttributes(this);
+}
+
+void EditorDialog::buildHead(const QString& title, const QString& desc)
+{
+    auto* headLayout = new QHBoxLayout(m_head);
+    headLayout->setContentsMargins(22, 16, 14, 12);
+    headLayout->setSpacing(12);
+
+    auto* textColumn = new QVBoxLayout();
+    textColumn->setSpacing(4);
+    auto* titleLabel = new QLabel(title, m_head);
+    titleLabel->setObjectName(QStringLiteral("pmDlgTitle"));
+    textColumn->addWidget(titleLabel);
+    if (!desc.isEmpty()) {
+        auto* descLabel = new QLabel(desc, m_head);
+        descLabel->setObjectName(QStringLiteral("pmDlgDesc"));
+        descLabel->setWordWrap(true);
+        textColumn->addWidget(descLabel);
+    }
+    headLayout->addLayout(textColumn);
+    headLayout->addStretch();
+
+    auto* close = new QPushButton(m_head);
+    close->setObjectName(QStringLiteral("pmDlgClose"));
+    close->setIcon(editorThemedIcon(QStringLiteral("x.svg")));
+    close->setIconSize(QSize(14, 14));
+    close->setToolTip(tr("Close"));
+    close->setFixedSize(28, 28);
+    close->setCursor(Qt::PointingHandCursor);
+    connect(close, &QPushButton::clicked, this, &QDialog::reject);
+    headLayout->addWidget(close, 0, Qt::AlignTop);
+
+    m_shellLayout->insertWidget(0, m_head);
+}
+
+QHBoxLayout* EditorDialog::buildFoot(const QString& note)
+{
+    auto* foot = new QWidget(m_shell);
+    foot->setObjectName(QStringLiteral("pmDlgFoot"));
+    auto* footLayout = new QHBoxLayout(foot);
+    footLayout->setContentsMargins(22, 12, 22, 14);
+    footLayout->setSpacing(10);
+    if (!note.isEmpty()) {
+        auto* noteLabel = new QLabel(note, foot);
+        noteLabel->setObjectName(QStringLiteral("pmFootNote"));
+        footLayout->addWidget(noteLabel);
+    }
+    footLayout->addStretch();
+    m_shellLayout->addWidget(foot);
+    return footLayout;
+}
+
+bool EditorDialog::eventFilter(QObject* watched, QEvent* event)
+{
+    if (event->type() == QEvent::MouseButtonPress) {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton) {
+            auto* target = QApplication::widgetAt(mouse->globalPosition().toPoint());
+            bool owned = false;
+            for (QWidget* window = target ? target->window() : nullptr;
+                 window; window = window->parentWidget()) {
+                if (window == this) {
+                    owned = true;
+                    break;
+                }
+            }
+            if (owned) {
+                QWidget* focus = focusWidget();
+                bool clickedInsideFocus = false;
+                bool clickedFocusable = false;
+                for (QWidget* ancestor = target; ancestor; ancestor = ancestor->parentWidget()) {
+                    if (ancestor == focus)
+                        clickedInsideFocus = true;
+                    if (ancestor->focusPolicy() != Qt::NoFocus
+                        || qobject_cast<QAbstractButton*>(ancestor)
+                        || qobject_cast<QLineEdit*>(ancestor)
+                        || qobject_cast<QComboBox*>(ancestor)) {
+                        clickedFocusable = true;
+                        break;
+                    }
+                }
+                if (focus && !clickedInsideFocus && !clickedFocusable)
+                    focus->clearFocus();
+            }
+        }
+    }
+    if (watched == m_head && event->type() == QEvent::MouseButtonPress) {
+        auto* mouse = static_cast<QMouseEvent*>(event);
+        if (mouse->button() == Qt::LeftButton && windowHandle()) {
+            windowHandle()->startSystemMove();
+            event->accept();
+            return true;
+        }
+    }
+    return QDialog::eventFilter(watched, event);
 }
 
 FloatingWindowTitleBar::FloatingWindowTitleBar(QWidget* window, bool allowMaximize)
@@ -183,56 +363,39 @@ void FloatingWindowTitleBar::updateMaximizeButton()
 }
 
 UnsavedChangesDialog::UnsavedChangesDialog(QWidget* parent)
-    : QDialog(parent)
+    : EditorDialog(parent, 430)
 {
     setWindowTitle(tr("Unsaved Changes"));
-    setObjectName(QStringLiteral("unsavedChangesDialog"));
-    setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
-    setProperty("editorDialog", true);
-    setAttribute(Qt::WA_StyledBackground, true);
-    setAutoFillBackground(true);
-    setModal(true);
-    setMinimumWidth(430);
-
-    auto* root = new QVBoxLayout(this);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(0);
-    root->addWidget(new FloatingWindowTitleBar(this, false));
-
-    auto* body = new QWidget(this);
-    body->setObjectName(QStringLiteral("unsavedChangesBody"));
-    auto* bodyLayout = new QVBoxLayout(body);
-    bodyLayout->setContentsMargins(20, 18, 20, 18);
-    bodyLayout->setSpacing(16);
+    buildHead(tr("Unsaved Changes"));
 
     auto* messageRow = new QHBoxLayout();
     messageRow->setSpacing(16);
-    auto* icon = new QLabel(body);
-    icon->setPixmap(style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(QSize(42, 42)));
-    icon->setFixedSize(42, 42);
+    auto* icon = new QLabel(this);
+    icon->setPixmap(style()->standardIcon(QStyle::SP_MessageBoxWarning).pixmap(QSize(36, 36)));
+    icon->setFixedSize(36, 36);
     messageRow->addWidget(icon, 0, Qt::AlignTop);
-    auto* message = new QLabel(tr("The current scene has unsaved changes."), body);
+    auto* message = new QLabel(tr("The current scene has unsaved changes."), this);
     message->setObjectName(QStringLiteral("unsavedChangesMessage"));
     message->setWordWrap(true);
     messageRow->addWidget(message, 1, Qt::AlignVCenter);
-    bodyLayout->addLayout(messageRow);
+    bodyLayout()->addLayout(messageRow);
 
-    auto* buttons = new QHBoxLayout();
-    buttons->addStretch();
-    auto addButton = [this, buttons](const QString& text, QMessageBox::StandardButton result) {
+    auto* footLayout = buildFoot();
+    auto addButton = [this, footLayout](const QString& text, QMessageBox::StandardButton result,
+                                        const QString& objectName) {
         auto* button = new QPushButton(text, this);
-        button->setMinimumWidth(72);
+        button->setObjectName(objectName);
+        button->setMinimumWidth(76);
+        button->setCursor(Qt::PointingHandCursor);
         connect(button, &QPushButton::clicked, this, [this, result]() {
             m_result = result;
             accept();
         });
-        buttons->addWidget(button);
+        footLayout->addWidget(button);
     };
-    addButton(tr("Save"), QMessageBox::Save);
-    addButton(tr("Discard"), QMessageBox::Discard);
-    addButton(tr("Cancel"), QMessageBox::Cancel);
-    bodyLayout->addLayout(buttons);
-    root->addWidget(body);
+    addButton(tr("Cancel"), QMessageBox::Cancel, QStringLiteral("editorDialogSecondaryButton"));
+    addButton(tr("Discard"), QMessageBox::Discard, QStringLiteral("editorDialogSecondaryButton"));
+    addButton(tr("Save"), QMessageBox::Save, QStringLiteral("editorDialogPrimaryButton"));
 }
 
 QMessageBox::StandardButton UnsavedChangesDialog::result() const
@@ -292,34 +455,97 @@ void setupFramelessMessageBox(QMessageBox* messageBox)
 QString requestEditorText(QWidget* parent, const QString& title, const QString& label,
                           const QString& initial, bool* accepted)
 {
-    QDialog dialog(parent);
-    dialog.setWindowTitle(title);
-    dialog.setProperty("editorWorkspace", true);
-    dialog.setProperty("editorDialog", true);
-    dialog.setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
-    dialog.setAttribute(Qt::WA_StyledBackground, true);
-    dialog.setMinimumWidth(360);
-    auto* root = new QVBoxLayout(&dialog);
-    root->setContentsMargins(0, 0, 0, 0);
-    root->setSpacing(0);
-    root->addWidget(new FloatingWindowTitleBar(&dialog, false));
-    auto* body = new QWidget(&dialog);
-    auto* content = new QVBoxLayout(body);
-    content->setContentsMargins(18, 16, 18, 18);
-    content->setSpacing(12);
-    content->addWidget(new QLabel(label, body));
-    auto* edit = new QLineEdit(initial, body);
-    content->addWidget(edit);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, body);
-    content->addWidget(buttons);
-    root->addWidget(body);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+    EditorDialog dialog(parent, 380);
+    dialog.buildHead(title);
+    auto* body = dialog.bodyLayout();
+    auto* labelWidget = new QLabel(label, &dialog);
+    labelWidget->setObjectName(QStringLiteral("editorDialogLabel"));
+    body->addWidget(labelWidget);
+    auto* edit = new QLineEdit(initial, &dialog);
+    body->addWidget(edit);
+    auto* foot = dialog.buildFoot();
+    auto* cancel = new QPushButton(QObject::tr("Cancel"), &dialog);
+    cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+    auto* ok = new QPushButton(QObject::tr("OK"), &dialog);
+    ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    ok->setDefault(true);
+    foot->addWidget(cancel);
+    foot->addWidget(ok);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dialog, &QDialog::accept);
     edit->selectAll();
     edit->setFocus();
-    const bool ok = dialog.exec() == QDialog::Accepted;
-    if (accepted) *accepted = ok;
-    return ok ? edit->text() : QString();
+    const bool result = dialog.exec() == QDialog::Accepted;
+    if (accepted) *accepted = result;
+    return result ? edit->text() : QString();
+}
+
+QString requestEditorMultilineText(QWidget* parent, const QString& title, const QString& label,
+                                   const QString& initial, bool* accepted)
+{
+    EditorDialog dialog(parent, 480);
+    dialog.setBodyMinimumHeight(220);
+    dialog.buildHead(title);
+    auto* body = dialog.bodyLayout();
+    auto* labelWidget = new QLabel(label, &dialog);
+    labelWidget->setObjectName(QStringLiteral("editorDialogLabel"));
+    body->addWidget(labelWidget);
+    auto* edit = new QPlainTextEdit(initial, &dialog);
+    edit->setObjectName(QStringLiteral("editorDialogTextEdit"));
+    edit->setMinimumHeight(170);
+    body->addWidget(edit);
+    auto* foot = dialog.buildFoot();
+    auto* cancel = new QPushButton(QObject::tr("Cancel"), &dialog);
+    cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+    auto* ok = new QPushButton(QObject::tr("OK"), &dialog);
+    ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    ok->setDefault(true);
+    foot->addWidget(cancel);
+    foot->addWidget(ok);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dialog, &QDialog::accept);
+    edit->setFocus();
+    const bool result = dialog.exec() == QDialog::Accepted;
+    if (accepted) *accepted = result;
+    return result ? edit->toPlainText() : QString();
+}
+
+QString requestEditorChoice(QWidget* parent, const QString& title, const QString& label,
+                            const QStringList& items, int initialIndex, bool* accepted)
+{
+    EditorDialog dialog(parent, 420);
+    dialog.setBodyMinimumHeight(200);
+    dialog.buildHead(title);
+    auto* body = dialog.bodyLayout();
+    if (!label.isEmpty()) {
+        auto* labelWidget = new QLabel(label, &dialog);
+        labelWidget->setObjectName(QStringLiteral("editorDialogLabel"));
+        body->addWidget(labelWidget);
+    }
+    auto* list = new QListWidget(&dialog);
+    list->setObjectName(QStringLiteral("editorDialogChoiceList"));
+    list->addItems(items);
+    if (initialIndex >= 0 && initialIndex < list->count()) {
+        list->setCurrentRow(initialIndex);
+    }
+    body->addWidget(list, 1);
+    auto* foot = dialog.buildFoot();
+    auto* cancel = new QPushButton(QObject::tr("Cancel"), &dialog);
+    cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+    auto* ok = new QPushButton(QObject::tr("OK"), &dialog);
+    ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    ok->setDefault(true);
+    foot->addWidget(cancel);
+    foot->addWidget(ok);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dialog, &QDialog::accept);
+    QObject::connect(list, &QListWidget::itemDoubleClicked, &dialog, [&dialog](QListWidgetItem*) {
+        dialog.accept();
+    });
+    list->setFocus();
+    const bool result = dialog.exec() == QDialog::Accepted;
+    if (accepted) *accepted = result;
+    return (result && list->currentItem()) ? list->currentItem()->text() : QString();
 }
 
 void selectEditorColor(const QColor& initial, QWidget* owner, const QString& title,

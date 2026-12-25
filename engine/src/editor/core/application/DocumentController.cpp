@@ -68,6 +68,20 @@ UInt64 DocumentController::createEntity(const String& name)
     return m_session.createEntity(name);
 }
 
+UInt64 DocumentController::createEntityWithComponent(const String& entityName,
+                                                     const String& componentType)
+{
+    const UInt64 uuid = createEntity(entityName);
+    if (uuid == 0 || componentType.empty()) {
+        return uuid;
+    }
+    Json defaults;
+    if (getNativeComponentDefault(componentType, defaults)) {
+        addComponent(uuid, EditorComponent{componentType, std::move(defaults)});
+    }
+    return uuid;
+}
+
 bool DocumentController::deleteEntity(UInt64 uuid)
 {
     return report(m_session.deleteEntity(uuid), "Delete entity");
@@ -179,6 +193,22 @@ bool DocumentController::inspectComponent(const String& typeName,
                                           DynamicArray<InspectorFieldMetadata>& fields) const
 {
     return m_session.inspectComponent(typeName, fields);
+}
+
+bool DocumentController::listNativeComponentTypes(DynamicArray<String>& out) const
+{
+    out.clear();
+    return m_session.listNativeComponentTypes(out);
+}
+
+bool DocumentController::isNativeComponentAddable(const String& typeName) const
+{
+    return m_session.isNativeComponentAddable(typeName);
+}
+
+bool DocumentController::getNativeComponentDefault(const String& typeName, Json& out) const
+{
+    return m_session.getNativeComponentDefault(typeName, out);
 }
 
 bool DocumentController::getCustomInspectorUI(const String& typeName, Json& out) const

@@ -594,12 +594,14 @@ bool RuntimeBackend::handleCommand(const DocumentChangedCommand& command)
 
 bool RuntimeBackend::handleCommand(const SceneMouseDownCommand& command)
 {
-    if (m_playState != "edit") {
-        if (auto* input = GetInputManager()) {
-            input->submitHostMousePosition({command.x, command.y});
-            const MouseCode button = command.button == 1 ? MouseCode::ButtonMiddle
-                : command.button == 2 ? MouseCode::ButtonRight : MouseCode::ButtonLeft;
-            input->submitHostMouseButton(button, true);
+    if (m_gameViewActive) {
+        if (isGameInputActive()) {
+            if (auto* input = GetInputManager()) {
+                input->submitHostMousePosition({command.x, command.y});
+                const MouseCode button = command.button == 1 ? MouseCode::ButtonMiddle
+                    : command.button == 2 ? MouseCode::ButtonRight : MouseCode::ButtonLeft;
+                input->submitHostMouseButton(button, true);
+            }
         }
         return true;
     }
@@ -637,8 +639,10 @@ bool RuntimeBackend::handleCommand(const SceneMouseDownCommand& command)
 
 bool RuntimeBackend::handleCommand(const SceneMouseMoveCommand& command)
 {
-    if (m_playState != "edit") {
-        if (auto* input = GetInputManager()) input->submitHostMousePosition({command.x, command.y});
+    if (m_gameViewActive) {
+        if (isGameInputActive()) {
+            if (auto* input = GetInputManager()) input->submitHostMousePosition({command.x, command.y});
+        }
         return true;
     }
     m_ctrlHeld = command.ctrl;
@@ -670,10 +674,12 @@ bool RuntimeBackend::handleCommand(const SceneMouseMoveCommand& command)
 
 bool RuntimeBackend::handleCommand(const SceneMouseUpCommand& command)
 {
-    if (m_playState != "edit") {
-        if (auto* input = GetInputManager()) {
-            input->submitHostMouseButton(command.button == 1 ? MouseCode::ButtonMiddle
-                : command.button == 2 ? MouseCode::ButtonRight : MouseCode::ButtonLeft, false);
+    if (m_gameViewActive) {
+        if (isGameInputActive()) {
+            if (auto* input = GetInputManager()) {
+                input->submitHostMouseButton(command.button == 1 ? MouseCode::ButtonMiddle
+                    : command.button == 2 ? MouseCode::ButtonRight : MouseCode::ButtonLeft, false);
+            }
         }
         return true;
     }
@@ -692,8 +698,10 @@ bool RuntimeBackend::handleCommand(const SceneMouseUpCommand& command)
 
 bool RuntimeBackend::handleCommand(const SceneMouseWheelCommand& command)
 {
-    if (m_playState != "edit") {
-        if (auto* input = GetInputManager()) input->submitHostMouseWheel({0.0f, command.delta});
+    if (m_gameViewActive) {
+        if (isGameInputActive()) {
+            if (auto* input = GetInputManager()) input->submitHostMouseWheel({0.0f, command.delta});
+        }
         return true;
     }
     if (m_camera) {
@@ -704,11 +712,13 @@ bool RuntimeBackend::handleCommand(const SceneMouseWheelCommand& command)
 
 bool RuntimeBackend::handleCommand(const SceneKeyCommand& command)
 {
-    if (m_playState != "edit") {
-        const int key = command.runtimeKey >= 0 ? command.runtimeKey
-            : command.key >= 32 && command.key <= 126 ? command.key : -1;
-        if (auto* input = GetInputManager(); input && key >= 0)
-            input->submitHostKey(static_cast<KeyCode>(key), command.down);
+    if (m_gameViewActive) {
+        if (isGameInputActive()) {
+            const int key = command.runtimeKey >= 0 ? command.runtimeKey
+                : command.key >= 32 && command.key <= 126 ? command.key : -1;
+            if (auto* input = GetInputManager(); input && key >= 0)
+                input->submitHostKey(static_cast<KeyCode>(key), command.down);
+        }
         return true;
     }
     if (command.key == 0x01000000 && command.down && m_sceneGizmos.dragging()) {
@@ -744,7 +754,9 @@ bool RuntimeBackend::handleCommand(const SceneFocusCommand& command)
 {
     m_sceneFocused = command.focused;
     if (m_booted) {
-        if (auto* input = GetInputManager()) input->setHostFocused(m_sceneFocused && m_playState == "playing");
+        if (auto* input = GetInputManager()) {
+            input->setHostFocused(m_sceneFocused && m_gameViewActive && m_playState == "playing");
+        }
     }
     if (!command.focused && m_camera) {
         for (int key : {'W', 'A', 'S', 'D', 'Q', 'E'}) m_camera->onKey(key, false);
@@ -784,6 +796,20 @@ bool RuntimeBackend::handleCommand(const GizmoSnapCommand& command)
 bool RuntimeBackend::handleCommand(const GizmoSnapStepCommand& command)
 {
     m_sceneGizmos.setSnapSteps(command.translate, command.rotate, command.scale);
+    return true;
+}
+
+bool RuntimeBackend::handleCommand(const GizmoPivotCommand& command)
+{
+    m_sceneGizmos.setPivotCenter(command.center);
+    m_eventCallback(BackendEventMessage{"gizmo_pivot_changed", command.center ? "center" : "pivot"});
+    return true;
+}
+
+bool RuntimeBackend::handleCommand(const GizmoSpaceCommand& command)
+{
+    m_sceneGizmos.setLocalSpace(command.local);
+    m_eventCallback(BackendEventMessage{"gizmo_space_changed", command.local ? "local" : "world"});
     return true;
 }
 
@@ -836,6 +862,30 @@ bool RuntimeBackend::handleCommand(const PrefabExportCommand& command)
 bool RuntimeBackend::handleCommand(const PlayActionCommand& command)
 {
     setPlayAction(command.action);
+    return true;
+}
+
+bool RuntimeBackend::handleCommand(const ViewportPresentationCommand& command)
+{
+    if (m_gameViewActive == command.gameView) {
+        applySceneTargetCamera();
+        return true;
+    }
+    m_gameViewActive = command.gameView;
+    m_sceneGizmos.cancelDrag(sceneGizmoContext());
+    m_pickPending = false;
+    GetPickChannel().get<PickChannelData>().request = {};
+    applySceneTargetCamera();
+    if (m_camera) {
+        for (int key : {'W', 'A', 'S', 'D', 'Q', 'E'}) m_camera->onKey(key, false);
+        m_camera->onKey(0x01000020, false);
+        for (int button = 0; button < 3; ++button) m_camera->onMouseUp(button);
+    }
+    if (auto* input = GetInputManager()) {
+        input->setHostFocused(m_sceneFocused && m_gameViewActive && m_playState == "playing");
+    }
+    m_eventCallback(BackendEventMessage{"viewport_presentation_changed",
+                                        m_gameViewActive ? "game" : "scene"});
     return true;
 }
 
@@ -1485,7 +1535,7 @@ void RuntimeBackend::updateSceneOverlays()
 {
     auto& data = GetGizmoChannel().get<GizmoChannelData>();
     data.clear();
-    if (!m_camera || m_playState != "edit") return;
+    if (!m_camera || m_gameViewActive) return;
     configureSceneGrid(*m_camera, data.grid);
     TilemapEditController& tileEdit = m_session->tilemapEdit();
     if (tileEdit.paint().hasTarget()) {
@@ -1517,6 +1567,11 @@ void RuntimeBackend::processScriptReload()
         return;
     }
 
+    ScriptEngine* scriptEngine = nullptr;
+    if (auto* scripts = GetScriptSystem()) {
+        scriptEngine = scripts->getScriptEngine();
+    }
+
     // A newer save supersedes the completed result before it is applied.
     if (m_scriptBuild.valid()
         && m_scriptBuild.wait_for(std::chrono::seconds(0)) == std::future_status::ready) {
@@ -1536,6 +1591,11 @@ void RuntimeBackend::processScriptReload()
                     state = "failed";
                 }
             }
+            String output = scriptEngine ? scriptEngine->lastBuildOutput() : String{};
+            if (state == "failed" && output.empty()) {
+                output = "error: Failed to reload the compiled script assembly.";
+            }
+            m_eventCallback(BackendEventMessage{"script_build_diagnostics", output});
             m_eventCallback(BackendEventMessage{"script_reload_status", state});
         }
     }
@@ -1551,6 +1611,7 @@ void RuntimeBackend::processScriptReload()
                         m_scriptBuild = std::async(std::launch::async,
                             [engine]() { return engine->buildAppAssembly(); });
                         state = "building";
+                        m_eventCallback(BackendEventMessage{"script_build_diagnostics", ""});
                     }
                 } catch (const std::exception& error) {
                     DO_ERROR("Script update failed: {}", error.what());
@@ -1647,6 +1708,7 @@ void RuntimeBackend::shutdown()
     m_pickPending = false;
     m_booted = false;
     m_sceneFocused = false;
+    m_gameViewActive = false;
     m_playState = "edit";
     m_app.reset();
     m_state = BackendState::Closed;
@@ -1722,6 +1784,33 @@ bool RuntimeBackend::invokeToolAction(const String& path)
 bool RuntimeBackend::getCustomInspectorUI(const String& typeName, Json& out) const
 {
     return EditorScriptBridge::GetCustomInspectorUI(typeName, out);
+}
+
+bool RuntimeBackend::listNativeComponentTypes(DynamicArray<String>& out) const
+{
+    out.clear();
+    const auto& components = dodoe::ComponentDB::self().allComponents();
+    out.reserve(static_cast<Size_t>(components.size()));
+    for (const auto& entry : components) {
+        out.push_back(entry.second);
+    }
+    return true;
+}
+
+bool RuntimeBackend::isNativeComponentAddable(const String& typeName) const
+{
+    const dodoe::ComponentDB::Entry* entry = dodoe::ComponentDB::self().find(typeName);
+    return entry != nullptr && entry->canAdd();
+}
+
+bool RuntimeBackend::getNativeComponentDefault(const String& typeName, Json& out) const
+{
+    const dodoe::ComponentDB::Entry* entry = dodoe::ComponentDB::self().find(typeName);
+    if (!entry || !entry->defaultJson || !entry->canAdd()) {
+        return false;
+    }
+    out = entry->defaultJson();
+    return true;
 }
 
 bool RuntimeBackend::listManagedComponentTypes(DynamicArray<String>& out) const
@@ -1909,14 +1998,28 @@ void RuntimeBackend::setPlayAction(PlayAction action)
         world->setState(WorldState::Simulation);
         m_playState = "edit";
         break;
+    case PlayAction::Restart:
+        if (m_playState == "edit") {
+            world->setState(WorldState::Runtime);
+        } else {
+            world->restart();
+        }
+        m_playState = "playing";
+        break;
+    case PlayAction::Step:
+        if (m_playState != "paused") {
+            return;
+        }
+        world->stepOnce(1.0f / 60.0f);
+        return;
     }
-    if (auto* input = GetInputManager()) input->setHostFocused(m_sceneFocused && m_playState == "playing");
+    if (auto* input = GetInputManager()) {
+        input->setHostFocused(m_sceneFocused && m_gameViewActive && m_playState == "playing");
+    }
     for (int key : {'W', 'A', 'S', 'D', 'Q', 'E'}) m_camera->onKey(key, false);
     m_camera->onKey(0x01000020, false);
     for (int button = 0; button < 3; ++button) m_camera->onMouseUp(button);
-    m_sceneTarget->setCamera(m_playState == "edit"
-        ? static_cast<ICameraProvider*>(m_cameraProvider.get())
-        : static_cast<ICameraProvider*>(m_gameCameraProvider.get()));
+    applySceneTargetCamera();
     m_pickPending = false;
     GetPickChannel().get<PickChannelData>().request = {};
     m_eventCallback(BackendEventMessage{"play_state_changed", m_playState});
@@ -1924,6 +2027,21 @@ void RuntimeBackend::setPlayAction(PlayAction action)
         m_eventCallback(BackendEventMessage{"script_reload_status",
             m_playState != "edit" ? "deferred" : m_scriptBuild.valid() ? "building" : "queued"});
     }
+}
+
+bool RuntimeBackend::isGameInputActive() const
+{
+    return m_gameViewActive && m_playState != "edit";
+}
+
+void RuntimeBackend::applySceneTargetCamera()
+{
+    if (!m_sceneTarget) {
+        return;
+    }
+    m_sceneTarget->setCamera(m_gameViewActive
+        ? static_cast<ICameraProvider*>(m_gameCameraProvider.get())
+        : static_cast<ICameraProvider*>(m_cameraProvider.get()));
 }
 
 } // namespace cakery

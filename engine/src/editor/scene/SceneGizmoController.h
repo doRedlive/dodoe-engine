@@ -41,6 +41,8 @@ public:
     const String& mode() const { return m_gizmoMode; }
     void setSnapEnabled(bool enabled) { m_snapEnabled = enabled; }
     void setSnapSteps(float translate, float rotate, float scale);
+    void setPivotCenter(bool center) { m_centerPivot = center; resetHover(); }
+    void setLocalSpace(bool local) { m_localSpace = local; resetHover(); }
 
 private:
     float computeGizmoScale(const SceneGizmoContext& context, const dodoe::Vector3f& position) const;
@@ -52,6 +54,7 @@ private:
         dodoe::Vector3f position;
         dodoe::Vector3f rotation;
         dodoe::Vector3f scale;
+        dodoe::Vector3f world_position{};
     };
     void emitTransformChange(const SceneGizmoContext& context, const dodoe::Vector3f& position,
                              const dodoe::Vector3f& rotation, const dodoe::Vector3f& scale);
@@ -61,9 +64,14 @@ private:
     float m_gizmoScale = 1.0f;
     int m_hoverAxis = -1;
     bool m_snapEnabled = false;
+    bool m_centerPivot = false;
+    bool m_localSpace = false;
     float m_translateSnap = 0.25f;
     float m_rotateSnap = 15.0f;
     float m_scaleSnap = 0.1f;
+    dodoe::Vector3f m_dragAxes[3] = {};
+    dodoe::Vector3f m_dragPivot = {};
+    dodoe::Vector3f m_dragStartEntityWorld = {};
     int m_dragAxis = -1;
     String m_dragMode;
     UInt64 m_dragPrimary = 0;

@@ -13,6 +13,11 @@ enum class EditorViewKind {
     Stage,
 };
 
+enum class WorkspaceLayoutMode {
+    Classic,
+    Collapsible,
+};
+
 struct EditorViewDescriptor {
     QString viewId;
     QString title;

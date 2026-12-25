@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include <QDialog>
+#include "FramelessChrome.h"
 
 #include <QLineEdit>
 #include <QListWidget>
@@ -10,7 +10,7 @@
 
 namespace cakery {
 
-    class TagsAndLayersDialog : public QDialog {
+    class TagsAndLayersDialog : public EditorDialog {
         Q_OBJECT
 
     public:

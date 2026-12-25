@@ -45,10 +45,24 @@ QFrame#inspectorComponentPicker { background: #ffffff; border-color: #b9cbe0; }
 QFrame#inspectorComponentPicker QLineEdit, QFrame#inspectorComponentPicker QListWidget { background: #ffffff; border-color: #c5d4e4; }
 QFrame#inspectorComponentPicker QListWidget::item:selected { background: #cfe4f7; }
 QScrollBar:vertical, QScrollBar:horizontal { background: #f4f7fb; } QScrollBar::handle:vertical, QScrollBar::handle:horizontal { background: #9fb9d2; border-color: #f4f7fb; }
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="play"], QToolBar#sceneToolbar QToolButton[sceneTool="translate"] { color: #20854a; }
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="pause"], QToolBar#sceneToolbar QToolButton[sceneTool="rotate"] { color: #a06b00; }
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="stop"] { color: #bd3c3c; } QToolBar#sceneToolbar QToolButton[sceneTool="scale"] { color: #397bc1; }
+#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="play"], #editorToolbar QToolButton#toolbarToolButton[sceneTool="translate"] { color: #20854a; }
+#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="pause"], #editorToolbar QToolButton#toolbarToolButton[sceneTool="rotate"] { color: #a06b00; }
+#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="stop"] { color: #bd3c3c; } #editorToolbar QToolButton#toolbarToolButton[sceneTool="scale"] { color: #397bc1; }
 #editorToolbar QToolButton#runtimeToolButton:checked, QCheckBox::indicator:checked { background: #5b9bd5; border-color: #3f7fb8; color: #ffffff; }
+QWidget#toolbarGroup { background: #e8f1f9; border-color: #b9cbe0; }
+QWidget#sceneToolbar QWidget#toolbarGroup { background: #e3edf7; }
+QWidget#toolbarSeparator { background: #b9cbe0; }
+QWidget#sceneToolbar { background: #eaf1f8; border-bottom: 1px solid #c5d4e4; }
+QWidget#sceneToolbar QToolButton[sceneTool="camera"]:checked { background: #d6ecf7; border-color: #5b9bd5; }
+QWidget#sceneToolbar QToolButton[sceneTool="frame"] { color: #397bc1; }
+#editorToolbar QToolButton#toolbarToolButton, #editorToolbar QToolButton#toolbarMenuButton { background: transparent; border-color: transparent; }
+#editorToolbar QToolButton#toolbarToolButton:hover, #editorToolbar QToolButton#toolbarMenuButton:hover { background: #d6e9f8; border-color: #78aeda; }
+#editorToolbar QToolButton#toolbarToolButton:checked { background: #cfe4f7; border-color: #5b9bd5; }
+#editorToolbar QToolButton#toolbarToolButton[sceneTool="translate"]:checked { background: #d4ecdc; border-color: #20854a; }
+#editorToolbar QToolButton#toolbarToolButton[sceneTool="rotate"]:checked { background: #f6e6bf; border-color: #a06b00; }
+#editorToolbar QToolButton#toolbarToolButton[sceneTool="scale"]:checked { background: #fbe3d1; border-color: #b4641e; }
+QWidget#sceneViewportHost[playState="playing"], QWidget#gameViewportHost[playState="playing"] { border: 2px solid #2c9a5b; }
+QWidget#sceneViewportHost[playState="paused"], QWidget#gameViewportHost[playState="paused"] { border: 2px solid #a06b00; }
 QLabel#inspectorAxisLabel[axis="x"] { color: #d04444; } QLabel#inspectorAxisLabel[axis="y"] { color: #2c9a5b; } QLabel#inspectorAxisLabel[axis="z"] { color: #397bc1; } QLabel#inspectorAxisLabel[axis="w"] { color: #8f5ac6; }
 QSlider::groove:horizontal { background: #c5d4e4; } QSlider::handle:horizontal { background: #5b9bd5; }
 QStatusBar { background: #eaf1f8; color: #52667c; border-color: #c5d4e4; }

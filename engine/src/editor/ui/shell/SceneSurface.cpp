@@ -132,6 +132,24 @@ void SceneSurface::attach()
     m_attached = m_context.session().attachSceneSurface(surface);
 }
 
+void SceneSurface::setGamePresentation(bool game)
+{
+    if (m_gamePresentation == game) {
+        return;
+    }
+    m_gamePresentation = game;
+    m_handPanning = false;
+    m_rightNavigated = false;
+    if (m_gamePresentation) {
+        if (m_fpsLabel) m_fpsLabel->hide();
+        setCursor(Qt::ArrowCursor);
+    } else {
+        setCursor(m_context.view().gizmoMode() == GizmoMode::None
+            ? Qt::OpenHandCursor : Qt::ArrowCursor);
+    }
+    update();
+}
+
 void SceneSurface::showEvent(QShowEvent* event)
 {
     QWidget::showEvent(event);
@@ -151,7 +169,8 @@ void SceneSurface::mousePressEvent(QMouseEvent* event)
 {
     setFocus(Qt::MouseFocusReason);
     if (event->button() == Qt::LeftButton) {
-        m_handPanning = m_context.playMode().state() == PlayState::Edit
+        m_handPanning = !m_gamePresentation
+            && m_context.playMode().state() == PlayState::Edit
             && m_context.view().gizmoMode() == GizmoMode::None
             && !event->modifiers().testFlag(Qt::AltModifier);
     }
@@ -189,12 +208,32 @@ void SceneSurface::mouseReleaseEvent(QMouseEvent* event)
     m_context.session().execute(SceneMouseUpCommand{endPan ? 1 : toCameraButton(event->button())});
     if (endPan) {
         m_handPanning = false;
-        setCursor(m_context.view().gizmoMode() == GizmoMode::None
+        setCursor(!m_gamePresentation && m_context.view().gizmoMode() == GizmoMode::None
             ? Qt::OpenHandCursor : Qt::ArrowCursor);
     }
-    if (m_context.playMode().state() == PlayState::Edit
+    if (!m_gamePresentation && m_context.playMode().state() == PlayState::Edit
         && event->button() == Qt::RightButton && !m_rightNavigated) {
         QMenu menu(this);
+        auto* createMenu = menu.addMenu(tr("Create"));
+        const auto addCreate = [this, createMenu](const QString& label, const QString& name,
+                                                  const QString& componentType) {
+            auto* action = createMenu->addAction(label);
+            connect(action, &QAction::triggered, this, [this, name, componentType]() {
+                createEntityFromMenu(name, componentType);
+            });
+        };
+        addCreate(tr("Create Empty"), tr("GameObject"), QString());
+        createMenu->addSeparator();
+        addCreate(tr("Camera"), QStringLiteral("Camera"), QStringLiteral("CameraComponent"));
+        addCreate(tr("Point Light"), QStringLiteral("Point Light"), QStringLiteral("PointLightComponent"));
+        addCreate(tr("Directional Light"), QStringLiteral("Directional Light"),
+                  QStringLiteral("DirectionalLightComponent"));
+        addCreate(tr("Sprite"), QStringLiteral("Sprite"), QStringLiteral("SpriteRendererComponent"));
+        addCreate(tr("Particle Emitter"), QStringLiteral("Particle Emitter"),
+                  QStringLiteral("ParticleEmitterComponent"));
+        addCreate(tr("Audio Source"), QStringLiteral("Audio Source"),
+                  QStringLiteral("AudioSourceComponent"));
+        menu.addSeparator();
         auto* frame = menu.addAction(tr("Frame Selected"));
         frame->setEnabled(m_context.selection().target() == EditorSelection::Target::Entity
             && m_context.selection().hasSelection());
@@ -228,14 +267,63 @@ void SceneSurface::wheelEvent(QWheelEvent* event)
     event->accept();
 }
 
+void SceneSurface::mouseDoubleClickEvent(QMouseEvent* event)
+{
+    if (event->button() == Qt::LeftButton
+        && !m_gamePresentation
+        && m_context.playMode().state() == PlayState::Edit
+        && m_context.selection().target() == EditorSelection::Target::Entity
+        && m_context.selection().hasSelection()) {
+        m_context.session().execute(SceneKeyCommand{Qt::Key_F, true});
+    }
+    event->accept();
+}
+
+void SceneSurface::createEntityFromMenu(const QString& name, const QString& componentType)
+{
+    const UInt64 uuid = m_context.documents().createEntityWithComponent(
+        ToDodoeString(name), ToDodoeString(componentType));
+    if (uuid != 0) {
+        m_context.selection().set(uuid);
+    }
+}
+
 void SceneSurface::keyPressEvent(QKeyEvent* event)
 {
     if (event->isAutoRepeat()) {
         event->accept();
         return;
     }
-    if (m_context.playMode().state() != PlayState::Edit) {
+    if (m_gamePresentation || m_context.playMode().state() != PlayState::Edit) {
         m_context.session().execute(SceneKeyCommand{event->key(), true, toRuntimeKey(event)});
+        event->accept();
+        return;
+    }
+    const bool entitySelection = m_context.selection().target() == EditorSelection::Target::Entity
+        && m_context.selection().hasSelection();
+    if (entitySelection && event->modifiers().testFlag(Qt::ControlModifier)) {
+        switch (event->key()) {
+        case Qt::Key_D:
+            m_context.documents().duplicateEntities(m_context.selection().selectedAll());
+            event->accept();
+            return;
+        case Qt::Key_C:
+            m_context.documents().copyEntities(m_context.selection().selectedAll());
+            event->accept();
+            return;
+        case Qt::Key_V:
+            m_context.documents().pasteEntities();
+            event->accept();
+            return;
+        default:
+            break;
+        }
+    }
+    if (event->modifiers() == Qt::NoModifier
+        && (event->key() == Qt::Key_Delete || event->key() == Qt::Key_Backspace)) {
+        if (entitySelection) {
+            m_context.documents().deleteEntities(m_context.selection().selectedAll());
+        }
         event->accept();
         return;
     }
@@ -283,7 +371,7 @@ void SceneSurface::focusOutEvent(QFocusEvent* event)
         m_context.session().execute(SceneMouseUpCommand{button});
     }
     m_handPanning = false;
-    setCursor(m_context.view().gizmoMode() == GizmoMode::None
+    setCursor(!m_gamePresentation && m_context.view().gizmoMode() == GizmoMode::None
         ? Qt::OpenHandCursor : Qt::ArrowCursor);
     QWidget::focusOutEvent(event);
 }
@@ -302,14 +390,16 @@ void SceneSurface::hideEvent(QHideEvent* event)
 
 bool SceneSurface::event(QEvent* event)
 {
-    if (event->type() == QEvent::ShortcutOverride && m_context.playMode().state() != PlayState::Edit) {
+    if (event->type() == QEvent::ShortcutOverride && m_gamePresentation
+        && m_context.playMode().state() != PlayState::Edit) {
         const auto* key = static_cast<QKeyEvent*>(event);
-        if (key->key() != Qt::Key_F5 && key->key() != Qt::Key_F6) {
+        if (key->key() != Qt::Key_F5 && key->key() != Qt::Key_F6 && key->key() != Qt::Key_F10) {
             event->accept();
             return true;
         }
     }
-    if (event->type() == QEvent::KeyPress && m_context.playMode().state() != PlayState::Edit) {
+    if (event->type() == QEvent::KeyPress && m_gamePresentation
+        && m_context.playMode().state() != PlayState::Edit) {
         keyPressEvent(static_cast<QKeyEvent*>(event));
         return true;
     }
@@ -325,7 +415,7 @@ bool SceneSurface::event(QEvent* event)
 void SceneSurface::dragEnterEvent(QDragEnterEvent* event)
 {
     const QMimeData* mime = event->mimeData();
-    if (m_context.playMode().state() == PlayState::Edit
+    if (!m_gamePresentation && m_context.playMode().state() == PlayState::Edit
         && (mime->hasFormat(QStringLiteral("application/x-cakery-asset")) || mime->hasUrls())) {
         event->setDropAction(Qt::CopyAction);
         event->accept();
@@ -336,7 +426,7 @@ void SceneSurface::dragEnterEvent(QDragEnterEvent* event)
 
 void SceneSurface::dragMoveEvent(QDragMoveEvent* event)
 {
-    if (m_context.playMode().state() == PlayState::Edit
+    if (!m_gamePresentation && m_context.playMode().state() == PlayState::Edit
         && (event->mimeData()->hasFormat(QStringLiteral("application/x-cakery-asset"))
             || event->mimeData()->hasUrls())) {
         event->setDropAction(Qt::CopyAction);
@@ -363,7 +453,7 @@ void SceneSurface::dropEvent(QDropEvent* event)
             if (url.isLocalFile()) command.paths.push_back(ToDodoeString(url.toLocalFile()));
         }
     }
-    if (m_context.playMode().state() != PlayState::Edit || command.paths.empty()) {
+    if (m_gamePresentation || m_context.playMode().state() != PlayState::Edit || command.paths.empty()) {
         event->ignore();
         return;
     }
@@ -415,6 +505,10 @@ void SceneSurface::positionFpsLabel()
 
 void SceneSurface::refreshFps()
 {
+    if (m_gamePresentation) {
+        if (m_fpsLabel) m_fpsLabel->hide();
+        return;
+    }
     int fps = 0;
     if (m_context.session().queryFps(fps) && fps > 0) {
         m_fpsLabel->setText(QStringLiteral("%1 FPS  |  %2 x %3").arg(fps)

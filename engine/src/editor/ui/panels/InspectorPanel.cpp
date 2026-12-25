@@ -186,16 +186,17 @@ void InspectorPanel::refresh()
     if (m_scroll) {
         m_scrollPosition = m_scroll->verticalScrollBar()->value();
     }
-    const auto restoreViewState = [this]() {
-        const auto apply = [this]() {
+    const auto restoreViewState = [this](bool resumeUpdates) {
+        const auto apply = [this, resumeUpdates]() {
             if (m_scroll && m_scrollPosition > 0) {
                 m_scroll->verticalScrollBar()->setValue(m_scrollPosition);
             }
             if (m_filterFocused && m_filter) {
                 m_filter->setFocus(Qt::OtherFocusReason);
             }
-            setUpdatesEnabled(true);
-            update();
+            if (resumeUpdates) {
+                setUpdatesEnabled(true);
+            }
         };
         if (m_scrollPosition <= 0 && !m_filterFocused) {
             apply();
@@ -359,7 +360,7 @@ void InspectorPanel::refresh()
         m_layout->addWidget(detailsToggle);
         m_layout->addWidget(details);
         m_layout->addStretch();
-        restoreViewState();
+        restoreViewState(true);
         return;
     }
 
@@ -389,7 +390,7 @@ void InspectorPanel::refresh()
             });
             m_layout->addWidget(reveal);
             m_layout->addStretch();
-            restoreViewState();
+            restoreViewState(true);
             return;
         }
         auto* label = new QLabel(tr("Select an object or asset to inspect."), this);
@@ -397,7 +398,7 @@ void InspectorPanel::refresh()
         label->setWordWrap(true);
         m_layout->addWidget(label);
         m_layout->addStretch();
-        restoreViewState();
+        restoreViewState(true);
         return;
     }
 
@@ -453,6 +454,7 @@ void InspectorPanel::refresh()
     }
 
     std::set<String> commonTypes(entity.commonNativeTypes.begin(), entity.commonNativeTypes.end());
+    std::set<String> commonManagedTypes(entity.commonManagedTypes.begin(), entity.commonManagedTypes.end());
 
     const auto applyFilterToSection = [this](QWidget* section) {
         const QString needle = m_filter ? m_filter->text().trimmed() : QString();
@@ -497,6 +499,10 @@ void InspectorPanel::refresh()
         }
         if (!entity.multiSelection.empty() && !managed &&
             commonTypes.find(component.typeName) == commonTypes.end()) {
+            return nullptr;
+        }
+        if (!entity.multiSelection.empty() && managed &&
+            commonManagedTypes.find(component.typeName) == commonManagedTypes.end()) {
             return nullptr;
         }
         const QString componentName = inspectorSectionName(ToQString(component.typeName));
@@ -578,14 +584,17 @@ void InspectorPanel::refresh()
             bodyLayout->addWidget(remote);
         } else {
             auto* editor = component.reflectedFields.empty()
-                ? new EditorJsonWidget(component.value, section->body())
-                : new EditorJsonWidget(component.value, component.reflectedFields, entity.assets, section->body());
+                ? new EditorJsonWidget(component.value, section->body(), component.mixedFields,
+                                       entity.entities)
+                : new EditorJsonWidget(component.value, component.reflectedFields, entity.assets,
+                                       section->body(), component.mixedFields, entity.entities);
             connect(editor, &EditorJsonWidget::interactiveEditStarted, this,
                 [this]() { m_viewModel->beginInteractiveEdit(); });
             connect(editor, &EditorJsonWidget::interactiveEditFinished, this,
                 [this]() { m_viewModel->endInteractiveEdit(); });
             connect(editor, &EditorJsonWidget::fieldChanged, this,
                     [this, index, managed, editor](const QString& path) {
+                editor->clearMixedField(path);
                 commitComponentValue(index, managed, editor->value(), path);
             });
             bodyLayout->addWidget(editor);
@@ -618,7 +627,6 @@ void InspectorPanel::refresh()
         refreshSectionValues(entity.nativeComponents, m_nativeSections, m_nativeSectionIndices, m_frameNativeValues);
         refreshSectionValues(entity.managedComponents, m_managedSections, m_managedSectionIndices, m_frameManagedValues);
     } else if (incremental) {
-        setUpdatesEnabled(false);
         for (Size_t i = m_frameNativeTypes.size(); i < entity.nativeComponents.size(); ++i) {
             if (auto* section = addComponentSection(entity.nativeComponents[i], i, false)) {
                 QWidget* anchor = nullptr;
@@ -668,7 +676,7 @@ void InspectorPanel::refresh()
 
     if (incremental || updatable) {
         updateSectionsSnapshot();
-        restoreViewState();
+        restoreViewState(false);
         return;
     }
 
@@ -707,7 +715,8 @@ void InspectorPanel::refresh()
             if (existingTypes.contains(typeName)) continue;
             const QString type = ToQString(typeName);
             QString group = tr("Scripts");
-            if (type.contains(QStringLiteral("Collider")) || type.contains(QStringLiteral("Rigidbody"))) group = tr("Physics");
+            if (type.contains(QStringLiteral("Collider")) || type.contains(QStringLiteral("Rigidbody"))
+                || type.contains(QStringLiteral("Joint"))) group = tr("Physics");
             else if (type.contains(QStringLiteral("Light"))) group = tr("Lighting");
             else if (type.contains(QStringLiteral("Renderer"))) group = tr("Rendering");
             else if (type == QStringLiteral("CameraComponent")) group = tr("Camera");
@@ -779,13 +788,16 @@ void InspectorPanel::refresh()
 
     m_layout->addStretch();
     updateSectionsSnapshot();
-    restoreViewState();
+    restoreViewState(true);
 }
 
 bool InspectorPanel::canAppendComponentSections() const
 {
     const InspectorEntityModel& entity = m_viewModel->entity();
     if (!m_frameEntityValid || !m_addButton || entity.uuid != m_frameEntityUuid) {
+        return false;
+    }
+    if (!entity.multiSelection.empty()) {
         return false;
     }
     if (entity.multiSelection.size() != m_frameMultiSelection.size()) {
@@ -824,6 +836,9 @@ bool InspectorPanel::canUpdateComponentSections() const
 {
     const InspectorEntityModel& entity = m_viewModel->entity();
     if (!m_frameEntityValid || !m_addButton || entity.uuid != m_frameEntityUuid) {
+        return false;
+    }
+    if (!entity.multiSelection.empty()) {
         return false;
     }
     if (entity.name != m_frameName) {

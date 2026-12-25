@@ -37,6 +37,12 @@ ShellViewModel::ShellViewModel(DocumentController& documents, PlayModeController
     m_gizmoSubscription = ScopedConnection(
         m_view.gizmoChanged,
         m_view.gizmoChanged.connect([this](GizmoMode) { refreshGizmo(); }));
+    m_gizmoPivotSubscription = ScopedConnection(
+        m_view.gizmoPivotChanged,
+        m_view.gizmoPivotChanged.connect([this]() { refreshGizmoHandle(); }));
+    m_gizmoSpaceSubscription = ScopedConnection(
+        m_view.gizmoSpaceChanged,
+        m_view.gizmoSpaceChanged.connect([this]() { refreshGizmoHandle(); }));
     m_documentSubscription = ScopedConnection(
         m_documents.documentChanged,
         m_documents.documentChanged.connect([this]() { refreshDocument(); }));
@@ -49,6 +55,7 @@ ShellViewModel::ShellViewModel(DocumentController& documents, PlayModeController
     refreshRuntime();
     refreshCamera();
     refreshGizmo();
+    refreshGizmoHandle();
     refreshDocument();
 }
 
@@ -126,6 +133,16 @@ void ShellViewModel::stopPlay(bool keepChanges)
     m_play.stop(keepChanges);
 }
 
+void ShellViewModel::restartPlay()
+{
+    m_play.restart();
+}
+
+void ShellViewModel::stepPlay()
+{
+    m_play.step();
+}
+
 void ShellViewModel::setCamera2D(bool ortho)
 {
     m_view.setCamera2D(ortho);
@@ -144,6 +161,16 @@ void ShellViewModel::setGizmoSnap(bool enabled)
 void ShellViewModel::setGizmoSnapStep(float translate, float rotate, float scale)
 {
     m_view.setGizmoSnapStep(translate, rotate, scale);
+}
+
+void ShellViewModel::setGizmoPivotCenter(bool center)
+{
+    m_view.setGizmoPivotCenter(center);
+}
+
+void ShellViewModel::setGizmoLocalSpace(bool local)
+{
+    m_view.setGizmoLocalSpace(local);
 }
 
 bool ShellViewModel::saveDocument(const String& path)
@@ -197,6 +224,8 @@ void ShellViewModel::refreshHistory()
 {
     m_canUndo = m_documents.history().canUndo();
     m_canRedo = m_documents.history().canRedo();
+    m_undoLabel = m_canUndo ? m_documents.history().undoLabel() : String{};
+    m_redoLabel = m_canRedo ? m_documents.history().redoLabel() : String{};
     historyChanged.fire();
 }
 
@@ -216,6 +245,14 @@ void ShellViewModel::refreshGizmo()
 {
     m_gizmoMode = m_view.gizmoMode();
     gizmoChanged.fire(m_gizmoMode);
+}
+
+void ShellViewModel::refreshGizmoHandle()
+{
+    m_pivotCenter = m_view.isPivotCenter();
+    m_localSpace = m_view.isLocalSpace();
+    gizmoPivotChanged.fire();
+    gizmoSpaceChanged.fire();
 }
 
 void ShellViewModel::refreshDocument()

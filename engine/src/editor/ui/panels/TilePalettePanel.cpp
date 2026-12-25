@@ -39,6 +39,8 @@
 #include <QVBoxLayout>
 #include <QWidget>
 
+#include "ui/shell/FramelessChrome.h"
+
 #include <algorithm>
 #include <filesystem>
 #include <optional>
@@ -48,26 +50,35 @@ namespace cakery {
 
 namespace {
 
-class SizeFieldsDialog final : public QDialog {
+class SizeFieldsDialog final : public EditorDialog {
 public:
     explicit SizeFieldsDialog(const QString& title, const QString& widthLabel, const QString& heightLabel,
                               int defaultWidth, int defaultHeight, QWidget* parent = nullptr)
-        : QDialog(parent)
+        : EditorDialog(parent, 380)
     {
-        setWindowTitle(title);
-        auto* form = new QFormLayout(this);
+        buildHead(title);
         m_width = new QSpinBox(this);
         m_width->setRange(1, 10000);
         m_width->setValue(defaultWidth);
         m_height = new QSpinBox(this);
         m_height->setRange(1, 10000);
         m_height->setValue(defaultHeight);
+        auto* form = new QFormLayout();
+        form->setHorizontalSpacing(12);
+        form->setVerticalSpacing(10);
         form->addRow(widthLabel, m_width);
         form->addRow(heightLabel, m_height);
-        auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
-        connect(buttons, &QDialogButtonBox::accepted, this, &QDialog::accept);
-        connect(buttons, &QDialogButtonBox::rejected, this, &QDialog::reject);
-        form->addRow(buttons);
+        bodyLayout()->addLayout(form);
+        auto* foot = buildFoot();
+        auto* cancel = new QPushButton(tr("Cancel"), this);
+        cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+        auto* ok = new QPushButton(tr("OK"), this);
+        ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+        ok->setDefault(true);
+        foot->addWidget(cancel);
+        foot->addWidget(ok);
+        connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
+        connect(ok, &QPushButton::clicked, this, &QDialog::accept);
     }
 
     int width() const { return m_width->value(); }
@@ -81,8 +92,8 @@ private:
 Optional<TilemapCreateCommand> createTilemapDialog(QWidget* parent)
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(parent, QObject::tr("New Tilemap"), QObject::tr("Name:"),
-                                               QLineEdit::Normal, QObject::tr("Tilemap"), &ok);
+    const QString name = requestEditorText(parent, QObject::tr("New Tilemap"), QObject::tr("Name:"),
+                                           QObject::tr("Tilemap"), &ok);
     if (!ok || name.trimmed().isEmpty()) {
         return std::nullopt;
     }
@@ -117,9 +128,11 @@ Optional<TilemapAddTilesetCommand> addTilesetDialog(QWidget* parent)
         return std::nullopt;
     }
 
-    QDialog dialog(parent);
-    dialog.setWindowTitle(QObject::tr("Tileset Tile Size"));
-    auto* form = new QFormLayout(&dialog);
+    EditorDialog dialog(parent, 380);
+    dialog.buildHead(QObject::tr("Tileset Tile Size"));
+    auto* form = new QFormLayout();
+    form->setHorizontalSpacing(12);
+    form->setVerticalSpacing(10);
     auto* widthSpin = new QSpinBox(&dialog);
     widthSpin->setRange(1, 1024);
     widthSpin->setValue(16);
@@ -136,10 +149,17 @@ Optional<TilemapAddTilesetCommand> addTilesetDialog(QWidget* parent)
     form->addRow(QObject::tr("Tile height (px):"), heightSpin);
     form->addRow(QObject::tr("Margin (px):"), marginSpin);
     form->addRow(QObject::tr("Spacing (px):"), spacingSpin);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    form->addRow(buttons);
+    dialog.bodyLayout()->addLayout(form);
+    auto* foot = dialog.buildFoot();
+    auto* cancel = new QPushButton(QObject::tr("Cancel"), &dialog);
+    cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+    auto* ok = new QPushButton(QObject::tr("OK"), &dialog);
+    ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    ok->setDefault(true);
+    foot->addWidget(cancel);
+    foot->addWidget(ok);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dialog, &QDialog::accept);
     if (dialog.exec() != QDialog::Accepted) {
         return std::nullopt;
     }
@@ -155,9 +175,11 @@ Optional<TilemapAddTilesetCommand> addTilesetDialog(QWidget* parent)
 
 Optional<TilemapEditTilesetCommand> editTilesetDialog(QWidget* parent, const Json& entry)
 {
-    QDialog dialog(parent);
-    dialog.setWindowTitle(QObject::tr("Edit Tileset"));
-    auto* form = new QFormLayout(&dialog);
+    EditorDialog dialog(parent, 380);
+    dialog.buildHead(QObject::tr("Edit Tileset"));
+    auto* form = new QFormLayout();
+    form->setHorizontalSpacing(12);
+    form->setVerticalSpacing(10);
     auto* widthSpin = new QSpinBox(&dialog);
     widthSpin->setRange(1, 1024);
     widthSpin->setValue(entry.value("tile_width", 16));
@@ -174,10 +196,17 @@ Optional<TilemapEditTilesetCommand> editTilesetDialog(QWidget* parent, const Jso
     form->addRow(QObject::tr("Tile height (px):"), heightSpin);
     form->addRow(QObject::tr("Margin (px):"), marginSpin);
     form->addRow(QObject::tr("Spacing (px):"), spacingSpin);
-    auto* buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    QObject::connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    QObject::connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    form->addRow(buttons);
+    dialog.bodyLayout()->addLayout(form);
+    auto* foot = dialog.buildFoot();
+    auto* cancel = new QPushButton(QObject::tr("Cancel"), &dialog);
+    cancel->setObjectName(QStringLiteral("editorDialogSecondaryButton"));
+    auto* ok = new QPushButton(QObject::tr("OK"), &dialog);
+    ok->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    ok->setDefault(true);
+    foot->addWidget(cancel);
+    foot->addWidget(ok);
+    QObject::connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    QObject::connect(ok, &QPushButton::clicked, &dialog, &QDialog::accept);
     if (dialog.exec() != QDialog::Accepted) {
         return std::nullopt;
     }
@@ -765,8 +794,8 @@ void TilePalettePanel::onRemoveTileset()
         names << ToQString(name);
     }
     bool ok = false;
-    const QString selected = QInputDialog::getItem(this, tr("Remove Tileset"), tr("Tileset:"),
-                                                   names, 0, false, &ok);
+    const QString selected = requestEditorChoice(this, tr("Remove Tileset"), tr("Tileset:"),
+                                                 names, 0, &ok);
     if (!ok || selected.isEmpty()) {
         return;
     }
@@ -788,8 +817,8 @@ void TilePalettePanel::onEditTileset()
         names << ToQString(name);
     }
     bool ok = false;
-    const QString selected = QInputDialog::getItem(this, tr("Edit Tileset"), tr("Tileset:"),
-                                                   names, 0, false, &ok);
+    const QString selected = requestEditorChoice(this, tr("Edit Tileset"), tr("Tileset:"),
+                                                 names, 0, &ok);
     if (!ok || selected.isEmpty()) {
         return;
     }

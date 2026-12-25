@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "core/Signal.h"
+#include "EditorViewRegistry.h"
 
 class QAction;
 class QEvent;
@@ -37,10 +38,13 @@ namespace cakery {
 enum class GizmoMode;
 
 struct EditorViewDescriptor;
+class AssetEditorPanel;
+class AssetEditorRegistry;
 class DocumentRecovery;
 class EditorLayoutController;
 class EditorViewRegistry;
 class EditorWorkspaceContext;
+class GameViewPanel;
 class ShellViewModel;
 class ConsolePanel;
 class HierarchyPanel;
@@ -66,6 +70,8 @@ public:
     bool closeView(const QString& viewId);
     void hideView(const QString& viewId);
     void toggleAutoHideView(const QString& viewId);
+    WorkspaceLayoutMode layoutMode() const { return m_layoutMode; }
+    void setLayoutMode(WorkspaceLayoutMode mode);
     void toggleMaximizeView(const QString& viewId);
     void maximizeView(const QString& viewId);
     void restoreMaximizedView();
@@ -74,6 +80,7 @@ public:
     ads::CDockWidget* openDocumentTab(const QString& viewId, const QString& title,
                                       const QString& iconName, QWidget* content);
     void setDocumentDirty(const QString& viewId, bool dirty);
+    bool openAssetEditor(const QString& path);
 
 signals:
     void returnToProjectManagerRequested();
@@ -88,6 +95,10 @@ protected:
 private:
     void createTitleBar();
     void createToolbar();
+    void createTransformToolActions();
+    void buildSnapMenu();
+    void populateLayoutMenu(QMenu* menu);
+    void updateGizmoHandleActions();
     void createStatusBar();
     void showInspector();
     void createMenus();
@@ -111,6 +122,9 @@ private:
     void showMissingAssetReferences(Size_t count);
     bool promptUnsavedChanges();
     bool promptUnsavedScripts();
+    UInt64 createGameObject(const QString& name, const QString& componentType = QString());
+    void updateViewportHostGeometry();
+    void setViewportPresentation(bool gameView);
     void updateAssetImportProgress();
     void refreshUndoRedoActions();
     void resetLayout();
@@ -131,7 +145,10 @@ private:
     bool loadLayoutPreset(const QString& name);
     void restoreWorkspaceLayout();
     void reloadProjectWorkspaceLayout();
-    void applyWorkspaceLayoutState(const QByteArray& adsState, const QString& maximizedView);
+    void applyWorkspaceLayoutState(const QByteArray& adsState, const QString& maximizedView,
+                                   WorkspaceLayoutMode mode);
+    void applyLayoutModeCapabilities();
+    bool isAutoHideAvailable(const QString& viewId) const;
     QByteArray captureWorkspaceAdsState() const;
     void maybeAutoSaveWorkspace();
     void saveWorkspaceNow();
@@ -148,10 +165,13 @@ private:
     Scope<ShellViewModel> m_shellViewModel;
     Scope<EditorLayoutController> m_layoutController;
     Scope<EditorViewRegistry> m_viewRegistry;
+    Scope<AssetEditorRegistry> m_assetEditorRegistry;
     Scope<DocumentRecovery> m_documentRecovery;
     QHash<QString, ads::CDockWidget*> m_viewDocks;
+    QHash<QString, AssetEditorPanel*> m_assetEditors;
     ads::CDockManager* m_dockManager = nullptr;
     ads::CDockWidget* m_sceneDock = nullptr;
+    ads::CDockWidget* m_gameDock = nullptr;
     ads::CDockWidget* m_hierarchyDock = nullptr;
     ads::CDockWidget* m_inspectorDock = nullptr;
     ads::CDockWidget* m_projectDock = nullptr;
@@ -165,6 +185,9 @@ private:
     ads::CDockWidget* m_tileLayersDock = nullptr;
     ads::CDockWidget* m_scriptDock = nullptr;
     SceneSurface* m_sceneSurface = nullptr;
+    GameViewPanel* m_gamePanel = nullptr;
+    QWidget* m_sceneViewportHost = nullptr;
+    bool m_gamePresentationActive = false;
     HierarchyPanel* m_hierarchy = nullptr;
     HistoryPanel* m_historyPanel = nullptr;
     WorkflowPanel* m_workflowPanel = nullptr;
@@ -182,6 +205,8 @@ private:
     QMenu* m_settingsMenu = nullptr;
     QMenu* m_windowMenu = nullptr;
     QMenu* m_layoutMenu = nullptr;
+    QMenu* m_toolbarLayoutMenu = nullptr;
+    QMenu* m_toolbarSettingsMenu = nullptr;
     QMenu* m_themeMenu = nullptr;
     QMenu* m_toolsMenu = nullptr;
     QMenu* m_editorWindowsMenu = nullptr;
@@ -196,6 +221,8 @@ private:
     QString m_currentPresetName;
     QByteArray m_lastSavedWorkspaceState;
     QString m_lastSavedMaximizedView;
+    WorkspaceLayoutMode m_layoutMode = WorkspaceLayoutMode::Classic;
+    WorkspaceLayoutMode m_lastSavedLayoutMode = WorkspaceLayoutMode::Classic;
     bool m_inWorkspaceStateApply = false;
     bool m_suppressDraftCleanup = false;
     QToolButton* m_maxButton = nullptr;
@@ -203,10 +230,22 @@ private:
     QAction* m_redoAction = nullptr;
     QAction* m_camera2DAction = nullptr;
     QAction* m_sceneToolActions[4] = {nullptr, nullptr, nullptr, nullptr};
+    QAction* m_gridSnapAction = nullptr;
+    QAction* m_pivotAction = nullptr;
+    QAction* m_centerAction = nullptr;
+    QAction* m_worldAction = nullptr;
+    QAction* m_localAction = nullptr;
+    float m_snapTranslate = 0.25f;
+    float m_snapRotate = 15.0f;
+    float m_snapScale = 0.1f;
     QAction* m_runtimeMenuActions[3] = {nullptr, nullptr, nullptr};
+    QAction* m_restartAction = nullptr;
+    QAction* m_stepAction = nullptr;
     QToolButton* m_playButton = nullptr;
     QToolButton* m_pauseButton = nullptr;
     QToolButton* m_stopButton = nullptr;
+    QToolButton* m_restartButton = nullptr;
+    QToolButton* m_stepButton = nullptr;
     ads::CElidingLabel* m_projectLabel = nullptr;
     ads::CElidingLabel* m_sceneLabel = nullptr;
     QLabel* m_runtimeStatus = nullptr;
@@ -218,9 +257,12 @@ private:
     ScopedConnection m_historyViewSubscription;
     ScopedConnection m_cameraViewSubscription;
     ScopedConnection m_gizmoViewSubscription;
+    ScopedConnection m_gizmoPivotViewSubscription;
+    ScopedConnection m_gizmoSpaceViewSubscription;
     ScopedConnection m_runtimeViewSubscription;
     ScopedConnection m_documentViewSubscription;
     ScopedConnection m_missingRefsViewSubscription;
+    ScopedConnection m_scriptDiagnosticsSubscription;
 };
 
 } // namespace cakery

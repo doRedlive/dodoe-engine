@@ -1028,6 +1028,8 @@ void ProjectPanel::openAssets(const QStringList& paths)
             path, ToQString(m_viewModel->root().string()), this);
         dialog->setAttribute(Qt::WA_DeleteOnClose);
         dialog->show();
+    } else {
+        emit assetOpenRequested(path);
     }
 }
 

@@ -20,7 +20,7 @@ namespace cakery {
 
 namespace {
 
-constexpr int kWorkspaceEnvelopeVersion = 3;
+constexpr int kWorkspaceEnvelopeVersion = 4;
 constexpr int kAdsStateVersion = 1;
 
 } // namespace
@@ -31,8 +31,7 @@ EditorLayoutController::EditorLayoutController(ads::CDockManager* dockManager,
 {
     const QString appData = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
     const QDir dir(appData);
-    m_lastStatePath = dir.filePath(fileBaseName + QStringLiteral("_workspace_v3.json"));
-    m_legacyStatePath = dir.filePath(fileBaseName + QStringLiteral("_workspace_v2.state"));
+    m_lastStatePath = dir.filePath(fileBaseName + QStringLiteral("_workspace_v4.json"));
     m_presetsDirPath = dir.filePath(fileBaseName + QStringLiteral("_workspace_presets"));
 }
 
@@ -58,37 +57,36 @@ void EditorLayoutController::captureDefault()
     }
 }
 
-bool EditorLayoutController::loadLast(QByteArray& outAdsState, QString& outMaximizedView) const
+bool EditorLayoutController::loadLast(QByteArray& outAdsState, QString& outMaximizedView,
+                                      WorkspaceLayoutMode& outMode) const
 {
     outAdsState.clear();
     outMaximizedView.clear();
+    outMode = WorkspaceLayoutMode::Classic;
 
     QByteArray data;
     if (!m_projectLastStatePath.isEmpty() && readFile(m_projectLastStatePath, data)) {
-        if (decodeEnvelope(data, outAdsState, outMaximizedView) && !outAdsState.isEmpty()) {
+        if (decodeEnvelope(data, outAdsState, outMaximizedView, outMode)
+            && !outAdsState.isEmpty()) {
             return true;
         }
     }
     if (readFile(m_lastStatePath, data)) {
-        if (decodeEnvelope(data, outAdsState, outMaximizedView) && !outAdsState.isEmpty()) {
+        if (decodeEnvelope(data, outAdsState, outMaximizedView, outMode)
+            && !outAdsState.isEmpty()) {
             return true;
         }
-    }
-
-    if (readFile(m_legacyStatePath, data) && !data.isEmpty()) {
-        outAdsState = data;
-        outMaximizedView.clear();
-        return true;
     }
     return false;
 }
 
-bool EditorLayoutController::saveLast(const QByteArray& adsState, const QString& maximizedView) const
+bool EditorLayoutController::saveLast(const QByteArray& adsState, const QString& maximizedView,
+                                      WorkspaceLayoutMode mode) const
 {
     if (adsState.isEmpty()) {
         return false;
     }
-    const QByteArray envelope = encodeEnvelope(adsState, maximizedView);
+    const QByteArray envelope = encodeEnvelope(adsState, maximizedView, mode);
     const bool userSaved = writeFileAtomically(m_lastStatePath, envelope);
     bool projectSaved = true;
     if (!m_projectLastStatePath.isEmpty()) {
@@ -120,8 +118,11 @@ QStringList EditorLayoutController::listPresetNames() const
 }
 
 bool EditorLayoutController::loadPreset(const QString& name, QByteArray& outAdsState,
-                                        QString& outMaximizedView) const
+                                        QString& outMaximizedView, WorkspaceLayoutMode& outMode) const
 {
+    outAdsState.clear();
+    outMaximizedView.clear();
+    outMode = WorkspaceLayoutMode::Classic;
     if (!isValidPresetName(name)) {
         return false;
     }
@@ -129,18 +130,20 @@ bool EditorLayoutController::loadPreset(const QString& name, QByteArray& outAdsS
     if (!m_projectPresetsDirPath.isEmpty()
         && readFile(QDir(m_projectPresetsDirPath).filePath(sanitizePresetName(name) + QStringLiteral(".json")),
                     data)) {
-        if (decodeEnvelope(data, outAdsState, outMaximizedView) && !outAdsState.isEmpty()) {
+        if (decodeEnvelope(data, outAdsState, outMaximizedView, outMode)
+            && !outAdsState.isEmpty()) {
             return true;
         }
     }
     if (!readFile(presetFilePath(name), data)) {
         return false;
     }
-    return decodeEnvelope(data, outAdsState, outMaximizedView) && !outAdsState.isEmpty();
+    return decodeEnvelope(data, outAdsState, outMaximizedView, outMode)
+        && !outAdsState.isEmpty();
 }
 
 bool EditorLayoutController::savePreset(const QString& name, const QByteArray& adsState,
-                                        const QString& maximizedView) const
+                                        const QString& maximizedView, WorkspaceLayoutMode mode) const
 {
     if (!isValidPresetName(name) || adsState.isEmpty()) {
         return false;
@@ -150,7 +153,7 @@ bool EditorLayoutController::savePreset(const QString& name, const QByteArray& a
         ? m_presetsDirPath
         : m_projectPresetsDirPath;
     return writeFileAtomically(QDir(targetDir).filePath(fileName),
-                               encodeEnvelope(adsState, maximizedView));
+                               encodeEnvelope(adsState, maximizedView, mode));
 }
 
 bool EditorLayoutController::deletePreset(const QString& name) const
@@ -191,33 +194,52 @@ QString EditorLayoutController::presetFilePath(const QString& name) const
     return QDir(m_presetsDirPath).filePath(sanitizePresetName(name) + QStringLiteral(".json"));
 }
 
+QString EditorLayoutController::layoutModeKey(WorkspaceLayoutMode mode)
+{
+    return mode == WorkspaceLayoutMode::Collapsible
+        ? QStringLiteral("collapsible")
+        : QStringLiteral("classic");
+}
+
+WorkspaceLayoutMode EditorLayoutController::layoutModeFromKey(const QString& key)
+{
+    return key.compare(QStringLiteral("collapsible"), Qt::CaseInsensitive) == 0
+        ? WorkspaceLayoutMode::Collapsible
+        : WorkspaceLayoutMode::Classic;
+}
+
 QByteArray EditorLayoutController::encodeEnvelope(const QByteArray& adsState,
-                                                  const QString& maximizedView)
+                                                  const QString& maximizedView,
+                                                  WorkspaceLayoutMode mode)
 {
     QJsonObject object;
     object.insert(QStringLiteral("version"), kWorkspaceEnvelopeVersion);
     object.insert(QStringLiteral("adsState"), QString::fromLatin1(adsState.toBase64()));
     object.insert(QStringLiteral("maximizedView"), maximizedView);
+    object.insert(QStringLiteral("layoutMode"), layoutModeKey(mode));
     return QJsonDocument(object).toJson(QJsonDocument::Compact);
 }
 
 bool EditorLayoutController::decodeEnvelope(const QByteArray& data, QByteArray& outAdsState,
-                                            QString& outMaximizedView)
+                                            QString& outMaximizedView, WorkspaceLayoutMode& outMode)
 {
     outAdsState.clear();
     outMaximizedView.clear();
+    outMode = WorkspaceLayoutMode::Classic;
     QJsonParseError error{};
     const QJsonDocument document = QJsonDocument::fromJson(data, &error);
     if (error.error != QJsonParseError::NoError || !document.isObject()) {
         return false;
     }
     const QJsonObject object = document.object();
-    if (object.value(QStringLiteral("version")).toInt() != kWorkspaceEnvelopeVersion) {
+    const int version = object.value(QStringLiteral("version")).toInt();
+    if (version != kWorkspaceEnvelopeVersion) {
         return false;
     }
     const QByteArray encoded = object.value(QStringLiteral("adsState")).toString().toLatin1();
     outAdsState = QByteArray::fromBase64(encoded);
     outMaximizedView = object.value(QStringLiteral("maximizedView")).toString();
+    outMode = layoutModeFromKey(object.value(QStringLiteral("layoutMode")).toString());
     return !outAdsState.isEmpty();
 }
 

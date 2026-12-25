@@ -56,6 +56,9 @@ public:
     bool listToolActions(DynamicArray<String>& actions) const;
     bool invokeToolAction(const String& path);
     bool getCustomInspectorUI(const String& typeName, Json& out) const;
+    bool listNativeComponentTypes(DynamicArray<String>& out) const;
+    bool isNativeComponentAddable(const String& typeName) const;
+    bool getNativeComponentDefault(const String& typeName, Json& out) const;
     bool listManagedComponentTypes(DynamicArray<String>& out) const;
     bool getManagedComponentDefaults(const String& typeName, Json& out) const;
     bool readRuntimeInspectorEntity(UInt64 uuid, EditorEntity& out) const;
@@ -102,10 +105,13 @@ private:
     bool handleCommand(const GizmoModeCommand& command);
     bool handleCommand(const GizmoSnapCommand& command);
     bool handleCommand(const GizmoSnapStepCommand& command);
+    bool handleCommand(const GizmoPivotCommand& command);
+    bool handleCommand(const GizmoSpaceCommand& command);
     bool handleCommand(const CameraModeCommand& command);
     bool handleCommand(const SceneImportAssetCommand& command);
     bool handleCommand(const PrefabExportCommand& command);
     bool handleCommand(const PlayActionCommand& command);
+    bool handleCommand(const ViewportPresentationCommand& command);
     bool handleCommand(const AssetSaveAllCommand& command);
     bool handleCommand(const AssetRefreshCommand& command);
     bool handleCommand(const AssetImportCommand& command);
@@ -125,6 +131,8 @@ private:
     void setSelectedUuid(UInt64 uuid);
     bool importDroppedAsset(const String& assetPath, const Json& position);
     void setPlayAction(PlayAction action);
+    void applySceneTargetCamera();
+    bool isGameInputActive() const;
     dodoe::Entity selectedSceneEntity() const;
     dodoe::World* runtimeWorld() const;
     void reportMissingAssetReferences();
@@ -154,6 +162,7 @@ private:
     bool m_shiftHeld = false;
     bool m_altHeld = false;
     bool m_sceneFocused = false;
+    bool m_gameViewActive = false;
     String m_playState = "edit";
     EditorSession* m_session = nullptr;
     const Json* m_inspectorConfig = nullptr;

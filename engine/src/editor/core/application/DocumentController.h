@@ -24,6 +24,7 @@ public:
     bool newScene(const FsPath& directory, const String& name);
 
     UInt64 createEntity(const String& name);
+    UInt64 createEntityWithComponent(const String& entityName, const String& componentType);
     bool deleteEntity(UInt64 uuid);
     bool deleteEntities(const DynamicArray<UInt64>& uuids);
     bool renameEntity(UInt64 uuid, const String& name);
@@ -48,6 +49,9 @@ public:
     bool inspectComponent(const String& typeName,
                           DynamicArray<InspectorFieldMetadata>& fields) const;
     bool getCustomInspectorUI(const String& typeName, Json& out) const;
+    bool listNativeComponentTypes(DynamicArray<String>& out) const;
+    bool isNativeComponentAddable(const String& typeName) const;
+    bool getNativeComponentDefault(const String& typeName, Json& out) const;
     bool listManagedComponentTypes(DynamicArray<String>& out) const;
     bool getManagedComponentDefaults(const String& typeName, Json& out) const;
     bool readRuntimeInspectorEntity(UInt64 uuid, EditorEntity& out) const;

@@ -386,7 +386,26 @@ ScopedConnection EditorDocumentModel::subscribe(std::function<void()> onChange) 
 
 void EditorDocumentModel::notifyChanged() {
     ++m_revision;
+    if (m_batchDepth > 0) {
+        m_batchDirty = true;
+        return;
+    }
     m_changed.fire();
+}
+
+void EditorDocumentModel::beginBatch() {
+    ++m_batchDepth;
+}
+
+void EditorDocumentModel::endBatch() {
+    if (m_batchDepth <= 0) {
+        return;
+    }
+    --m_batchDepth;
+    if (m_batchDepth == 0 && m_batchDirty) {
+        m_batchDirty = false;
+        m_changed.fire();
+    }
 }
 
 } // namespace cakery

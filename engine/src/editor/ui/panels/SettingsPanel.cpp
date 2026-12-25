@@ -12,6 +12,7 @@
 
 #include <QFrame>
 #include <QHBoxLayout>
+#include <QLabel>
 #include <QPushButton>
 #include <QScrollArea>
 #include <QVBoxLayout>
@@ -135,27 +136,55 @@ DynamicArray<InspectorFieldMetadata> SettingsFieldMetadata()
 SettingsPanel::SettingsPanel(QWidget* parent)
     : QWidget(parent)
 {
+    setObjectName(QStringLiteral("settingsPanel"));
     auto* outer = new QVBoxLayout(this);
     outer->setContentsMargins(0, 0, 0, 0);
     outer->setSpacing(0);
 
+    m_header = new QWidget(this);
+    m_header->setObjectName(QStringLiteral("settingsPanelHeader"));
+    m_header->setAttribute(Qt::WA_StyledBackground, true);
+    auto* headerLayout = new QVBoxLayout(m_header);
+    headerLayout->setContentsMargins(16, 14, 16, 8);
+    headerLayout->setSpacing(3);
+    m_titleLabel = new QLabel(m_header);
+    m_titleLabel->setObjectName(QStringLiteral("settingsPanelTitle"));
+    m_descriptionLabel = new QLabel(m_header);
+    m_descriptionLabel->setObjectName(QStringLiteral("settingsPanelDescription"));
+    m_descriptionLabel->setWordWrap(true);
+    headerLayout->addWidget(m_titleLabel);
+    headerLayout->addWidget(m_descriptionLabel);
+    m_header->hide();
+    outer->addWidget(m_header);
+
     auto* scroll = new QScrollArea(this);
+    scroll->setObjectName(QStringLiteral("settingsPanelScroll"));
     scroll->setWidgetResizable(true);
     scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
     scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     scroll->setAlignment(Qt::AlignTop | Qt::AlignLeft);
     scroll->setFrameShape(QFrame::NoFrame);
-    auto* container = new QWidget();
+    auto* viewportHost = new QWidget(scroll);
+    viewportHost->setObjectName(QStringLiteral("settingsPanelViewport"));
+    auto* viewportLayout = new QVBoxLayout(viewportHost);
+    viewportLayout->setContentsMargins(16, 12, 16, 16);
+    viewportLayout->setSpacing(0);
+    auto* container = new QWidget(viewportHost);
+    container->setObjectName(QStringLiteral("settingsPanelCard"));
+    container->setAttribute(Qt::WA_StyledBackground, true);
     auto* content = new QVBoxLayout(container);
-    content->setContentsMargins(16, 16, 16, 16);
+    content->setContentsMargins(14, 14, 14, 14);
     content->setSpacing(8);
     m_editor = new EditorJsonWidget(Json::object(), SettingsFieldMetadata(), {}, container);
     content->addWidget(m_editor);
-    scroll->setWidget(container);
+    viewportLayout->addWidget(container);
+    viewportLayout->addStretch(1);
+    scroll->setWidget(viewportHost);
     outer->addWidget(scroll, 1);
 
     auto* footer = new QWidget(this);
     footer->setObjectName(QStringLiteral("settingsPanelFooter"));
+    footer->setAttribute(Qt::WA_StyledBackground, true);
     auto* footerLayout = new QHBoxLayout(footer);
     footerLayout->setContentsMargins(12, 8, 12, 8);
     footerLayout->setSpacing(8);
@@ -163,15 +192,28 @@ SettingsPanel::SettingsPanel(QWidget* parent)
     footerLayout->addStretch();
 
     auto* reloadButton = new QPushButton(tr("Reload"), footer);
+    reloadButton->setObjectName(QStringLiteral("settingsPanelReloadButton"));
     connect(reloadButton, &QPushButton::clicked, this, [this]() { reload(); });
     footerLayout->addWidget(reloadButton);
 
     auto* saveButton = new QPushButton(tr("Save"), footer);
     saveButton->setObjectName(QStringLiteral("projectPrimaryButton"));
+    saveButton->setCursor(Qt::PointingHandCursor);
     connect(saveButton, &QPushButton::clicked, this, [this]() { save(); });
     footerLayout->addWidget(saveButton);
 
     outer->addWidget(footer);
+}
+
+void SettingsPanel::setHeader(const QString& title, const QString& description)
+{
+    if (!m_header || !m_titleLabel || !m_descriptionLabel) {
+        return;
+    }
+    m_titleLabel->setText(title);
+    m_descriptionLabel->setText(description);
+    m_descriptionLabel->setVisible(!description.isEmpty());
+    m_header->setVisible(!title.isEmpty());
 }
 
 void SettingsPanel::setFilePath(const QString& path)

@@ -16,6 +16,7 @@
 #include <QHeaderView>
 #include <QLabel>
 #include <QPixmap>
+#include <QPushButton>
 #include <QScrollArea>
 #include <QTableWidget>
 #include <QVBoxLayout>
@@ -49,7 +50,7 @@ QLabel* MakeInfoLabel(const QString& text)
 } // namespace
 
 TilesetPreviewDialog::TilesetPreviewDialog(QString path, QString assetRoot, QWidget* parent)
-    : QDialog(parent)
+    : EditorDialog(parent, 720)
     , m_path(std::move(path))
     , m_assetRoot(std::move(assetRoot))
 {
@@ -59,13 +60,23 @@ TilesetPreviewDialog::TilesetPreviewDialog(QString path, QString assetRoot, QWid
 
     setWindowTitle(QStringLiteral("%1 - %2").arg(info.fileName(), tr("Asset Preview")));
     setModal(false);
+    setAutoFitSize(false);
     resize(720, 560);
+    buildHead(windowTitle(), tr("Preview of a tileset or map asset."));
 
-    auto* layout = new QVBoxLayout(this);
+    auto* layout = bodyLayout();
     m_errorLabel = new QLabel(this);
-    m_errorLabel->setStyleSheet(QStringLiteral("color: #E08080;"));
+    m_errorLabel->setObjectName(QStringLiteral("editorDialogErrorLabel"));
+    m_errorLabel->setWordWrap(true);
     m_errorLabel->hide();
     layout->addWidget(m_errorLabel);
+
+    auto* footLayout = buildFoot();
+    auto* close = new QPushButton(tr("Close"), this);
+    close->setObjectName(QStringLiteral("editorDialogPrimaryButton"));
+    close->setCursor(Qt::PointingHandCursor);
+    footLayout->addWidget(close);
+    connect(close, &QPushButton::clicked, this, &QDialog::close);
 
     const String text = ReadFileText(m_path);
     if (text.empty()) {
@@ -101,7 +112,7 @@ void TilesetPreviewDialog::buildTilesetLayout(const Json& json)
     const UInt32 firstGid = json.value("FirstGid", 1u);
     const String imagePath = json.value("ImagePath", String());
 
-    auto* layout = static_cast<QVBoxLayout*>(this->layout());
+    QVBoxLayout* layout = bodyLayout();
 
     auto* infoRow = new QWidget(this);
     auto* form = new QFormLayout(infoRow);
@@ -119,7 +130,7 @@ void TilesetPreviewDialog::buildTilesetLayout(const Json& json)
     QPixmap pixmap(resolved);
     if (pixmap.isNull()) {
         auto* missing = new QLabel(tr("Tileset image not found."), this);
-        missing->setStyleSheet(QStringLiteral("color: #A0A0A0;"));
+        missing->setObjectName(QStringLiteral("editorDialogHint"));
         layout->addWidget(missing);
     } else {
         auto* view = new TileTilesetView(pixmap, tileW, tileH, columns, firstGid, margin, spacing, this);
@@ -144,7 +155,7 @@ void TilesetPreviewDialog::buildTiledMapLayout(const Json& json)
     const UInt32 tileH = json.value("tileheight", 0u);
     const String orientation = json.value("orientation", String());
 
-    auto* layout = static_cast<QVBoxLayout*>(this->layout());
+    QVBoxLayout* layout = bodyLayout();
 
     auto* infoRow = new QWidget(this);
     auto* form = new QFormLayout(infoRow);
@@ -231,7 +242,7 @@ void TilesetPreviewDialog::populatePropertiesTable(const Json& tileProperties)
     }
     m_propertiesTable->horizontalHeader()->setStretchLastSection(true);
     m_propertiesTable->setMaximumHeight(180);
-    this->layout()->addWidget(m_propertiesTable);
+    bodyLayout()->addWidget(m_propertiesTable);
 }
 
 } // namespace cakery

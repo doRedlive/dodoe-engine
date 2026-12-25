@@ -9,101 +9,10 @@
 #include "core/application/SelectionController.h"
 #include "core/document/EditorDocumentModel.h"
 
+#include <algorithm>
 #include <utility>
 
 namespace cakery {
-
-namespace {
-
-struct ComponentTemplate {
-    const char* typeName;
-    Json defaultValue;
-};
-
-const DynamicArray<ComponentTemplate>& ComponentTemplates()
-{
-    static const DynamicArray<ComponentTemplate> templates = {
-        {"TagComponent", {{"tag", "default"}}},
-        {"TransformComponent",
-            {{"position", {0.0, 0.0, 0.0}}, {"rotation", {0.0, 0.0, 0.0}}, {"scale", {1.0, 1.0, 1.0}}}},
-        {"CameraComponent",
-            {{"type", 2}, {"zoom", 1.0}, {"fov", 60.0}, {"near_plane", 0.01}, {"far_plane", 1000.0},
-             {"aspect_ratio", 16.0 / 9.0}, {"background", {1.0, 1.0, 1.0, 1.0}}}},
-        {"SpriteRendererComponent",
-            {{"sprite", {{"asset_id", 0}, {"sub_object_id", 0}}}, {"flip", false},
-             {"pivot", {0.0, 0.0}}, {"depth", 0.0}, {"color", {1.0, 1.0, 1.0, 1.0}}}},
-        {"ParticleEmitterComponent",
-            {{"effect", {{"asset_id", 0}, {"sub_object_id", 0}}}, {"play_on_awake", true},
-             {"time_scale", 1.0}, {"seed", 0}, {"backend", 0}, {"simulate_when_hidden", true}}},
-        {"RectRendererComponent",
-            {{"size", {1.0, 1.0}}, {"color", {1.0, 1.0, 1.0, 1.0}}, {"thickness", 0.0}}},
-        {"CircleRendererComponent",
-            {{"radius", 1.0}, {"color", {1.0, 1.0, 1.0, 1.0}}, {"segments", 32}, {"thickness", 0.0}}},
-        {"LineRendererComponent",
-            {{"direction", {1.0, 0.0}}, {"length", 1.0}, {"thickness", 1.0}, {"color", {1.0, 1.0, 1.0, 1.0}}}},
-        {"Rigidbody2DComponent", {{"type", 0}, {"gravity_scale", 1.0}, {"linear_drag", 0.0}, {"angular_drag", 0.05}, {"fixed_rotation", false}}},
-        {"BoxCollider2DComponent",
-            {{"offset", {0.0, 0.0}}, {"size", {1.0, 1.0}}, {"is_sensor", false}, {"layer", 1},
-             {"mask", 4294967295u}, {"density", 1.0}, {"friction", 0.5}, {"restitution", 0.0}}},
-        {"CapsuleCollider2DComponent",
-            {{"offset", {0.0, 0.0}}, {"size", {1.0, 1.0}}, {"radius", 0.5}, {"is_sensor", false}, {"layer", 1},
-             {"mask", 4294967295u}, {"density", 1.0}, {"friction", 0.5}, {"restitution", 0.0}}},
-        {"CircleCollider2DComponent",
-            {{"offset", {0.0, 0.0}}, {"radius", 1.0}, {"is_sensor", false}, {"layer", 1},
-             {"mask", 4294967295u}, {"density", 1.0}, {"friction", 0.5}, {"restitution", 0.0}}},
-        {"EdgeCollider2DComponent",
-            {{"offset", {0.0, 0.0}},
-             {"points", {{-1.0, 0.0}, {1.0, 0.0}}},
-             {"is_sensor", false}, {"layer", 1}, {"mask", 4294967295u},
-             {"friction", 0.5}, {"restitution", 0.0}}},
-        {"PolygonCollider2DComponent",
-            {{"offset", {0.0, 0.0}},
-             {"points", {{-1.0, -1.0}, {1.0, -1.0}, {1.0, 1.0}, {-1.0, 1.0}}},
-             {"is_sensor", false}, {"layer", 1}, {"mask", 4294967295u},
-             {"density", 1.0}, {"friction", 0.5}, {"restitution", 0.0}}},
-        {"DistanceJoint2DComponent",
-            {{"target_entity", 0}, {"local_anchor_a", {0.0, 0.0}}, {"local_anchor_b", {0.0, 0.0}},
-             {"length", 1.0}, {"frequency", 0.0}, {"damping_ratio", 0.0}}},
-        {"FixedJoint2DComponent",
-            {{"target_entity", 0}, {"local_anchor_a", {0.0, 0.0}}, {"local_anchor_b", {0.0, 0.0}},
-             {"frequency", 0.0}, {"damping_ratio", 0.0}}},
-        {"RevoluteJoint2DComponent",
-            {{"target_entity", 0}, {"local_anchor_a", {0.0, 0.0}}, {"local_anchor_b", {0.0, 0.0}},
-             {"enable_limit", false}, {"lower_angle", 0.0}, {"upper_angle", 0.0},
-             {"enable_motor", false}, {"motor_speed", 0.0}, {"max_motor_torque", 0.0}}},
-        {"SliderJoint2DComponent",
-            {{"target_entity", 0}, {"local_anchor_a", {0.0, 0.0}}, {"local_anchor_b", {0.0, 0.0}},
-             {"axis", {1.0, 0.0}}, {"enable_limit", false}, {"lower_translation", 0.0}, {"upper_translation", 0.0},
-             {"enable_motor", false}, {"motor_speed", 0.0}, {"max_motor_force", 0.0}}},
-        {"WheelJoint2DComponent",
-            {{"target_entity", 0}, {"local_anchor_a", {0.0, 0.0}}, {"local_anchor_b", {0.0, 0.0}},
-             {"axis", {0.0, 1.0}}, {"frequency", 4.0}, {"damping_ratio", 0.5},
-             {"enable_limit", false}, {"lower_translation", 0.0}, {"upper_translation", 0.0},
-             {"enable_motor", false}, {"motor_speed", 0.0}, {"max_motor_torque", 0.0}}},
-        {"BoxColliderComponent",
-            {{"offset", {0.0, 0.0, 0.0}}, {"rotation", {0.0, 0.0, 0.0}}, {"size", {1.0, 1.0, 1.0}},
-             {"is_sensor", false}, {"layer", 1}, {"mask", 4294967295u}, {"density", 1.0},
-             {"friction", 0.5}, {"restitution", 0.0}}},
-        {"PointLightComponent",
-            {{"color", {1.0, 1.0, 1.0, 1.0}}, {"intensity", 1.0}, {"radius", 0.0}, {"range", 10.0}}},
-        {"HierarchyComponent", {{"parent_uuid", 0}, {"child_count", 0}}},
-        {"AnimatorComponent",
-            {{"controller", {{"asset_id", 0}, {"sub_object_id", 0}}}, {"speed", 1.0}, {"play_on_awake", true}}},
-    };
-    return templates;
-}
-
-const Json* DefaultComponentValue(const String& typeName)
-{
-    for (const ComponentTemplate& entry : ComponentTemplates()) {
-        if (typeName == entry.typeName) {
-            return &entry.defaultValue;
-        }
-    }
-    return nullptr;
-}
-
-} // namespace
 
 InspectorViewModel::InspectorViewModel(DocumentController& documents,
                                        SelectionController& selection,
@@ -157,21 +66,23 @@ void InspectorViewModel::endInteractiveEdit()
 DynamicArray<String> InspectorViewModel::componentTypes() const
 {
     DynamicArray<String> types;
-    for (const ComponentTemplate& entry : ComponentTemplates()) types.push_back(String(entry.typeName));
+    m_documents.listNativeComponentTypes(types);
     DynamicArray<String> managed;
     m_documents.listManagedComponentTypes(managed);
-    types.insert(types.end(), managed.begin(), managed.end());
+    for (const String& typeName : managed) {
+        if (std::find(types.begin(), types.end(), typeName) == types.end()) {
+            types.push_back(typeName);
+        }
+    }
     return types;
 }
 
 bool InspectorViewModel::defaultComponentValue(const String& typeName, Json& out) const
 {
-    const Json* value = DefaultComponentValue(typeName);
-    if (!value) {
-        return m_documents.getManagedComponentDefaults(typeName, out);
+    if (m_documents.getNativeComponentDefault(typeName, out)) {
+        return true;
     }
-    out = *value;
-    return true;
+    return m_documents.getManagedComponentDefaults(typeName, out);
 }
 
 void InspectorViewModel::renameEntity(const String& name)
@@ -207,9 +118,10 @@ void InspectorViewModel::addComponent(const String& typeName)
             return;
         }
     }
-    const Json* defaultValue = DefaultComponentValue(typeName);
-    if (defaultValue) {
-        m_documents.addComponent(uuid, EditorComponent{typeName, *defaultValue});
+    Json defaultValue;
+    if (m_documents.isNativeComponentAddable(typeName)
+        && m_documents.getNativeComponentDefault(typeName, defaultValue)) {
+        m_documents.addComponent(uuid, EditorComponent{typeName, defaultValue});
     } else {
         m_documents.addManagedComponent(uuid, typeName);
     }
@@ -368,55 +280,97 @@ void InspectorViewModel::rebuildEntity()
     }
 
     if (!m_entity.multiSelection.empty()) {
-        for (const EditorComponent& component : entity->nativeComponents) {
-            bool common = true;
-            for (UInt64 otherUuid : m_entity.multiSelection) {
-                const EditorEntity* other = model.findEntity(otherUuid);
-                if (!other) {
-                    common = false;
-                    break;
-                }
-                bool found = false;
-                for (const EditorComponent& otherComponent : other->nativeComponents) {
-                    if (otherComponent.typeName == component.typeName) {
-                        found = true;
+        const auto collectCommonTypes = [&](const DynamicArray<EditorComponent>& components,
+                                            bool managed, DynamicArray<String>& target) {
+            for (const EditorComponent& component : components) {
+                bool common = true;
+                for (UInt64 otherUuid : m_entity.multiSelection) {
+                    const EditorEntity* other = model.findEntity(otherUuid);
+                    if (!other) {
+                        common = false;
+                        break;
+                    }
+                    const DynamicArray<EditorComponent>& otherComponents =
+                        managed ? other->managedComponents : other->nativeComponents;
+                    bool found = false;
+                    for (const EditorComponent& otherComponent : otherComponents) {
+                        if (otherComponent.typeName == component.typeName) {
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) {
+                        common = false;
                         break;
                     }
                 }
-                if (!found) {
-                    common = false;
-                    break;
+                if (common) {
+                    target.push_back(component.typeName);
                 }
             }
-            if (common) {
-                m_entity.commonNativeTypes.push_back(component.typeName);
-            }
-        }
+        };
+        collectCommonTypes(entity->nativeComponents, false, m_entity.commonNativeTypes);
+        collectCommonTypes(entity->managedComponents, true, m_entity.commonManagedTypes);
     }
 
-    const auto buildComponents = [this](const DynamicArray<EditorComponent>& source, bool managed,
-                                        DynamicArray<InspectorComponentModel>& target) {
+    const auto buildComponents = [this, &model](const DynamicArray<EditorComponent>& source, bool managed,
+                                                DynamicArray<InspectorComponentModel>& target) {
         target.reserve(source.size());
         for (const EditorComponent& component : source) {
-            InspectorComponentModel model;
-            model.typeName = component.typeName;
-            model.value = component.value;
-            model.managed = managed;
+            InspectorComponentModel entry;
+            entry.typeName = component.typeName;
+            entry.value = component.value;
+            entry.managed = managed;
+            if (!m_entity.multiSelection.empty() && component.value.is_object()) {
+                const auto differsOnOther = [&](const String& key) {
+                    for (const UInt64 otherUuid : m_entity.multiSelection) {
+                        const EditorEntity* other = model.findEntity(otherUuid);
+                        if (!other) {
+                            return true;
+                        }
+                        const DynamicArray<EditorComponent>& otherComponents =
+                            managed ? other->managedComponents : other->nativeComponents;
+                        bool found = false;
+                        for (const EditorComponent& otherComponent : otherComponents) {
+                            if (otherComponent.typeName != component.typeName) {
+                                continue;
+                            }
+                            found = true;
+                            if (!otherComponent.value.is_object()
+                                || !otherComponent.value.contains(key)
+                                || otherComponent.value.at(key) != component.value.at(key)) {
+                                return true;
+                            }
+                            break;
+                        }
+                        if (!found) {
+                            return true;
+                        }
+                    }
+                    return false;
+                };
+                for (auto it = component.value.begin(); it != component.value.end(); ++it) {
+                    const String key(it.key());
+                    if (differsOnOther(key)) {
+                        entry.mixedFields.push_back(key);
+                    }
+                }
+            }
             const auto fieldIt = m_fieldMetadataCache.find(component.typeName);
             if (fieldIt == m_fieldMetadataCache.end()) {
-                m_documents.inspectComponent(component.typeName, model.reflectedFields);
+                m_documents.inspectComponent(component.typeName, entry.reflectedFields);
                 Json customUI;
                 const bool hasCustomUI =
                     m_documents.getCustomInspectorUI(component.typeName, customUI);
-                m_fieldMetadataCache.emplace(component.typeName, model.reflectedFields);
+                m_fieldMetadataCache.emplace(component.typeName, entry.reflectedFields);
                 m_customUICache.emplace(component.typeName, hasCustomUI);
-                model.hasCustomUI = hasCustomUI;
+                entry.hasCustomUI = hasCustomUI;
             } else {
-                model.reflectedFields = fieldIt->second;
+                entry.reflectedFields = fieldIt->second;
                 const auto uiIt = m_customUICache.find(component.typeName);
-                model.hasCustomUI = uiIt != m_customUICache.end() && uiIt->second;
+                entry.hasCustomUI = uiIt != m_customUICache.end() && uiIt->second;
             }
-            target.push_back(std::move(model));
+            target.push_back(std::move(entry));
         }
     };
     buildComponents(entity->nativeComponents, false, m_entity.nativeComponents);
@@ -438,6 +392,30 @@ void InspectorViewModel::rebuildEntity()
     if (!needsAssets) requiresAssets(m_entity.managedComponents);
     m_entity.assets = needsAssets ? assetCatalog()
                                   : std::shared_ptr<const DynamicArray<AssetBrowserEntry>>();
+
+    const auto requiresEntityRefs = [](const DynamicArray<InspectorComponentModel>& components) {
+        for (const InspectorComponentModel& component : components) {
+            if (!component.value.is_object()) {
+                continue;
+            }
+            if (component.value.contains("target_entity")
+                || component.value.contains("parent_uuid")) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const bool needsEntities = requiresEntityRefs(m_entity.nativeComponents)
+        || requiresEntityRefs(m_entity.managedComponents);
+    if (needsEntities) {
+        auto refs = std::make_shared<DynamicArray<EditorEntityRef>>();
+        for (const EditorEntity& entry : model.entities()) {
+            refs->push_back(EditorEntityRef{entry.uuid, entry.name});
+        }
+        m_entity.entities = std::move(refs);
+    } else {
+        m_entity.entities.reset();
+    }
 }
 
 std::shared_ptr<const DynamicArray<AssetBrowserEntry>> InspectorViewModel::assetCatalog()

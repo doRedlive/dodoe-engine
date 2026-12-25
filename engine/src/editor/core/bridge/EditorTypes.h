@@ -131,4 +131,9 @@ struct AssetImportSettings {
     Json settings = Json::object();
 };
 
+struct EditorEntityRef {
+    UInt64 uuid = 0;
+    String name;
+};
+
 } // namespace cakery

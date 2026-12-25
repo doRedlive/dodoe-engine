@@ -175,20 +175,20 @@ void AppendGizmoPart(GizmoChannelData& data, const EditorGizmoPart& part,
     data.commands.push_back(cmd);
 }
 
-void GenerateTranslateGizmo(GizmoChannelData& data, const Vector3f& position,
-                            float scale, int hoverAxis) {
+void GenerateTranslateGizmo(GizmoChannelData& data, const Vector3f& position, float scale,
+                            int hoverAxis, const Vector3f (&axes)[3]) {
     const EditorGizmoPart& arrow = GetGizmoPart(GizmoPartId::Arrow);
     for (Int32 i = 0; i < 3; ++i) {
         const Color& color = (i == hoverAxis) ? kHoverColors[i] : kColors[i];
-        AppendGizmoPart(data, arrow, kAxes[i], position, scale, color);
+        AppendGizmoPart(data, arrow, axes[i], position, scale, color);
     }
     data.has_data = true;
 }
 
 void AddPlaneHandle(GizmoChannelData& data, const Vector3f& position, float scale,
-                    int normalAxis, bool hovered, bool planar = false) {
-    const Vector3f u = kAxes[(normalAxis + 1) % 3] * scale;
-    const Vector3f v = kAxes[(normalAxis + 2) % 3] * scale;
+                    int normalAxis, bool hovered, const Vector3f (&axes)[3], bool planar = false) {
+    const Vector3f u = axes[(normalAxis + 1) % 3] * scale;
+    const Vector3f v = axes[(normalAxis + 2) % 3] * scale;
     const Vector3f corners[] = {position + (u + v) * kPlaneHandleMin,
         position + u * kPlaneHandleMax + v * kPlaneHandleMin,
         position + (u + v) * kPlaneHandleMax,
@@ -210,6 +210,115 @@ void AddPlaneHandle(GizmoChannelData& data, const Vector3f& position, float scal
         return value;
     }
     return std::round(value / step) * step;
+}
+
+Vector3f RotateAroundAxis(const Vector3f& value, const Vector3f& axis, float radians) {
+    const float cosine = std::cos(radians);
+    const float sine = std::sin(radians);
+    return value * cosine + Math::Cross(axis, value) * sine
+        + axis * (Math::Dot(axis, value) * (1.0f - cosine));
+}
+
+// TransformComponent stores intrinsic XYZ Euler degrees (Rx * Ry * Rz).
+Quaternion QuatFromEulerDegrees(const Vector3f& euler_degrees) {
+    const Quaternion qx = glm::angleAxis(Math::Radians(euler_degrees.x), kAxes[0]);
+    const Quaternion qy = glm::angleAxis(Math::Radians(euler_degrees.y), kAxes[1]);
+    const Quaternion qz = glm::angleAxis(Math::Radians(euler_degrees.z), kAxes[2]);
+    return qx * qy * qz;
+}
+
+Vector3f EulerDegreesFromQuat(const Quaternion& q) {
+    const glm::mat3 rot = glm::mat3_cast(q);
+    const auto at = [&rot](int row, int col) { return rot[col][row]; };
+    const float sin_b = std::clamp(at(0, 2), -1.0f, 1.0f);
+    const float b = std::asin(sin_b);
+    float a = 0.0f;
+    float c = 0.0f;
+    if (std::abs(std::cos(b)) > 1e-5f) {
+        a = std::atan2(-at(1, 2), at(2, 2));
+        c = std::atan2(-at(0, 1), at(0, 0));
+    } else {
+        a = std::atan2(at(2, 1), at(1, 1));
+    }
+    return Vector3f(Math::Degrees(a), Math::Degrees(b), Math::Degrees(c));
+}
+
+// Rotates an existing world orientation around a world-space axis (works for both World and Local
+// handles because local axes are passed in world space).
+Vector3f RotateOrientationAroundWorldAxis(const Vector3f& start_euler_degrees,
+                                          const Vector3f& world_axis, float radians) {
+    const Quaternion delta = glm::angleAxis(radians, Math::Normalize(world_axis));
+    return EulerDegreesFromQuat(delta * QuatFromEulerDegrees(start_euler_degrees));
+}
+
+bool HasSelectedAncestor(const SceneGizmoContext& context, Entity entity) {
+    Entity current = entity;
+    for (int depth = 0; depth < 256; ++depth) {
+        if (!current || !current.hasComponent<HierarchyComponent>()) {
+            return false;
+        }
+        current = current.getComponent<HierarchyComponent>().parent;
+        if (!current) {
+            return false;
+        }
+        const UInt64 uuid = static_cast<UInt64>(current.uuid());
+        if (std::find(context.selection.begin(), context.selection.end(), uuid) != context.selection.end()) {
+            return true;
+        }
+    }
+    return false;
+}
+
+Vector3f LocalDeltaForWorldDelta(Entity target, const Vector3f& worldDelta) {
+    const Matrix4f parent = sceneEntityParentTransform(target);
+    if (std::abs(glm::determinant(parent)) < 1e-8f) {
+        return Vector3f(0.0f);
+    }
+    return Vector3f(glm::inverse(parent) * Vector4f(worldDelta, 0.0f));
+}
+
+void ComputeGizmoAxes(Entity entity, bool localSpace, Vector3f (&axes)[3]) {
+    if (!localSpace || !entity || !entity.hasComponent<TransformComponent>()) {
+        for (int i = 0; i < 3; ++i) axes[i] = kAxes[i];
+        return;
+    }
+    const Matrix4f transform = sceneEntityTransform(entity);
+    for (int i = 0; i < 3; ++i) {
+        const Vector3f column(transform[i]);
+        const float length = Math::Length(column);
+        axes[i] = length > 1e-6f ? column / length : kAxes[i];
+    }
+}
+
+Vector3f ComputeGizmoPivot(const SceneGizmoContext& context, Entity primary, bool centerPivot) {
+    const Vector3f origin(sceneEntityTransform(primary)[3]);
+    if (!centerPivot || context.selection.size() < 2) {
+        return origin;
+    }
+    Vector3f minimum = origin;
+    Vector3f maximum = origin;
+    bool have = false;
+    for (const UInt64 uuid : context.selection) {
+        Entity entity = FindEntity(context, uuid);
+        if (!entity || !entity.hasComponent<TransformComponent>()) continue;
+        const SceneSelectionBounds bounds = sceneSelectionBounds(entity);
+        if (!bounds.hasGeometry) {
+            const Vector3f position(sceneEntityTransform(entity)[3]);
+            if (!have) { minimum = maximum = position; have = true; }
+            else { minimum = Math::Min(minimum, position); maximum = Math::Max(maximum, position); }
+            continue;
+        }
+        for (int corner = 0; corner < 8; ++corner) {
+            const Vector3f local(
+                (corner & 1) ? bounds.maximum.x : bounds.minimum.x,
+                (corner & 2) ? bounds.maximum.y : bounds.minimum.y,
+                (corner & 4) ? bounds.maximum.z : bounds.minimum.z);
+            const Vector3f world(bounds.localToWorld * Vector4f(local, 1.0f));
+            if (!have) { minimum = maximum = world; have = true; }
+            else { minimum = Math::Min(minimum, world); maximum = Math::Max(maximum, world); }
+        }
+    }
+    return have ? (minimum + maximum) * 0.5f : origin;
 }
 
 float PointDistanceSq(float px, float py, const Vector2f& a) {
@@ -249,23 +358,23 @@ bool RayPlaneIntersect(const Vector3f& origin, const Vector3f& dir,
     return true;
 }
 
-void GenerateRotateGizmo(GizmoChannelData& data, const Vector3f& position,
-                         float scale, int hoverAxis) {
+void GenerateRotateGizmo(GizmoChannelData& data, const Vector3f& position, float scale,
+                         int hoverAxis, const Vector3f (&axes)[3]) {
     const EditorGizmoPart& ring = GetGizmoPart(GizmoPartId::Ring);
     for (Int32 axis = 0; axis < 3; ++axis) {
         const Color& color = (axis == hoverAxis) ? kHoverColors[axis] : kColors[axis];
-        AppendGizmoPart(data, ring, kAxes[axis], position, scale, color);
+        AppendGizmoPart(data, ring, axes[axis], position, scale, color);
     }
     data.has_data = true;
 }
 
-void GenerateScaleGizmo(GizmoChannelData& data, const Vector3f& position,
-                        float scale, int hoverAxis) {
+void GenerateScaleGizmo(GizmoChannelData& data, const Vector3f& position, float scale,
+                        int hoverAxis, const Vector3f (&axes)[3]) {
     const EditorGizmoPart& shaft = GetGizmoPart(GizmoPartId::Shaft);
     const EditorGizmoPart& cube = GetGizmoPart(GizmoPartId::Cube);
     for (Int32 i = 0; i < 3; ++i) {
         const Color& color = (i == hoverAxis) ? kHoverColors[i] : kColors[i];
-        const Vector3f axis = kAxes[i];
+        const Vector3f axis = axes[i];
         const Vector3f tip = position + axis * (kHandleLength * scale);
         AppendGizmoPart(data, shaft, axis, position, scale, color);
         AppendGizmoPart(data, cube, axis, tip, scale, color);
@@ -282,34 +391,40 @@ void SceneGizmoController::draw(const SceneGizmoContext& context, GizmoChannelDa
     drawSelectionHighlight(context, data);
     Entity entity = FindEntity(context, context.selectedUuid);
     if (!entity || !entity.hasComponent<TransformComponent>() || m_gizmoMode == "none") return;
-    const Vector3f position = Vector3f(sceneEntityTransform(entity)[3]);
+    Vector3f axes[3];
+    ComputeGizmoAxes(entity, m_localSpace, axes);
+    const Vector3f position = dragging() ? m_dragPivot : ComputeGizmoPivot(context, entity, m_centerPivot);
     m_gizmoScale = std::max(computeGizmoScale(context, position), 1e-3f);
     const int active = dragging() ? m_dragAxis : m_hoverAxis;
     const bool ortho = context.camera->mode() == EditorCamera::Mode::Ortho2D;
     if (ortho) {
         if (m_gizmoMode == "rotate") {
-            AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Ring), kAxes[2], position,
+            AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Ring), axes[2], position,
                 m_gizmoScale, active == 2 ? kSelectionColor : kColors[2]);
         } else {
             for (int axis = 0; axis < 2; ++axis) {
                 const Color& color = axis == active ? kSelectionColor : kColors[axis];
                 if (m_gizmoMode == "translate") {
-                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Arrow), kAxes[axis], position, m_gizmoScale, color);
+                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Arrow), axes[axis], position, m_gizmoScale, color);
                 } else if (m_gizmoMode == "scale") {
-                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Shaft), kAxes[axis], position, m_gizmoScale, color);
-                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Cube), kAxes[axis],
-                        position + kAxes[axis] * m_gizmoScale, m_gizmoScale, color);
+                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Shaft), axes[axis], position, m_gizmoScale, color);
+                    AppendGizmoPart(data, GetGizmoPart(GizmoPartId::Cube), axes[axis],
+                        position + axes[axis] * m_gizmoScale, m_gizmoScale, color);
                 }
             }
-            if (m_gizmoMode == "translate") AddPlaneHandle(data, position, m_gizmoScale, 2, active == 5, true);
+            if (m_gizmoMode == "translate") {
+                AddPlaneHandle(data, position, m_gizmoScale, 2, active == 5, axes, true);
+            }
         }
     } else if (m_gizmoMode == "translate") {
-        GenerateTranslateGizmo(data, position, m_gizmoScale, active);
-        for (int axis = 0; axis < 3; ++axis) AddPlaneHandle(data, position, m_gizmoScale, axis, active == axis + 3);
+        GenerateTranslateGizmo(data, position, m_gizmoScale, active, axes);
+        for (int axis = 0; axis < 3; ++axis) {
+            AddPlaneHandle(data, position, m_gizmoScale, axis, active == axis + 3, axes);
+        }
     } else if (m_gizmoMode == "rotate") {
-        GenerateRotateGizmo(data, position, m_gizmoScale, active);
+        GenerateRotateGizmo(data, position, m_gizmoScale, active, axes);
     } else if (m_gizmoMode == "scale") {
-        GenerateScaleGizmo(data, position, m_gizmoScale, active);
+        GenerateScaleGizmo(data, position, m_gizmoScale, active, axes);
     }
     data.has_data = !data.commands.empty();
 }
@@ -348,7 +463,7 @@ void SceneGizmoController::drawSelectionHighlight(const SceneGizmoContext& conte
 
 bool SceneGizmoController::press(const SceneGizmoContext& context, float x, float y)
 {
-    if (m_gizmoMode == "none") return false;
+    if (m_gizmoMode == "none" || !context.editing) return false;
     const int axis = hitTest(context, x, y);
     if (axis < 0) return false;
     beginDrag(context, axis, x, y);
@@ -357,7 +472,7 @@ bool SceneGizmoController::press(const SceneGizmoContext& context, float x, floa
 
 void SceneGizmoController::hover(const SceneGizmoContext& context, float x, float y)
 {
-    m_hoverAxis = m_gizmoMode == "none" ? -1 : hitTest(context, x, y);
+    m_hoverAxis = (m_gizmoMode == "none" || !context.editing) ? -1 : hitTest(context, x, y);
 }
 
 void SceneGizmoController::setSnapSteps(float translate, float rotate, float scale)
@@ -399,7 +514,9 @@ int SceneGizmoController::hitTest(const SceneGizmoContext& context, float screen
     if (!entity || !entity.hasComponent<TransformComponent>() || !context.camera) {
         return -1;
     }
-    const Vector3f center = Vector3f(sceneEntityTransform(entity)[3]);
+    Vector3f axes[3];
+    ComputeGizmoAxes(entity, m_localSpace, axes);
+    const Vector3f center = dragging() ? m_dragPivot : ComputeGizmoPivot(context, entity, m_centerPivot);
     m_gizmoScale = std::max(computeGizmoScale(context, center), 1e-3f);
     const bool ortho = context.camera->mode() == EditorCamera::Mode::Ortho2D;
     const float thresholdSq = kGizmoHitThresholdPx * kGizmoHitThresholdPx;
@@ -415,14 +532,8 @@ int SceneGizmoController::hitTest(const SceneGizmoContext& context, float screen
             for (UInt32 i = 0; i < kRingSegments; ++i) {
                 const Float a = static_cast<Float>(i) * 2.0f * 3.14159265f / static_cast<Float>(kRingSegments);
                 const Float c = std::cos(a), s = std::sin(a);
-                Vector3f point;
-                if (axis == 0) {
-                    point = center + Vector3f(0.0f, c, s) * ringRadius;
-                } else if (axis == 1) {
-                    point = center + Vector3f(c, 0.0f, s) * ringRadius;
-                } else {
-                    point = center + Vector3f(c, s, 0.0f) * ringRadius;
-                }
+                const Vector3f point = center
+                    + (axes[(axis + 1) % 3] * c + axes[(axis + 2) % 3] * s) * ringRadius;
                 const Vector2f screenPt = context.camera->projectToScreen(point);
                 minDist = std::min(minDist, PointDistanceSq(screenX, screenY, screenPt));
             }
@@ -436,8 +547,8 @@ int SceneGizmoController::hitTest(const SceneGizmoContext& context, float screen
 
     for (Int32 axis = 0; axis < 3; ++axis) {
         if (ortho && axis == 2) continue;
-        const Vector2f start = context.camera->projectToScreen(center + kAxes[axis] * handleLength * 0.08f);
-        const Vector2f end = context.camera->projectToScreen(center + kAxes[axis] * handleLength);
+        const Vector2f start = context.camera->projectToScreen(center + axes[axis] * handleLength * 0.08f);
+        const Vector2f end = context.camera->projectToScreen(center + axes[axis] * handleLength);
         const Vector2f projected = end - start;
         if (Math::Dot(projected, projected) < 16.0f) continue;
         const float dist = PointSegmentDistanceSq(screenX, screenY, start, end);
@@ -452,9 +563,10 @@ int SceneGizmoController::hitTest(const SceneGizmoContext& context, float screen
         for (int axis = 0; axis < 3; ++axis) {
             if (ortho && axis != 2) continue;
             Vector3f point;
-            if (!RayPlaneIntersect(origin, direction, center, kAxes[axis], point)) continue;
-            const Vector3f local = (point - center) / m_gizmoScale;
-            const float u = local[(axis + 1) % 3], v = local[(axis + 2) % 3];
+            if (!RayPlaneIntersect(origin, direction, center, axes[axis], point)) continue;
+            const Vector3f offset = (point - center) / m_gizmoScale;
+            const float u = Math::Dot(offset, axes[(axis + 1) % 3]);
+            const float v = Math::Dot(offset, axes[(axis + 2) % 3]);
             if (u >= kPlaneHandleMin && u <= kPlaneHandleMax &&
                 v >= kPlaneHandleMin && v <= kPlaneHandleMax) return axis + 3;
         }
@@ -464,15 +576,21 @@ int SceneGizmoController::hitTest(const SceneGizmoContext& context, float screen
 
 void SceneGizmoController::beginDrag(const SceneGizmoContext& context, int axis, float screenX, float screenY)
 {
+    if (!context.editing) {
+        return;
+    }
     Entity entity = FindEntity(context, context.selectedUuid);
     if (!entity || !entity.hasComponent<TransformComponent>()) {
         return;
     }
     auto& transform = entity.getComponent<TransformComponent>();
+    ComputeGizmoAxes(entity, m_localSpace, m_dragAxes);
+    m_dragPivot = ComputeGizmoPivot(context, entity, m_centerPivot);
+    m_dragStartEntityWorld = Vector3f(sceneEntityTransform(entity)[3]);
     m_dragMode = m_gizmoMode;
     m_dragAxis = axis;
     m_dragStartPosition = transform.getPosition();
-    m_dragStartWorldPosition = Vector3f(sceneEntityTransform(entity)[3]);
+    m_dragStartWorldPosition = m_dragPivot;
     m_dragStartRotation = transform.getRotation();
     m_dragStartScale = transform.getScale();
     m_dragEntities.clear();
@@ -483,7 +601,8 @@ void SceneGizmoController::beginDrag(const SceneGizmoContext& context, int axis,
         Entity other = FindEntity(context, uuid);
         if (!other || !other.hasComponent<TransformComponent>()) continue;
         const auto& t = other.getComponent<TransformComponent>();
-        m_dragEntities.push_back({uuid, t.getPosition(), t.getRotation(), t.getScale()});
+        m_dragEntities.push_back({uuid, t.getPosition(), t.getRotation(), t.getScale(),
+                                  Vector3f(sceneEntityTransform(other)[3])});
     }
 
     if (!context.camera) {
@@ -496,7 +615,7 @@ void SceneGizmoController::beginDrag(const SceneGizmoContext& context, int axis,
     if (m_dragMode == "translate" || m_dragMode == "scale") {
         Vector3f origin, dir;
         context.camera->screenToRay(screenX, screenY, origin, dir);
-        m_dragPlaneNormal = axis >= 3 ? kAxes[axis - 3] : context.camera->forwardDirection();
+        m_dragPlaneNormal = axis >= 3 ? m_dragAxes[axis - 3] : context.camera->forwardDirection();
         if (!RayPlaneIntersect(origin, dir, m_dragStartWorldPosition, m_dragPlaneNormal, m_dragPlanePoint)) {
             m_dragAxis = -1;
             m_dragMode.clear();
@@ -508,7 +627,7 @@ void SceneGizmoController::beginDrag(const SceneGizmoContext& context, int axis,
     if (m_dragMode == "scale") {
         const Vector2f start = context.camera->projectToScreen(m_dragStartWorldPosition);
         const Vector2f end = context.camera->projectToScreen(
-            m_dragStartWorldPosition + kAxes[m_dragAxis] * kHandleLength * m_gizmoScale);
+            m_dragStartWorldPosition + m_dragAxes[m_dragAxis] * kHandleLength * m_gizmoScale);
         const Vector2f axisScreen = end - start;
         const float axisLengthSq = axisScreen.x * axisScreen.x + axisScreen.y * axisScreen.y;
         // A view-facing axis has no screen-space direction in a 2D/editor
@@ -538,6 +657,9 @@ void SceneGizmoController::updateDrag(const SceneGizmoContext& context, float sc
         cancelDrag(context);
         return;
     }
+    if (!context.editing) {
+        return;
+    }
     Entity entity = FindEntity(context, context.selectedUuid);
     if (!entity || !entity.hasComponent<TransformComponent>() || !context.camera) {
         return;
@@ -554,32 +676,39 @@ void SceneGizmoController::updateDrag(const SceneGizmoContext& context, float sc
         }
         Vector3f movement = planePoint - m_dragPlanePoint;
         if (m_dragAxis >= 3) {
-            movement[m_dragAxis - 3] = 0.0f;
+            const int normalAxis = m_dragAxis - 3;
+            const int uAxis = (normalAxis + 1) % 3;
+            const int vAxis = (normalAxis + 2) % 3;
+            float u = Math::Dot(movement, m_dragAxes[uAxis]);
+            float v = Math::Dot(movement, m_dragAxes[vAxis]);
             if (snapping) {
-                for (int i = 0; i < 3; ++i) movement[i] = SnapToStep(movement[i], m_translateSnap);
+                u = SnapToStep(u, m_translateSnap);
+                v = SnapToStep(v, m_translateSnap);
             }
+            movement = m_dragAxes[uAxis] * u + m_dragAxes[vAxis] * v;
         } else {
-            const float facing = Math::Dot(m_dragPlaneNormal, kAxes[m_dragAxis]);
-            float amount = Math::Dot(movement, kAxes[m_dragAxis]) / std::max(1.0f - facing * facing, 0.001f);
+            const float facing = Math::Dot(m_dragPlaneNormal, m_dragAxes[m_dragAxis]);
+            float amount = Math::Dot(movement, m_dragAxes[m_dragAxis]) / std::max(1.0f - facing * facing, 0.001f);
             if (snapping) amount = SnapToStep(amount, m_translateSnap);
-            movement = kAxes[m_dragAxis] * amount;
+            movement = m_dragAxes[m_dragAxis] * amount;
         }
-        const auto localMovement = [&movement](Entity target) {
-            const Matrix4f parent = sceneEntityParentTransform(target);
-            if (std::abs(glm::determinant(parent)) < 1e-8f) return Vector3f(0.0f);
-            return Vector3f(glm::inverse(parent) * Vector4f(movement, 0.0f));
-        };
-        const Vector3f newPosition = m_dragStartPosition + localMovement(entity);
-        transform.setPosition(newPosition);
-
+        // A child whose ancestor is also selected inherits the parent move; skip it to avoid double offsets.
+        const bool movePrimary = !HasSelectedAncestor(context, entity);
+        const Vector3f newPosition = m_dragStartPosition + LocalDeltaForWorldDelta(entity, movement);
         DynamicArray<TransformUpdate> updates;
-        updates.push_back({context.selectedUuid, newPosition, transform.getRotation(), transform.getScale()});
+        if (movePrimary) {
+            transform.setPosition(newPosition);
+            updates.push_back({context.selectedUuid, newPosition, transform.getRotation(), transform.getScale()});
+        }
         for (const TransformUpdate& start : m_dragEntities) {
             Entity other = FindEntity(context, start.uuid);
             if (!other.valid() || !other.hasComponent<TransformComponent>()) {
                 continue;
             }
-            const Vector3f otherPosition = start.position + localMovement(other);
+            if (HasSelectedAncestor(context, other)) {
+                continue;
+            }
+            const Vector3f otherPosition = start.position + LocalDeltaForWorldDelta(other, movement);
             other.getComponent<TransformComponent>().setPosition(otherPosition);
             updates.push_back({start.uuid, otherPosition, start.rotation, start.scale});
         }
@@ -589,32 +718,53 @@ void SceneGizmoController::updateDrag(const SceneGizmoContext& context, float sc
         const float angle = std::atan2(screenY - centerScreen.y, screenX - centerScreen.x);
         m_dragAccumulatedAngle += std::remainder(angle - m_dragStartAngle, 6.2831853f);
         m_dragStartAngle = angle;
-        const float direction = Math::Dot(kAxes[m_dragAxis], context.camera->forwardDirection()) < 0.0f ? -1.0f : 1.0f;
+        const float direction = Math::Dot(m_dragAxes[m_dragAxis], context.camera->forwardDirection()) < 0.0f ? -1.0f : 1.0f;
         float deltaDegrees = direction * m_dragAccumulatedAngle * 180.0f / 3.14159265f;
         if (snapping) {
             deltaDegrees = SnapToStep(deltaDegrees, m_rotateSnap);
         }
-        Vector3f newRotation = m_dragStartRotation;
-        newRotation[m_dragAxis] += deltaDegrees;
-        transform.setRotation(newRotation);
-
+        const float radians = Math::Radians(deltaDegrees);
+        const bool orbitAroundPivot = m_centerPivot && context.selection.size() > 1;
+        const bool rotatePrimary = !HasSelectedAncestor(context, entity);
+        const Vector3f newRotation = RotateOrientationAroundWorldAxis(
+            m_dragStartRotation, m_dragAxes[m_dragAxis], radians);
+        Vector3f primaryPosition = m_dragStartPosition;
         DynamicArray<TransformUpdate> updates;
-        updates.push_back({context.selectedUuid, m_dragStartPosition, newRotation, m_dragStartScale});
+        if (orbitAroundPivot) {
+            const Vector3f rotated = m_dragPivot + RotateAroundAxis(
+                m_dragStartEntityWorld - m_dragPivot, m_dragAxes[m_dragAxis], radians);
+            primaryPosition += LocalDeltaForWorldDelta(entity, rotated - m_dragStartEntityWorld);
+        }
+        if (rotatePrimary) {
+            transform.setPosition(primaryPosition);
+            transform.setRotation(newRotation);
+            updates.push_back({context.selectedUuid, primaryPosition, newRotation, m_dragStartScale});
+        }
         for (const TransformUpdate& start : m_dragEntities) {
             Entity other = FindEntity(context, start.uuid);
             if (!other.valid() || !other.hasComponent<TransformComponent>()) {
                 continue;
             }
-            Vector3f otherRotation = start.rotation;
-            otherRotation[m_dragAxis] += deltaDegrees;
+            if (HasSelectedAncestor(context, other)) {
+                continue;
+            }
+            const Vector3f otherRotation = RotateOrientationAroundWorldAxis(
+                start.rotation, m_dragAxes[m_dragAxis], radians);
+            Vector3f otherPosition = start.position;
+            if (orbitAroundPivot) {
+                const Vector3f rotated = m_dragPivot + RotateAroundAxis(
+                    start.world_position - m_dragPivot, m_dragAxes[m_dragAxis], radians);
+                otherPosition += LocalDeltaForWorldDelta(other, rotated - start.world_position);
+            }
             other.getComponent<TransformComponent>().setRotation(otherRotation);
-            updates.push_back({start.uuid, start.position, otherRotation, start.scale});
+            other.getComponent<TransformComponent>().setPosition(otherPosition);
+            updates.push_back({start.uuid, otherPosition, otherRotation, start.scale});
         }
         emitTransformChanges(context, updates);
     } else if (m_dragMode == "scale") {
         const Vector2f start = context.camera->projectToScreen(m_dragStartWorldPosition);
         const Vector2f end = context.camera->projectToScreen(
-            m_dragStartWorldPosition + kAxes[m_dragAxis] * kHandleLength * m_gizmoScale);
+            m_dragStartWorldPosition + m_dragAxes[m_dragAxis] * kHandleLength * m_gizmoScale);
         const Vector2f axisScreen = end - start;
         const float axisLengthSq = axisScreen.x * axisScreen.x + axisScreen.y * axisScreen.y;
         if (axisLengthSq < 1e-6f) {
@@ -624,19 +774,32 @@ void SceneGizmoController::updateDrag(const SceneGizmoContext& context, float sc
         const float axisParam = (mouseOffset.x * axisScreen.x + mouseOffset.y * axisScreen.y) / axisLengthSq;
         const float movement = axisParam - m_dragStartAxisParam;
         const float scaleFactor = std::max(0.001f, 1.0f + movement);
+        const bool orbitAroundPivot = m_centerPivot && context.selection.size() > 1;
+        const bool scalePrimary = !HasSelectedAncestor(context, entity);
         Vector3f newScale = m_dragStartScale;
         float primaryScale = m_dragStartScale[m_dragAxis] * scaleFactor;
         if (snapping) {
             primaryScale = SnapToStep(primaryScale, m_scaleSnap);
         }
         newScale[m_dragAxis] = std::copysign(std::max(0.01f, std::abs(primaryScale)), m_dragStartScale[m_dragAxis]);
-        transform.setScale(newScale);
-
+        Vector3f primaryPosition = m_dragStartPosition;
+        if (orbitAroundPivot) {
+            const float along = Math::Dot(m_dragStartEntityWorld - m_dragPivot, m_dragAxes[m_dragAxis]);
+            primaryPosition += LocalDeltaForWorldDelta(entity,
+                m_dragAxes[m_dragAxis] * (along * (scaleFactor - 1.0f)));
+        }
         DynamicArray<TransformUpdate> updates;
-        updates.push_back({context.selectedUuid, m_dragStartPosition, m_dragStartRotation, newScale});
+        if (scalePrimary) {
+            transform.setPosition(primaryPosition);
+            transform.setScale(newScale);
+            updates.push_back({context.selectedUuid, primaryPosition, m_dragStartRotation, newScale});
+        }
         for (const TransformUpdate& dragStart : m_dragEntities) {
             Entity other = FindEntity(context, dragStart.uuid);
             if (!other.valid() || !other.hasComponent<TransformComponent>()) {
+                continue;
+            }
+            if (HasSelectedAncestor(context, other)) {
                 continue;
             }
             Vector3f otherScale = dragStart.scale;
@@ -645,8 +808,15 @@ void SceneGizmoController::updateDrag(const SceneGizmoContext& context, float sc
                 otherAxis = SnapToStep(otherAxis, m_scaleSnap);
             }
             otherScale[m_dragAxis] = std::copysign(std::max(0.01f, std::abs(otherAxis)), dragStart.scale[m_dragAxis]);
+            Vector3f otherPosition = dragStart.position;
+            if (orbitAroundPivot) {
+                const float along = Math::Dot(dragStart.world_position - m_dragPivot, m_dragAxes[m_dragAxis]);
+                otherPosition += LocalDeltaForWorldDelta(other,
+                    m_dragAxes[m_dragAxis] * (along * (scaleFactor - 1.0f)));
+            }
+            other.getComponent<TransformComponent>().setPosition(otherPosition);
             other.getComponent<TransformComponent>().setScale(otherScale);
-            updates.push_back({dragStart.uuid, dragStart.position, dragStart.rotation, otherScale});
+            updates.push_back({dragStart.uuid, otherPosition, dragStart.rotation, otherScale});
         }
         emitTransformChanges(context, updates);
     }

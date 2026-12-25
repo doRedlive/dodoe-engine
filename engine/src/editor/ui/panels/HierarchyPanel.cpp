@@ -35,6 +35,7 @@
 #include <QHBoxLayout>
 #include <QToolButton>
 
+#include <algorithm>
 #include <filesystem>
 #include <functional>
 #include <system_error>
@@ -254,43 +255,127 @@ QString HierarchyPanel::sceneStateKey() const
 
 void HierarchyPanel::refresh()
 {
-    UnorderedSet<UInt64> expanded;
-    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
-        if ((*it)->isExpanded()) {
-            expanded.insert(ItemUuid(*it));
-        }
-    }
     const int scrollPosition = m_tree->verticalScrollBar()->value();
     const QString sceneKey = sceneStateKey();
 
-    QSignalBlocker blocker(m_tree);
-    m_tree->clear();
+    UnorderedSet<UInt64> expanded;
+    UnorderedMap<UInt64, QTreeWidgetItem*> existing;
+    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
+        const UInt64 uuid = ItemUuid(*it);
+        existing[uuid] = *it;
+        if ((*it)->isExpanded()) {
+            expanded.insert(uuid);
+        }
+    }
 
-    const auto addItem = [&](auto&& self, const HierarchyNode& node, QTreeWidgetItem* parent) -> void {
-        auto* item = parent ? new QTreeWidgetItem(parent) : new QTreeWidgetItem(m_tree);
-        item->setText(0, ToQString(node.name));
-        item->setIcon(0, editorThemedIcon(QStringLiteral("box.svg")));
-        item->setData(0, Qt::UserRole, QString::number(node.uuid));
-        item->setFlags(item->flags() | Qt::ItemIsEditable | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
-        item->setSelected(m_viewModel->isSelected(node.uuid));
-        bool nodeExpanded = expanded.contains(node.uuid);
-        bool storedExpanded = false;
-        if (m_context.panelState().hierarchyExpanded(sceneKey, node.uuid, storedExpanded)) {
-            nodeExpanded = storedExpanded;
+    QSignalBlocker blocker(m_tree);
+    UnorderedSet<UInt64> seen;
+    const QIcon icon = editorThemedIcon(QStringLiteral("box.svg"));
+
+    const auto detachItem = [this](QTreeWidgetItem* item) {
+        if (!item) {
+            return;
         }
-        if (nodeExpanded) {
-            item->setExpanded(true);
-        }
-        if (!node.children.empty()) {
-            item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
-        }
-        for (const HierarchyNode& child : node.children) {
-            self(self, child, item);
+        if (QTreeWidgetItem* parent = item->parent()) {
+            const int index = parent->indexOfChild(item);
+            if (index >= 0) {
+                parent->takeChild(index);
+            }
+        } else {
+            const int index = m_tree->indexOfTopLevelItem(item);
+            if (index >= 0) {
+                m_tree->takeTopLevelItem(index);
+            }
         }
     };
-    for (const HierarchyNode& root : m_viewModel->snapshot().roots) {
-        addItem(addItem, root, nullptr);
+
+    const std::function<void(const HierarchyNode&, QTreeWidgetItem*, int)> syncNode =
+        [&](const HierarchyNode& node, QTreeWidgetItem* parentItem, int index) {
+            seen.insert(node.uuid);
+            QTreeWidgetItem* item = nullptr;
+            const auto found = existing.find(node.uuid);
+            const bool created = found == existing.end();
+            if (!created) {
+                item = found->second;
+            } else {
+                item = parentItem ? new QTreeWidgetItem() : new QTreeWidgetItem(m_tree);
+                item->setIcon(0, icon);
+                item->setData(0, Qt::UserRole, QString::number(node.uuid));
+                item->setFlags(item->flags() | Qt::ItemIsEditable | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
+                item->setSelected(m_viewModel->isSelected(node.uuid));
+                if (!node.children.empty()) {
+                    item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
+                }
+            }
+
+            // Move the item to the correct parent and position.
+            if ((!created && item->parent() != parentItem)
+                || (created && parentItem && item->parent() != parentItem)) {
+                detachItem(item);
+            }
+            if (parentItem) {
+                const int currentIndex = parentItem->indexOfChild(item);
+                if (currentIndex != index) {
+                    if (currentIndex >= 0) {
+                        parentItem->takeChild(currentIndex);
+                    }
+                    parentItem->insertChild(qBound(0, index, parentItem->childCount()), item);
+                }
+            } else {
+                const int currentIndex = m_tree->indexOfTopLevelItem(item);
+                if (currentIndex != index) {
+                    if (currentIndex >= 0) {
+                        m_tree->takeTopLevelItem(currentIndex);
+                    }
+                    m_tree->insertTopLevelItem(qBound(0, index, m_tree->topLevelItemCount()), item);
+                }
+            }
+
+            if (item->text(0) != ToQString(node.name)) {
+                item->setText(0, ToQString(node.name));
+            }
+            bool nodeExpanded = expanded.contains(node.uuid);
+            bool storedExpanded = false;
+            if (m_context.panelState().hierarchyExpanded(sceneKey, node.uuid, storedExpanded)) {
+                nodeExpanded = storedExpanded;
+            }
+            if (item->isExpanded() != nodeExpanded) {
+                item->setExpanded(nodeExpanded);
+            }
+
+            for (int i = 0; i < static_cast<int>(node.children.size()); ++i) {
+                syncNode(node.children[static_cast<Size_t>(i)], item, i);
+            }
+        };
+
+    const DynamicArray<HierarchyNode>& roots = m_viewModel->snapshot().roots;
+    for (int i = 0; i < static_cast<int>(roots.size()); ++i) {
+        syncNode(roots[static_cast<Size_t>(i)], nullptr, i);
     }
+
+    // Delete stale items deepest-first so parents still have valid pointers.
+    DynamicArray<QTreeWidgetItem*> stale;
+    for (auto it = existing.begin(); it != existing.end(); ++it) {
+        if (!seen.contains(it->first)) {
+            stale.push_back(it->second);
+        }
+    }
+    const auto itemDepth = [](QTreeWidgetItem* item) {
+        int depth = 0;
+        while (item && item->parent()) {
+            item = item->parent();
+            ++depth;
+        }
+        return depth;
+    };
+    std::sort(stale.begin(), stale.end(), [&itemDepth](QTreeWidgetItem* a, QTreeWidgetItem* b) {
+        return itemDepth(a) > itemDepth(b);
+    });
+    for (QTreeWidgetItem* item : stale) {
+        detachItem(item);
+        delete item;
+    }
+
     for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
         if ((*it)->isSelected()) {
             m_tree->setCurrentItem(*it);

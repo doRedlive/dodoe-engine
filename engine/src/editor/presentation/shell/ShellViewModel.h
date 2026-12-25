@@ -29,8 +29,12 @@ public:
     PlayState playState() const { return m_playState; }
     bool canUndo() const { return m_canUndo; }
     bool canRedo() const { return m_canRedo; }
+    const String& undoLabel() const { return m_undoLabel; }
+    const String& redoLabel() const { return m_redoLabel; }
     bool is2D() const { return m_is2D; }
     GizmoMode gizmoMode() const { return m_gizmoMode; }
+    bool isPivotCenter() const { return m_pivotCenter; }
+    bool isLocalSpace() const { return m_localSpace; }
     bool hasDocument() const { return m_hasDocument; }
     bool isDirty() const { return m_dirty; }
     bool playDocumentEdited() const;
@@ -48,10 +52,14 @@ public:
     void play();
     void pauseOrResume();
     void stopPlay(bool keepChanges);
+    void restartPlay();
+    void stepPlay();
     void setCamera2D(bool ortho);
     void setGizmoMode(GizmoMode mode);
     void setGizmoSnap(bool enabled);
     void setGizmoSnapStep(float translate, float rotate, float scale);
+    void setGizmoPivotCenter(bool center);
+    void setGizmoLocalSpace(bool local);
 
     bool saveDocument(const String& path);
     bool openProject(ProjectDescriptor project);
@@ -69,6 +77,8 @@ public:
     Signal<> runtimeChanged;
     Signal<> cameraChanged;
     Signal<GizmoMode> gizmoChanged;
+    Signal<> gizmoPivotChanged;
+    Signal<> gizmoSpaceChanged;
     Signal<> documentChanged;
     Signal<Size_t> missingAssetReferences;
 
@@ -77,6 +87,7 @@ private:
     void refreshRuntime();
     void refreshCamera();
     void refreshGizmo();
+    void refreshGizmoHandle();
     void refreshDocument();
 
     DocumentController& m_documents;
@@ -90,8 +101,12 @@ private:
     PlayState m_playState = PlayState::Edit;
     bool m_canUndo = false;
     bool m_canRedo = false;
+    String m_undoLabel;
+    String m_redoLabel;
     bool m_is2D = false;
     GizmoMode m_gizmoMode = GizmoMode::Translate;
+    bool m_pivotCenter = false;
+    bool m_localSpace = false;
     bool m_hasDocument = false;
     bool m_dirty = false;
     String m_sceneName;
@@ -99,6 +114,8 @@ private:
     ScopedConnection m_playSubscription;
     ScopedConnection m_cameraSubscription;
     ScopedConnection m_gizmoSubscription;
+    ScopedConnection m_gizmoPivotSubscription;
+    ScopedConnection m_gizmoSpaceSubscription;
     ScopedConnection m_documentSubscription;
     ScopedConnection m_missingSubscription;
 };

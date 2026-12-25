@@ -23,7 +23,9 @@ enum class PlayAction {
     Play,
     Pause,
     Resume,
-    Stop
+    Stop,
+    Restart,
+    Step
 };
 
 enum class TileToolId {
@@ -93,6 +95,14 @@ struct GizmoSnapStepCommand {
     float scale = 0.1f;
 };
 
+struct GizmoPivotCommand {
+    bool center = false;
+};
+
+struct GizmoSpaceCommand {
+    bool local = false;
+};
+
 struct CameraModeCommand {
     bool ortho2d = false;
 };
@@ -110,6 +120,10 @@ struct PrefabExportCommand {
 
 struct PlayActionCommand {
     PlayAction action = PlayAction::Play;
+};
+
+struct ViewportPresentationCommand {
+    bool gameView = false;
 };
 
 struct AssetSaveAllCommand {};
@@ -241,10 +255,13 @@ using EditorOperation = std::variant<
     GizmoModeCommand,
     GizmoSnapCommand,
     GizmoSnapStepCommand,
+    GizmoPivotCommand,
+    GizmoSpaceCommand,
     CameraModeCommand,
     SceneImportAssetCommand,
     PrefabExportCommand,
     PlayActionCommand,
+    ViewportPresentationCommand,
     AssetSaveAllCommand,
     AssetRefreshCommand,
     AssetImportCommand,

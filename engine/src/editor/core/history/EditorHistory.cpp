@@ -25,8 +25,11 @@ EditorCommand* EditorHistory::execute(Scope<EditorCommand> command, EditorDocume
     if (!command) {
         return nullptr;
     }
+    model.beginBatch();
     const UInt64 revisionBefore = model.revision();
-    if (!command->execute(model)) {
+    const bool executed = command->execute(model);
+    model.endBatch();
+    if (!executed) {
         return nullptr;
     }
     if (model.revision() == revisionBefore) {
@@ -58,7 +61,9 @@ bool EditorHistory::undo(EditorDocumentModel& model) {
     Scope<EditorCommand> command = std::move(m_undoStack.back());
     m_undoStack.pop_back();
     const UInt64 revisionBefore = model.revision();
+    model.beginBatch();
     command->revert(model);
+    model.endBatch();
     if (model.revision() == revisionBefore) {
         m_undoStack.push_back(std::move(command));
         return false;
@@ -76,7 +81,10 @@ bool EditorHistory::redo(EditorDocumentModel& model) {
     Scope<EditorCommand> command = std::move(m_redoStack.back());
     m_redoStack.pop_back();
     const UInt64 revisionBefore = model.revision();
-    if (!command->execute(model)) {
+    model.beginBatch();
+    const bool executed = command->execute(model);
+    model.endBatch();
+    if (!executed) {
         m_redoStack.push_back(std::move(command));
         return false;
     }

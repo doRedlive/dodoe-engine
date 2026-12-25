@@ -164,7 +164,7 @@ QToolBar QLabel {
     color: #555555;
 }
 
-QToolBar#sceneToolbar {
+QWidget#sceneToolbar {
     background: #2a2a2a;
     border: none;
     border-bottom: 1px solid #1f1f1f;
@@ -173,16 +173,16 @@ QToolBar#sceneToolbar {
     min-height: 26px;
 }
 
-QToolBar#sceneToolbar QToolButton {
+QWidget#sceneToolbar QToolButton {
     min-width: 27px;
     max-width: 27px;
     min-height: 21px;
     padding: 1px 4px;
 }
 
-QToolBar#sceneToolbar QToolButton[sceneTool="translate"] { color: #50fa7b; }
-QToolBar#sceneToolbar QToolButton[sceneTool="rotate"] { color: #f1fa8c; }
-QToolBar#sceneToolbar QToolButton[sceneTool="scale"] { color: #8be9fd; }
+QWidget#sceneToolbar QToolButton[sceneTool="translate"] { color: #50fa7b; }
+QWidget#sceneToolbar QToolButton[sceneTool="rotate"] { color: #f1fa8c; }
+QWidget#sceneToolbar QToolButton[sceneTool="scale"] { color: #8be9fd; }
 
 QToolBar#tilePaletteToolbar {
     background: #2a2a2a;
@@ -1427,8 +1427,8 @@ QPushButton#pmPrimaryButton {
 }
 
 QPushButton#pmPrimaryButton:hover {
-    background: palette(link);
-    border-color: transparent;
+    background: palette(highlight);
+    border-color: palette(link);
 }
 
 QPushButton#pmPrimaryButton:pressed {
@@ -1561,7 +1561,7 @@ QLabel#pmStatus {
 
 QFrame#pmDialogShell {
     background: palette(window);
-    border: none;
+    border: 1px solid palette(midlight);
     border-radius: 8px;
 }
 
@@ -1640,21 +1640,61 @@ QLabel#pmHint[bad="true"] {
 QPushButton#pmTpl {
     background: palette(base);
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 8px;
     color: palette(button-text);
     text-align: left;
-    padding: 10px 11px;
+    padding: 0;
 }
 
 QPushButton#pmTpl:hover {
     background: palette(button);
-    border-color: transparent;
+    border-color: palette(midlight);
 }
 
 QPushButton#pmTpl:checked {
     background: palette(button);
     border: 1px solid palette(highlight);
     color: palette(button-text);
+}
+
+QLabel#pmTplBadge {
+    background: palette(button);
+    border-radius: 8px;
+    color: palette(window-text);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+QPushButton#pmTpl:checked QLabel#pmTplBadge {
+    background: palette(highlight);
+    color: palette(highlighted-text);
+}
+
+QLabel#pmTplName {
+    background: transparent;
+    color: palette(window-text);
+    font-size: 12.5px;
+    font-weight: 600;
+}
+
+QLabel#pmTplTag {
+    background: transparent;
+    color: palette(placeholder-text);
+    font-size: 10px;
+    padding: 1px 6px;
+    border: 1px solid palette(midlight);
+    border-radius: 6px;
+}
+
+QPushButton#pmTpl:checked QLabel#pmTplTag {
+    color: palette(highlight);
+    border-color: palette(highlight);
+}
+
+QLabel#pmTplDesc {
+    background: transparent;
+    color: palette(placeholder-text);
+    font-size: 10.5px;
 }
 
 QFrame#pmSummary {

@@ -45,6 +45,16 @@ void PlayModeController::stop(bool keepChanges)
     m_session.stopPlay(keepChanges);
 }
 
+void PlayModeController::restart()
+{
+    m_session.execute(PlayActionCommand{PlayAction::Restart});
+}
+
+void PlayModeController::step()
+{
+    m_session.execute(PlayActionCommand{PlayAction::Step});
+}
+
 void PlayModeController::onStateChanged(PlayState state)
 {
     stateChanged.fire(state);

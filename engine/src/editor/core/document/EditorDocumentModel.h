@@ -53,6 +53,8 @@ public:
 
     ScopedConnection subscribe(std::function<void()> onChange);
     void notifyChanged();
+    void beginBatch();
+    void endBatch();
     UInt64 revision() const { return m_revision; }
 
 private:
@@ -61,6 +63,8 @@ private:
     bool m_hasDocument = false;
     bool m_dirty = false;
     UInt64 m_revision = 0;
+    int m_batchDepth = 0;
+    bool m_batchDirty = false;
     Signal<> m_changed;
 };
 

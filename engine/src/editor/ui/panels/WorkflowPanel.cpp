@@ -11,6 +11,7 @@
 #include "ui/widgets/WorkflowGraphView.h"
 
 #include "ui/common/EditorWorkspaceContext.h"
+#include "ui/shell/FramelessChrome.h"
 
 #include <QAbstractItemView>
 #include <QColor>
@@ -260,9 +261,8 @@ void WorkflowPanel::clearHistory()
 void WorkflowPanel::captureTemplate()
 {
     bool accepted = false;
-    const QString name = QInputDialog::getText(this, tr("Capture workflow"),
-                                               tr("Template name:"), QLineEdit::Normal,
-                                               QStringLiteral(), &accepted).trimmed();
+    const QString name = requestEditorText(this, tr("Capture workflow"),
+                                           tr("Template name:"), QString(), &accepted).trimmed();
     if (!accepted || name.isEmpty()) {
         return;
     }
@@ -310,7 +310,7 @@ void WorkflowPanel::showContextMenu(const QPoint& pos)
     } else if (chosen == editAction) {
         const Json args = record.value("args", Json::object());
         bool accepted = false;
-        const QString text = QInputDialog::getMultiLineText(
+        const QString text = requestEditorMultilineText(
             this, tr("Edit arguments"), tr("Arguments JSON:"),
             ToQString(args.is_object() ? args.dump(2) : "{}"), &accepted);
         if (!accepted) {

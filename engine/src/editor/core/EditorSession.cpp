@@ -68,6 +68,108 @@ Json* ResolveJsonPath(Json& root, const String& path)
     return ResolveJsonNode(root, path);
 }
 
+DynamicArray<ScriptDiagnostic> ParseScriptBuildDiagnostics(const String& output)
+{
+    DynamicArray<ScriptDiagnostic> diagnostics;
+    const std::string text(output.data(), output.size());
+    size_t pos = 0;
+    while (pos <= text.size()) {
+        const size_t lineEnd = text.find('\n', pos);
+        std::string line = text.substr(pos, lineEnd == std::string::npos ? std::string::npos : lineEnd - pos);
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+        pos = lineEnd == std::string::npos ? text.size() + 1 : lineEnd + 1;
+
+        size_t marker = line.find(": error ");
+        int severity = 0;
+        if (marker == std::string::npos) {
+            marker = line.find(": warning ");
+            severity = 1;
+        }
+        if (marker == std::string::npos) {
+            marker = line.find(": info ");
+            severity = 2;
+        }
+        if (marker == std::string::npos || marker + 9 > line.size()) {
+            continue;
+        }
+
+        ScriptDiagnostic diagnostic;
+        diagnostic.severity = severity;
+        const std::string prefix = line.substr(0, marker);
+        const size_t open = prefix.rfind('(');
+        const size_t close = prefix.rfind(')');
+        if (open != std::string::npos && close != std::string::npos && close > open) {
+            const std::string inside = prefix.substr(open + 1, close - open - 1);
+            const size_t comma = inside.find(',');
+            if (comma != std::string::npos) {
+                try {
+                    diagnostic.line = std::stoi(inside.substr(0, comma));
+                    diagnostic.column = std::stoi(inside.substr(comma + 1));
+                    const std::string file = prefix.substr(0, open);
+                    diagnostic.file = String(file.c_str(), file.size());
+                } catch (const std::exception&) {
+                    diagnostic.line = 0;
+                    diagnostic.column = 0;
+                }
+            }
+        }
+
+        std::string rest = line.substr(marker + 2);
+        const size_t severitySpace = rest.find(' ');
+        if (severitySpace != std::string::npos) {
+            std::string after = rest.substr(severitySpace + 1);
+            const size_t colon = after.find(':');
+            if (colon != std::string::npos) {
+                std::string code = after.substr(0, colon);
+                while (!code.empty() && (code.back() == ' ' || code.back() == '\t')) {
+                    code.pop_back();
+                }
+                diagnostic.code = String(code.c_str(), code.size());
+                std::string message = after.substr(colon + 1);
+                if (!message.empty() && message.front() == ' ') {
+                    message.erase(message.begin());
+                }
+                if (!message.empty() && message.back() == ']') {
+                    const size_t bracket = message.rfind(" [");
+                    if (bracket != std::string::npos) {
+                        message.erase(bracket);
+                    }
+                }
+                diagnostic.message = String(message.c_str(), message.size());
+            } else {
+                diagnostic.message = String(after.c_str(), after.size());
+            }
+        } else {
+            diagnostic.message = String(rest.c_str(), rest.size());
+        }
+        if (diagnostic.file.empty() && diagnostic.message.empty()) {
+            continue;
+        }
+        diagnostics.push_back(std::move(diagnostic));
+    }
+
+    if (diagnostics.empty() && !output.empty()) {
+        std::string tail = text;
+        while (!tail.empty() && (tail.back() == '\n' || tail.back() == '\r' || tail.back() == ' ')) {
+            tail.pop_back();
+        }
+        size_t start = tail.size() > 2000 ? tail.size() - 2000 : 0;
+        if (start > 0) {
+            const size_t newline = tail.find('\n', start);
+            if (newline != std::string::npos) {
+                start = newline + 1;
+            }
+        }
+        ScriptDiagnostic diagnostic;
+        diagnostic.severity = 0;
+        diagnostic.message = String(tail.substr(start).c_str(), tail.size() - start);
+        diagnostics.push_back(std::move(diagnostic));
+    }
+    return diagnostics;
+}
+
 Json MergeComponentSchema(const Json& defaults, const Json& previous)
 {
     if (defaults.is_object()) {
@@ -204,6 +306,10 @@ bool EditorSession::openDocument(const String& documentPath)
                        m_state != EditorSessionState::Degraded)) {
         return false;
     }
+    // Swapping documents while Play is running would desync the play snapshot used on Stop.
+    if (m_playState != PlayState::Edit) {
+        return false;
+    }
     if (!m_documentModel.load(documentPath)) {
         return false;
     }
@@ -235,6 +341,9 @@ bool EditorSession::saveDocument(const String& documentPath)
 bool EditorSession::restoreRecoveredDocument(const String& documentPath, const EditorDocument& document)
 {
     if (m_state != EditorSessionState::Ready && m_state != EditorSessionState::Degraded) {
+        return false;
+    }
+    if (m_playState != PlayState::Edit) {
         return false;
     }
     if (documentPath.empty()) {
@@ -476,6 +585,7 @@ void EditorSession::shutdown()
     m_history.clear();
     m_backend->shutdown();
     handleBackendEvent(BackendEventMessage{"script_reload_status", "idle"});
+    m_scriptDiagnostics.clear();
     m_state = EditorSessionState::Closed;
 }
 
@@ -536,6 +646,9 @@ FsPath EditorSession::assetRoot() const
 bool EditorSession::newScene(const FsPath& directory, const String& name)
 {
     if (m_state != EditorSessionState::Ready && m_state != EditorSessionState::Degraded) {
+        return false;
+    }
+    if (m_playState != PlayState::Edit) {
         return false;
     }
     if (directory.empty()) {
@@ -646,7 +759,7 @@ void EditorSession::attachInspectorConfig(const Json* inspectors)
 
 bool EditorSession::canEditDocument() const
 {
-    return m_documentModel.hasDocument() &&
+    return m_documentModel.hasDocument() && m_playState == PlayState::Edit &&
            (m_state == EditorSessionState::Ready || m_state == EditorSessionState::Degraded);
 }
 
@@ -898,6 +1011,22 @@ bool EditorSession::addComponent(UInt64 uuid, const EditorComponent& component)
     }
     notifyDocumentChanged();
     return true;
+}
+
+bool EditorSession::listNativeComponentTypes(DynamicArray<String>& out) const
+{
+    out.clear();
+    return m_backend && m_backend->listNativeComponentTypes(out);
+}
+
+bool EditorSession::isNativeComponentAddable(const String& typeName) const
+{
+    return m_backend && m_backend->isNativeComponentAddable(typeName);
+}
+
+bool EditorSession::getNativeComponentDefault(const String& typeName, Json& out) const
+{
+    return m_backend && m_backend->getNativeComponentDefault(typeName, out);
 }
 
 bool EditorSession::listManagedComponentTypes(DynamicArray<String>& out) const
@@ -1168,6 +1297,11 @@ void EditorSession::handleBackendEvent(const BackendEventMessage& event)
         m_events.publish(ScriptReloadStatusEvent{m_scriptReloadState});
         return;
     }
+    if (event.name == "script_build_diagnostics") {
+        m_scriptDiagnostics = ParseScriptBuildDiagnostics(event.payload);
+        m_events.publish(ScriptDiagnosticsEvent{m_scriptDiagnostics});
+        return;
+    }
     if (event.name == "transform_drag_begin") {
         m_history.beginMerge();
         m_transformDragging = true;
@@ -1236,6 +1370,16 @@ void EditorSession::handleBackendEvent(const BackendEventMessage& event)
     if (event.name == "gizmo_mode_changed") {
         m_gizmoMode = event.payload.empty() ? String("none") : event.payload;
         gizmoModeChanged.fire(m_gizmoMode);
+        return;
+    }
+    if (event.name == "gizmo_pivot_changed") {
+        m_gizmoPivot = event.payload.empty() ? String("pivot") : event.payload;
+        gizmoPivotChanged.fire(m_gizmoPivot);
+        return;
+    }
+    if (event.name == "gizmo_space_changed") {
+        m_gizmoSpace = event.payload.empty() ? String("world") : event.payload;
+        gizmoSpaceChanged.fire(m_gizmoSpace);
         return;
     }
     if (event.name == "tilemap_edit_mode") {

@@ -20,6 +20,8 @@ public:
     void play();
     void pauseOrResume();
     void stop(bool keepChanges);
+    void restart();
+    void step();
 
     Signal<PlayState> stateChanged;
 

@@ -183,6 +183,144 @@ QDialog[editorDialog="true"] QPushButton:hover { background: palette(midlight); 
 QDialog[editorDialog="true"] QPushButton:focus { border-color: palette(link); }
 QDialog[editorDialog="true"] QPushButton:default { border-color: palette(link); }
 
+QDialog[editorDialog="true"] QPushButton#editorDialogPrimaryButton {
+    background: palette(highlight);
+    color: palette(highlighted-text);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-weight: 600;
+    padding: 3px 14px;
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogPrimaryButton:hover {
+    background: palette(highlight);
+    border-color: palette(link);
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogPrimaryButton:pressed {
+    background: palette(midlight);
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogPrimaryButton:disabled {
+    background: palette(button);
+    color: palette(placeholder-text);
+    border-color: transparent;
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogSecondaryButton {
+    background: palette(button);
+    color: palette(button-text);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 3px 14px;
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogSecondaryButton:hover {
+    background: palette(midlight);
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogIconButton {
+    background: palette(button);
+    color: palette(button-text);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 0;
+    min-width: 26px;
+    max-width: 26px;
+    min-height: 26px;
+    max-height: 26px;
+}
+QDialog[editorDialog="true"] QPushButton#editorDialogIconButton:hover {
+    background: palette(midlight);
+}
+QDialog[editorDialog="true"] QLabel#editorDialogLabel {
+    background: transparent;
+    color: palette(window-text);
+    font-size: 12px;
+}
+QDialog[editorDialog="true"] QLabel#editorDialogSectionLabel {
+    background: transparent;
+    color: palette(placeholder-text);
+    font-size: 11px;
+    padding-top: 4px;
+}
+QDialog[editorDialog="true"] QLabel#editorDialogHint {
+    background: transparent;
+    color: palette(placeholder-text);
+    font-size: 11px;
+}
+QDialog[editorDialog="true"] QLabel#editorDialogErrorLabel {
+    background: transparent;
+    color: palette(bright-text);
+    font-size: 11.5px;
+}
+QDialog[editorDialog="true"] QListWidget,
+QDialog[editorDialog="true"] QListWidget#editorDialogTagList,
+QDialog[editorDialog="true"] QListWidget#editorDialogChoiceList {
+    background: palette(base);
+    color: palette(text);
+    border: 1px solid palette(midlight);
+    border-radius: 6px;
+    padding: 4px;
+    outline: 0;
+}
+QDialog[editorDialog="true"] QListWidget::item {
+    min-height: 20px;
+    padding: 3px 8px;
+    margin: 1px 2px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+}
+QDialog[editorDialog="true"] QListWidget::item:hover { background: palette(button); }
+QDialog[editorDialog="true"] QListWidget::item:selected {
+    background: palette(midlight);
+    color: palette(text);
+    border-color: palette(highlight);
+}
+QDialog[editorDialog="true"] QPlainTextEdit#editorDialogTextEdit {
+    background: palette(base);
+    color: palette(text);
+    border: 1px solid palette(midlight);
+    border-radius: 6px;
+    padding: 6px;
+    selection-background-color: palette(highlight);
+    selection-color: palette(highlighted-text);
+}
+QDialog[editorDialog="true"] QPlainTextEdit#editorDialogTextEdit:focus {
+    border-color: palette(highlight);
+}
+
+QWidget#settingsPanelHeader { background: transparent; }
+QLabel#settingsPanelTitle {
+    background: transparent;
+    color: palette(window-text);
+    font-size: 14px;
+    font-weight: 600;
+}
+QLabel#settingsPanelDescription {
+    background: transparent;
+    color: palette(placeholder-text);
+    font-size: 11px;
+}
+QWidget#settingsPanelScroll { background: transparent; border: 0; }
+QWidget#settingsPanelViewport { background: transparent; }
+QWidget#settingsPanelCard {
+    background: palette(base);
+    border: 1px solid palette(midlight);
+    border-radius: 9px;
+}
+QWidget#settingsPanelFooter {
+    background: palette(window);
+    border-top: 1px solid palette(midlight);
+}
+QPushButton#settingsPanelReloadButton {
+    background: palette(button);
+    color: palette(button-text);
+    border: 1px solid transparent;
+    border-radius: 6px;
+    min-height: 22px;
+    padding: 3px 12px;
+}
+QPushButton#settingsPanelReloadButton:hover { background: palette(midlight); }
+QLabel#panelUnavailableHint {
+    background: transparent;
+    color: palette(placeholder-text);
+}
+
 QLabel#sceneFpsOverlay {
     color: palette(placeholder-text);
     background: palette(window);

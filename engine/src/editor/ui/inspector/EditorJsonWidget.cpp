@@ -47,6 +47,7 @@
 #include <QPixmap>
 #include <QSizePolicy>
 #include <QScreen>
+#include <QSignalBlocker>
 #include <QSpinBox>
 #include <QStyle>
 #include <QToolButton>
@@ -56,6 +57,8 @@
 #include <QWheelEvent>
 
 #include <cstdint>
+#include <cstddef>
+#include <cstdlib>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -481,6 +484,14 @@ QLabel* MakeNonEditableLabel(const String& text) {
     return label;
 }
 
+void ApplyMixedMarker(QLabel* label) {
+    if (!label) return;
+    label->setText(label->text() + QStringLiteral(" \u2014"));
+    const QString tip = QObject::tr("Mixed values across selection");
+    label->setToolTip(label->toolTip().isEmpty() ? tip : label->toolTip() + QLatin1Char('\n') + tip);
+    label->setProperty("mixed", true);
+}
+
 int ChannelByte(double v) {
     int value = static_cast<int>(v * 255.0 + 0.5);
     return value < 0 ? 0 : (value > 255 ? 255 : value);
@@ -518,11 +529,43 @@ QString TitleCaseKey(const String& key) {
     return result;
 }
 
+const Json* FindJsonNode(const Json& root, const String& path) {
+    const Json* node = &root;
+    Size_t start = 0;
+    while (start < path.size()) {
+        const Size_t dot = path.find('.', start);
+        const Size_t end = dot == String::npos ? path.size() : dot;
+        const String segment = path.substr(start, end - start);
+        if (node->is_array()) {
+            const Size_t index = static_cast<Size_t>(std::strtoull(segment.c_str(), nullptr, 10));
+            if (index >= node->size()) {
+                return nullptr;
+            }
+            node = &(*node)[index];
+        } else if (node->is_object()) {
+            const auto it = node->find(segment);
+            if (it == node->end()) {
+                return nullptr;
+            }
+            node = &*it;
+        } else {
+            return nullptr;
+        }
+        start = end + 1;
+    }
+    return node;
+}
+
 } // namespace
 
-EditorJsonWidget::EditorJsonWidget(const Json& value, QWidget* parent)
-    : QWidget(parent), m_value(value)
+EditorJsonWidget::EditorJsonWidget(const Json& value, QWidget* parent,
+                                   DynamicArray<String> mixedFields,
+                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities)
+    : QWidget(parent), m_value(value), m_entities(std::move(entities))
 {
+    for (const String& field : mixedFields) {
+        m_mixedFields.insert(field);
+    }
     if (!m_value.is_object()) {
         m_value = Json::object();
     }
@@ -532,9 +575,15 @@ EditorJsonWidget::EditorJsonWidget(const Json& value, QWidget* parent)
 EditorJsonWidget::EditorJsonWidget(const Json& value,
                                    DynamicArray<InspectorFieldMetadata> fields,
                                    std::shared_ptr<const DynamicArray<AssetBrowserEntry>> assets,
-                                   QWidget* parent)
-    : QWidget(parent), m_value(value), m_fields(std::move(fields)), m_assets(std::move(assets))
+                                   QWidget* parent,
+                                   DynamicArray<String> mixedFields,
+                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities)
+    : QWidget(parent), m_value(value), m_fields(std::move(fields)), m_assets(std::move(assets)),
+      m_entities(std::move(entities))
 {
+    for (const String& field : mixedFields) {
+        m_mixedFields.insert(field);
+    }
     if (!m_value.is_object()) {
         m_value = Json::object();
     }
@@ -545,8 +594,89 @@ void EditorJsonWidget::setValue(const Json& value) {
     if (value == m_value) {
         return;
     }
+    if (m_valueRefreshers.empty() || needsRebuild(m_value, value, String())) {
+        m_value = value;
+        rebuild();
+        return;
+    }
+    refreshChangedValues(value);
+}
+
+bool EditorJsonWidget::needsRebuild(const Json& oldValue, const Json& newValue, const String& path) const
+{
+    if (oldValue == newValue) {
+        return false;
+    }
+    if (oldValue.type() != newValue.type()) {
+        return true;
+    }
+    if (m_valueRefreshers.find(path) != m_valueRefreshers.end()) {
+        return false;
+    }
+    if (oldValue.is_object()) {
+        if (oldValue.size() != newValue.size()) {
+            return true;
+        }
+        for (auto it = oldValue.begin(); it != oldValue.end(); ++it) {
+            if (!newValue.contains(it.key())) {
+                return true;
+            }
+            const String childPath = path.empty() ? String(it.key()) : path + "." + String(it.key());
+            if (needsRebuild(it.value(), newValue[it.key()], childPath)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    if (oldValue.is_array()) {
+        if (oldValue.size() != newValue.size()) {
+            return true;
+        }
+        for (Size_t i = 0; i < oldValue.size(); ++i) {
+            const String childPath = path + "." + ToString(i);
+            if (needsRebuild(oldValue[i], newValue[i], childPath)) {
+                return true;
+            }
+        }
+        return false;
+    }
+    return true;
+}
+
+void EditorJsonWidget::registerRefresher(const String& path, std::function<void(const Json&)> refresher)
+{
+    m_valueRefreshers[path] = std::move(refresher);
+}
+
+void EditorJsonWidget::refreshChangedValues(const Json& value)
+{
+    DynamicArray<String> changedPaths;
+    for (auto it = m_valueRefreshers.begin(); it != m_valueRefreshers.end(); ++it) {
+        const Json* oldNode = FindJsonNode(m_value, it->first);
+        const Json* newNode = FindJsonNode(value, it->first);
+        if (!oldNode && !newNode) {
+            continue;
+        }
+        if (oldNode && newNode && *oldNode == *newNode) {
+            continue;
+        }
+        changedPaths.push_back(it->first);
+    }
     m_value = value;
-    rebuild();
+    for (const String& path : changedPaths) {
+        const auto it = m_valueRefreshers.find(path);
+        if (it == m_valueRefreshers.end()) {
+            continue;
+        }
+        const Json* node = FindJsonNode(m_value, path);
+        if (node) {
+            it->second(*node);
+        }
+    }
+}
+
+void EditorJsonWidget::clearMixedField(const QString& path) {
+    m_mixedFields.erase(ToDodoeString(path));
 }
 
 EditorJsonWidget::~EditorJsonWidget() { endInteractiveEdit(); }
@@ -555,6 +685,12 @@ const DynamicArray<AssetBrowserEntry>& EditorJsonWidget::assets() const
 {
     static const DynamicArray<AssetBrowserEntry> empty;
     return m_assets ? *m_assets : empty;
+}
+
+const DynamicArray<EditorEntityRef>& EditorJsonWidget::entities() const
+{
+    static const DynamicArray<EditorEntityRef> empty;
+    return m_entities ? *m_entities : empty;
 }
 
 void EditorJsonWidget::beginInteractiveEdit() {
@@ -570,6 +706,7 @@ void EditorJsonWidget::endInteractiveEdit() {
 }
 
 void EditorJsonWidget::rebuild() {
+    m_valueRefreshers.clear();
     QLayout* oldLayout = layout();
     if (oldLayout) {
         endInteractiveEdit();
@@ -638,11 +775,13 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
         metadata = metadataForPath(path);
     }
     if (metadata && metadata->hidden) return;
+    const bool mixed = isMixedField(path);
     if (value.is_object() && metadata
         && (metadata->kind == InspectorFieldKind::Vector || metadata->kind == InspectorFieldKind::Color)) {
         auto* label = new QLabel(TitleCaseKey(key));
         label->setObjectName(QStringLiteral("inspectorFieldLabel"));
         label->setToolTip(ToQString(metadata->tooltip));
+        if (mixed) ApplyMixedMarker(label);
         auto* field = metadata->kind == InspectorFieldKind::Color
             ? buildColorField(path, value) : buildVectorField(path, value);
         field->setEnabled(!metadata->readOnly);
@@ -656,13 +795,14 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
         if (!metadata->tooltip.empty()) {
             label->setToolTip(ToQString(metadata->tooltip));
         }
+        if (mixed) ApplyMixedMarker(label);
         auto* field = buildAssetReferenceField(path, value, *metadata);
         field->setEnabled(!metadata->readOnly);
         form->addRow(label, field);
         return;
     }
     if (value.is_object()) {
-        auto* group = new QGroupBox(TitleCaseKey(key));
+        auto* group = new QGroupBox(TitleCaseKey(key) + (mixed ? QStringLiteral(" \u2014") : QString()));
         group->setObjectName(QStringLiteral("inspectorNestedGroup"));
         group->setEnabled(!metadata || !metadata->readOnly);
         auto* subForm = new QFormLayout(group);
@@ -685,6 +825,7 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
     if (metadata && !metadata->tooltip.empty()) {
         label->setToolTip(ToQString(metadata->tooltip));
     }
+    if (mixed) ApplyMixedMarker(label);
 
     if (metadata && metadata->kind == InspectorFieldKind::Enum && value.is_number_integer()) {
         auto* combo = new ScrubComboBox();
@@ -706,6 +847,17 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
             emit valueChanged();
             emit fieldChanged(ToQString(path));
         });
+        registerRefresher(path, [combo](const Json& updated) {
+            if (!updated.is_number_integer()) return;
+            const int target = updated.get<int>();
+            QSignalBlocker blocker(combo);
+            for (int i = 0; i < combo->count(); ++i) {
+                if (combo->itemData(i).toInt() == target) {
+                    combo->setCurrentIndex(i);
+                    break;
+                }
+            }
+        });
         form->addRow(label, combo);
         return;
     }
@@ -713,6 +865,12 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
     const bool floatingField = metadata && (metadata->kind == InspectorFieldKind::Float
         || metadata->kind == InspectorFieldKind::Double);
     if ((value.is_number_integer() || value.is_number_unsigned()) && !floatingField) {
+        if (key == "target_entity" || key == "parent_uuid") {
+            auto* ref = buildEntityReferenceField(path, value);
+            if (metadata && metadata->readOnly) ref->setEnabled(false);
+            form->addRow(label, ref);
+            return;
+        }
         if (key == "layer" || key == "mask") {
             auto* layer = buildLayerField(key, path, value);
             if (metadata && metadata->readOnly) layer->setEnabled(false);
@@ -749,6 +907,14 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
                 emit valueChanged();
                 emit fieldChanged(ToQString(path));
             });
+            registerRefresher(path, [spin](const Json& updated) {
+                if (!updated.is_number()) return;
+                const long long number = updated.is_number_unsigned()
+                    ? static_cast<long long>(updated.get<unsigned long long>())
+                    : updated.get<long long>();
+                QSignalBlocker blocker(spin);
+                spin->setValue(static_cast<int>(number));
+            });
             form->addRow(label, spin);
             return;
         }
@@ -767,6 +933,11 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
                 valueAt(path) = spin->value();
                 emit valueChanged();
                 emit fieldChanged(ToQString(path));
+            });
+            registerRefresher(path, [spin](const Json& updated) {
+                if (!updated.is_number_integer()) return;
+                QSignalBlocker blocker(spin);
+                spin->setValue(static_cast<int>(updated.get<long long>()));
             });
             form->addRow(label, spin);
         } else {
@@ -787,6 +958,11 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
             valueAt(path) = spin->value();
             emit valueChanged();
             emit fieldChanged(ToQString(path));
+        });
+        registerRefresher(path, [spin](const Json& updated) {
+            if (!updated.is_number()) return;
+            QSignalBlocker blocker(spin);
+            spin->setValue(updated.get<double>());
         });
         form->addRow(label, spin);
         return;
@@ -821,15 +997,31 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
                 emit valueChanged();
                 emit fieldChanged(ToQString(path));
             });
+            registerRefresher(path, [combo](const Json& updated) {
+                if (!updated.is_string()) return;
+                QSignalBlocker blocker(combo);
+                const QString text = ToQString(updated.get<String>());
+                if (combo->findText(text) < 0) combo->addItem(text);
+                combo->setCurrentText(text);
+            });
             form->addRow(label, combo);
             return;
         }
         auto* edit = new QLineEdit(ToQString(value.get<String>()));
+        if (mixed) {
+            edit->clear();
+            edit->setPlaceholderText(QStringLiteral("\u2014"));
+        }
         if (metadata && metadata->readOnly) edit->setReadOnly(true);
         connect(edit, &QLineEdit::editingFinished, this, [this, path, edit]() {
             valueAt(path) = ToDodoeString(edit->text());
             emit valueChanged();
             emit fieldChanged(ToQString(path));
+        });
+        registerRefresher(path, [edit](const Json& updated) {
+            if (!updated.is_string()) return;
+            QSignalBlocker blocker(edit);
+            edit->setText(ToQString(updated.get<String>()));
         });
         form->addRow(label, edit);
         return;
@@ -864,11 +1056,201 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
             }
             return;
         }
-        form->addRow(label, MakeNonEditableLabel(ToString(value)));
+        auto* arrayField = buildArrayField(path, value, metadata);
+        form->addRow(label, arrayField);
         return;
     }
 
     form->addRow(label, MakeNonEditableLabel("null"));
+}
+
+QWidget* EditorJsonWidget::buildEntityReferenceField(const String& path, const Json& value) {
+    auto* combo = new ScrubComboBox();
+    combo->setObjectName(QStringLiteral("inspectorEntityReferenceField"));
+    combo->addItem(tr("None"), QVariant::fromValue<qulonglong>(0));
+    UInt64 current = 0;
+    if (value.is_number_unsigned()) {
+        current = value.get<UInt64>();
+    } else if (value.is_number_integer()) {
+        current = static_cast<UInt64>(value.get<Int64>());
+    }
+    bool found = current == 0;
+    for (const EditorEntityRef& ref : entities()) {
+        combo->addItem(QStringLiteral("%1  (%2)").arg(ToQString(ref.name)).arg(ref.uuid),
+                       QVariant::fromValue<qulonglong>(ref.uuid));
+        if (ref.uuid == current) {
+            combo->setCurrentIndex(combo->count() - 1);
+            found = true;
+        }
+    }
+    if (!found) {
+        combo->addItem(tr("Missing (%1)").arg(current),
+                       QVariant::fromValue<qulonglong>(current));
+        combo->setCurrentIndex(combo->count() - 1);
+    }
+    connect(combo, &QComboBox::currentIndexChanged, this, [this, path, combo](int index) {
+        if (index < 0) return;
+        const UInt64 uuid = combo->itemData(index).value<qulonglong>();
+        const Json updated = uuid;
+        Json& node = valueAt(path);
+        if (node == updated) return;
+        node = updated;
+        emit valueChanged();
+        emit fieldChanged(ToQString(path));
+    });
+    registerRefresher(path, [combo](const Json& updated) {
+        UInt64 refreshed = 0;
+        if (updated.is_number_unsigned()) {
+            refreshed = updated.get<UInt64>();
+        } else if (updated.is_number_integer()) {
+            refreshed = static_cast<UInt64>(updated.get<Int64>());
+        } else {
+            return;
+        }
+        QSignalBlocker blocker(combo);
+        for (int i = 0; i < combo->count(); ++i) {
+            if (combo->itemData(i).value<qulonglong>() == refreshed) {
+                combo->setCurrentIndex(i);
+                return;
+            }
+        }
+        combo->addItem(QObject::tr("Missing (%1)").arg(refreshed),
+                       QVariant::fromValue<qulonglong>(refreshed));
+        combo->setCurrentIndex(combo->count() - 1);
+    });
+    return combo;
+}
+
+QWidget* EditorJsonWidget::buildArrayField(const String& path, const Json& value,
+                                           const InspectorFieldMetadata* metadata) {
+    auto* container = new QWidget();
+    container->setObjectName(QStringLiteral("inspectorArrayField"));
+    auto* outer = new QVBoxLayout(container);
+    outer->setContentsMargins(0, 0, 0, 0);
+    outer->setSpacing(4);
+    const bool readOnly = metadata && metadata->readOnly;
+
+    for (Size_t i = 0; i < value.size(); ++i) {
+        const Json& element = value[i];
+        const String subPath = path + "." + ToString(static_cast<long long>(i));
+        auto* row = new QWidget(container);
+        row->setObjectName(QStringLiteral("inspectorArrayRow"));
+        auto* rowLayout = new QHBoxLayout(row);
+        rowLayout->setContentsMargins(0, 0, 0, 0);
+        rowLayout->setSpacing(6);
+        auto* indexLabel = new QLabel(QStringLiteral("%1").arg(static_cast<int>(i)), row);
+        indexLabel->setObjectName(QStringLiteral("inspectorArrayIndex"));
+        indexLabel->setMinimumWidth(18);
+        rowLayout->addWidget(indexLabel);
+
+        QWidget* editor = nullptr;
+        if (element.is_string()) {
+            auto* edit = new QLineEdit(ToQString(element.get<String>()), row);
+            connect(edit, &QLineEdit::editingFinished, this, [this, subPath, edit]() {
+                Json& node = valueAt(subPath);
+                const String text = ToDodoeString(edit->text());
+                if (node.is_string() && node.get<String>() == text) return;
+                node = text;
+                emit valueChanged();
+                emit fieldChanged(ToQString(subPath));
+            });
+            editor = edit;
+        } else if (element.is_boolean()) {
+            editor = buildBoolField(subPath, element);
+        } else if (element.is_number()) {
+            const bool integral = !element.is_number_float();
+            auto* spin = MakeDoubleSpinBox(element.get<double>());
+            if (integral) {
+                spin->setDecimals(0);
+            }
+            connect(spin, &QDoubleSpinBox::editingFinished, this,
+                    [this, subPath, spin, integral]() {
+                Json& node = valueAt(subPath);
+                const Json updated = integral
+                    ? Json(static_cast<Int64>(spin->value()))
+                    : Json(spin->value());
+                if (node == updated) return;
+                node = updated;
+                emit valueChanged();
+                emit fieldChanged(ToQString(subPath));
+            });
+            editor = spin;
+        } else if (element.is_object()) {
+            auto* group = new QGroupBox(row);
+            group->setObjectName(QStringLiteral("inspectorNestedGroup"));
+            auto* subForm = new QFormLayout(group);
+            subForm->setContentsMargins(6, 8, 6, 6);
+            subForm->setHorizontalSpacing(8);
+            subForm->setVerticalSpacing(4);
+            subForm->setLabelAlignment(Qt::AlignLeft | Qt::AlignVCenter);
+            subForm->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+            for (auto it = element.begin(); it != element.end(); ++it) {
+                const String key(it.key());
+                const String childPath = subPath + "." + key;
+                buildField(subForm, key, childPath, it.value(), metadataForPath(childPath));
+            }
+            editor = group;
+        } else if (element.is_array()) {
+            bool allNumbers = !element.empty();
+            for (const auto& inner : element) {
+                if (!inner.is_number()) {
+                    allNumbers = false;
+                    break;
+                }
+            }
+            if (allNumbers) {
+                editor = buildVectorField(subPath, element);
+            } else {
+                editor = buildArrayField(subPath, element, nullptr);
+            }
+        } else {
+            editor = MakeNonEditableLabel(ToString(element));
+        }
+        if (readOnly && editor) {
+            editor->setEnabled(false);
+        }
+        rowLayout->addWidget(editor, 1);
+        if (!readOnly) {
+            auto* remove = new QToolButton(row);
+            remove->setObjectName(QStringLiteral("inspectorArrayRemove"));
+            remove->setText(QStringLiteral("\u2212"));
+            remove->setToolTip(tr("Remove element"));
+            remove->setAutoRaise(true);
+            remove->setFixedSize(22, 22);
+            connect(remove, &QToolButton::clicked, this, [this, path, i]() {
+                Json& array = valueAt(path);
+                if (!array.is_array() || i >= array.size()) return;
+                array.erase(array.begin() + static_cast<std::ptrdiff_t>(i));
+                emit valueChanged();
+                emit fieldChanged(ToQString(path));
+                rebuild();
+            });
+            rowLayout->addWidget(remove);
+        }
+        outer->addWidget(row);
+    }
+
+    if (!readOnly) {
+        auto* add = new QToolButton(container);
+        add->setObjectName(QStringLiteral("inspectorArrayAdd"));
+        add->setText(tr("+ Element"));
+        add->setAutoRaise(true);
+        add->setCursor(Qt::PointingHandCursor);
+        connect(add, &QToolButton::clicked, this, [this, path]() {
+            Json& array = valueAt(path);
+            if (!array.is_array()) return;
+            if (!array.empty()) {
+                array.push_back(array.back());
+            } else {
+                array.push_back(0.0);
+            }
+            emit valueChanged();
+            emit fieldChanged(ToQString(path));
+            rebuild();
+        });
+        outer->addWidget(add, 0, Qt::AlignLeft);
+    }
+    return container;
 }
 
 QWidget* EditorJsonWidget::buildAssetReferenceField(const String& path,
@@ -1033,6 +1415,27 @@ QWidget* EditorJsonWidget::buildVectorField(const String& path, const Json& valu
             emit fieldChanged(ToQString(path + "." + (keys.empty() ? ToString(axisIndex) : keys[axisIndex])));
         });
     }
+    registerRefresher(path, [spins, keys](const Json& updated) {
+        for (Size_t i = 0; i < spins.size(); ++i) {
+            if (!spins[i]) continue;
+            double value = 0.0;
+            if (updated.is_object()) {
+                if (i >= keys.size() || !updated.contains(keys[i]) || !updated[keys[i]].is_number()) {
+                    continue;
+                }
+                value = updated[keys[i]].get<double>();
+            } else if (updated.is_array()) {
+                if (i >= updated.size() || !updated[i].is_number()) {
+                    continue;
+                }
+                value = updated[i].get<double>();
+            } else {
+                return;
+            }
+            QSignalBlocker blocker(spins[i]);
+            spins[i]->setValue(value);
+        }
+    });
     return container;
 }
 
@@ -1073,6 +1476,18 @@ QWidget* EditorJsonWidget::buildColorField(const String& path, const Json& value
                 emit fieldChanged(ToQString(path));
             }, hasAlpha);
     });
+    registerRefresher(path, [swatch, color, objectValue](const Json& updated) {
+        Json channels = updated;
+        if (objectValue) {
+            if (!updated.is_object()) return;
+            channels = Json::array({updated.value("r", 0.0), updated.value("g", 0.0),
+                                    updated.value("b", 0.0), updated.value("a", 1.0)});
+        }
+        const QColor picked = ColorFromArray(channels);
+        if (!picked.isValid()) return;
+        *color = picked;
+        swatch->setStyleSheet(SwatchStyle(*color));
+    });
     return container;
 }
 
@@ -1096,6 +1511,13 @@ QWidget* EditorJsonWidget::buildBoolField(const String& path, const Json& value)
         valueAt(path) = on;
         emit valueChanged();
         emit fieldChanged(ToQString(path));
+    });
+    registerRefresher(path, [check](const Json& updated) {
+        if (!updated.is_boolean()) return;
+        const bool on = updated.get<bool>();
+        QSignalBlocker blocker(check);
+        check->setChecked(on);
+        check->setText(on ? QObject::tr("On") : QObject::tr("Off"));
     });
     return container;
 }
@@ -1127,6 +1549,27 @@ QWidget* EditorJsonWidget::buildLayerField(const String& key, const String& path
                         emit fieldChanged(ToQString(path));
                     }
                 });
+        registerRefresher(path, [combo](const Json& updated) {
+            UInt32 mask = 0;
+            if (updated.is_number_unsigned()) {
+                mask = static_cast<UInt32>(updated.get<unsigned long long>());
+            } else if (updated.is_number_integer()) {
+                mask = static_cast<UInt32>(updated.get<long long>());
+            } else {
+                return;
+            }
+            int selectedIndex = -1;
+            for (int i = 0; i < 32; ++i) {
+                if ((mask & (1u << i)) != 0u) {
+                    selectedIndex = i;
+                    break;
+                }
+            }
+            QSignalBlocker blocker(combo);
+            if (selectedIndex >= 0) {
+                combo->setCurrentIndex(selectedIndex);
+            }
+        });
         return combo;
     }
 
@@ -1182,7 +1625,12 @@ Json& EditorJsonWidget::valueAt(const String& path) {
         const Size_t dot = path.find('.', start);
         const Size_t end = dot == String::npos ? path.size() : dot;
         const String segment = path.substr(start, end - start);
-        node = &(*node)[segment];
+        if (node->is_array()) {
+            const Size_t index = static_cast<Size_t>(std::strtoull(segment.c_str(), nullptr, 10));
+            node = &(*node)[index];
+        } else {
+            node = &(*node)[segment];
+        }
         start = end + 1;
     }
     return *node;

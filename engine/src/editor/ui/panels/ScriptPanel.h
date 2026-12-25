@@ -5,6 +5,7 @@
 #include <QWidget>
 
 #include "core/Signal.h"
+#include "core/application/DomainEventBus.h"
 
 #include <QStringList>
 #include <QMap>
@@ -19,6 +20,8 @@ class QCompleter;
 class QFileSystemWatcher;
 class QLabel;
 class QLineEdit;
+class QListWidget;
+class QListWidgetItem;
 class QStringListModel;
 class QStackedWidget;
 class QTabWidget;
@@ -78,6 +81,8 @@ private:
     void applyCodeFont();
     QString displayPath(const QString& path) const;
     void updateScriptReloadStatus(const String& state);
+    void applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnostics);
+    void jumpToDiagnostic(QListWidgetItem* item);
 
     void rebuildWorkspace();
     void scheduleWorkspaceRefresh();
@@ -136,6 +141,10 @@ private:
     QLabel* m_reloadStatus = nullptr;
     QCompleter* m_completer = nullptr;
     QStringListModel* m_completionModel = nullptr;
+    QWidget* m_diagnosticsPanel = nullptr;
+    QLabel* m_diagnosticsTitle = nullptr;
+    QToolButton* m_diagnosticsToggle = nullptr;
+    QListWidget* m_diagnosticsList = nullptr;
     QFileSystemWatcher* m_watcher = nullptr;
     QFileSystemWatcher* m_workspaceWatcher = nullptr;
     QTimer* m_outlineTimer = nullptr;
@@ -149,6 +158,7 @@ private:
     ScopedConnection m_assetSubscription;
     ScopedConnection m_fontSubscription;
     ScopedConnection m_reloadSubscription;
+    ScopedConnection m_diagnosticsSubscription;
     QString m_workspaceRoot;
     int m_codeFontPointSize = 11;
     int m_historyPosition = -1;

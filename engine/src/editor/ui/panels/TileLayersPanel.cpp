@@ -9,6 +9,7 @@
 #include "ui/common/EditorIcons.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
+#include "ui/shell/FramelessChrome.h"
 
 #include <QHBoxLayout>
 #include <QInputDialog>
@@ -196,8 +197,8 @@ void TileLayersPanel::refresh()
 void TileLayersPanel::onAddLayer()
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("New Layer"), tr("Layer name:"),
-                                               QLineEdit::Normal, tr("Layer"), &ok);
+    const QString name = requestEditorText(this, tr("New Layer"), tr("Layer name:"),
+                                           tr("Layer"), &ok);
     if (!ok || name.trimmed().isEmpty()) {
         return;
     }
@@ -242,8 +243,8 @@ void TileLayersPanel::onOpacityChanged(UInt64 uuid, float opacity)
 void TileLayersPanel::onRenameLayer(UInt64 uuid, const QString& currentName)
 {
     bool ok = false;
-    const QString name = QInputDialog::getText(this, tr("Rename Layer"), tr("Layer name:"),
-                                               QLineEdit::Normal, currentName, &ok);
+    const QString name = requestEditorText(this, tr("Rename Layer"), tr("Layer name:"),
+                                           currentName, &ok);
     if (!ok || name.trimmed().isEmpty() || name.trimmed() == currentName) {
         return;
     }

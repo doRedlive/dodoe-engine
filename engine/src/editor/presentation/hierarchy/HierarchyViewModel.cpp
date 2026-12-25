@@ -11,8 +11,29 @@
 
 #include <filesystem>
 #include <system_error>
+#include <utility>
 
 namespace cakery {
+
+namespace {
+
+bool sameHierarchyNodes(const DynamicArray<HierarchyNode>& a, const DynamicArray<HierarchyNode>& b)
+{
+    if (a.size() != b.size()) {
+        return false;
+    }
+    for (Size_t i = 0; i < a.size(); ++i) {
+        if (a[i].uuid != b[i].uuid || a[i].name != b[i].name) {
+            return false;
+        }
+        if (!sameHierarchyNodes(a[i].children, b[i].children)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
 
 HierarchyViewModel::HierarchyViewModel(DocumentController& documents,
                                        SelectionController& selection,
@@ -55,10 +76,13 @@ UInt64 HierarchyViewModel::createEntity(const String& name)
 
 UInt64 HierarchyViewModel::createChildEntity(const String& name, UInt64 parentUuid)
 {
+    EditorDocumentModel& model = m_documents.documentModel();
+    model.beginBatch();
     const UInt64 childUuid = m_documents.createEntity(name);
     if (childUuid != 0 && parentUuid != 0) {
         m_documents.reparentEntity(childUuid, parentUuid);
     }
+    model.endBatch();
     return childUuid;
 }
 
@@ -79,9 +103,15 @@ void HierarchyViewModel::reparentEntity(UInt64 uuid, UInt64 parentUuid)
 
 void HierarchyViewModel::moveToRoot(const DynamicArray<UInt64>& uuids)
 {
+    if (uuids.empty()) {
+        return;
+    }
+    EditorDocumentModel& model = m_documents.documentModel();
+    model.beginBatch();
     for (UInt64 uuid : uuids) {
         m_documents.reparentEntity(uuid, 0);
     }
+    model.endBatch();
 }
 
 void HierarchyViewModel::copyEntities(const DynamicArray<UInt64>& uuids)
@@ -133,10 +163,16 @@ void HierarchyViewModel::rebuildSnapshot()
     const EditorDocumentModel& model = m_documents.documentModel();
     const auto& entities = model.entities();
 
+    UnorderedSet<UInt64> known;
+    known.reserve(entities.size() * 2 + 1);
+    for (const EditorEntity& entity : entities) {
+        known.insert(entity.uuid);
+    }
+
     UnorderedMap<UInt64, DynamicArray<const EditorEntity*>> children;
     DynamicArray<const EditorEntity*> roots;
     for (const EditorEntity& entity : entities) {
-        if (entity.parent != 0 && model.findEntity(entity.parent)) {
+        if (entity.parent != 0 && known.contains(entity.parent)) {
             children[entity.parent].push_back(&entity);
         } else {
             roots.push_back(&entity);
@@ -157,20 +193,28 @@ void HierarchyViewModel::rebuildSnapshot()
         return node;
     };
 
-    m_snapshot.roots.clear();
-    m_snapshot.roots.reserve(roots.size());
+    DynamicArray<HierarchyNode> newRoots;
+    newRoots.reserve(roots.size());
     for (const EditorEntity* root : roots) {
-        m_snapshot.roots.push_back(build(build, *root));
+        newRoots.push_back(build(build, *root));
+    }
+    const bool structureChanged = !sameHierarchyNodes(m_snapshot.roots, newRoots);
+    if (structureChanged) {
+        m_snapshot.roots = std::move(newRoots);
     }
 
+    bool selectionPruned = false;
     const DynamicArray<UInt64> selected = m_selection.selectedAll();
     for (UInt64 uuid : selected) {
-        if (!model.findEntity(uuid)) {
+        if (!known.contains(uuid)) {
             m_selection.remove(uuid);
+            selectionPruned = true;
         }
     }
 
-    notifyChanged();
+    if (structureChanged || selectionPruned) {
+        notifyChanged();
+    }
 }
 
 } // namespace cakery

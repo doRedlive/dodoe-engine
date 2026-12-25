@@ -19,6 +19,7 @@ struct InspectorComponentModel {
     Json value;
     bool managed = false;
     DynamicArray<InspectorFieldMetadata> reflectedFields;
+    DynamicArray<String> mixedFields;
     bool hasCustomUI = false;
 };
 
@@ -29,8 +30,10 @@ struct InspectorEntityModel {
     DynamicArray<InspectorComponentModel> nativeComponents;
     DynamicArray<InspectorComponentModel> managedComponents;
     std::shared_ptr<const DynamicArray<AssetBrowserEntry>> assets;
+    std::shared_ptr<const DynamicArray<EditorEntityRef>> entities;
     DynamicArray<UInt64> multiSelection;
     DynamicArray<String> commonNativeTypes;
+    DynamicArray<String> commonManagedTypes;
 };
 
 struct InspectorAssetModel {
