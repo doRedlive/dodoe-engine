@@ -61,11 +61,9 @@ namespace dodoe {
         }
     }
 
-    void UILabel::onLayout() {
-        if (m_text.empty()) return;
-
-        const Vector2f size = getSize();
-        if (size.x != 0.0f || size.y != 0.0f) return;
+    Vector2f UILabel::measureSize(Vector2f requested_size, Vector2f parent_size) const {
+        (void)parent_size;
+        if (m_text.empty()) return requested_size;
 
         const Float pixel_size = static_cast<Float>(std::max(m_font_size, 1)) / 7.0f;
         const Float advance = pixel_size * 6.0f;
@@ -85,7 +83,11 @@ namespace dodoe {
         max_line_width = std::max(max_line_width, line_width);
         const Float measured_height = static_cast<Float>(std::max(m_font_size, 1)) +
             static_cast<Float>(line_count - 1) * line_height;
-        setSize({max_line_width, measured_height});
+
+        return {
+            requested_size.x > 0.0f ? requested_size.x : max_line_width,
+            requested_size.y > 0.0f ? requested_size.y : measured_height
+        };
     }
 
     void UILabel::onCollectRenderData(UIRenderBatch& batch) {

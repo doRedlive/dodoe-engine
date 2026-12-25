@@ -88,7 +88,9 @@ namespace dodoe {
                 Matrix4f projection = Math::OrthoRH_ZO(
                     0.0f, static_cast<Float>(rect.z > 0 ? rect.z : swapchain_extent.x),
                     static_cast<Float>(rect.w > 0 ? rect.w : swapchain_extent.y), 0.0f, 0.0f, 1.0f);
-                projection = Math::FlipClipSpaceY(projection);
+                if (RenderSettings::GetRenderBackendApiType() == RenderBackendApiType::OpenGL) {
+                    projection = Math::FlipClipSpaceY(projection);
+                }
                 pass_builder.uploadBuffer(parameters.vp_buffer, &projection, sizeof(projection));
                 pass_builder.readBuffer(parameters.vp_buffer, RenderGraphBufferUsage::Constant);
 

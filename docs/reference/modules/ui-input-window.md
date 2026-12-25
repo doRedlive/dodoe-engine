@@ -11,7 +11,9 @@
 
 ## Runtime UI
 
-`UIManager` 拥有 UI root 与 UI update/render 数据。`UIElement` 提供树、transform、visibility、depth 与 layout 基础；`UIWidget`、`UIButton`、`UILabel`、`UIImage`、`UIPanel` 扩展具体控件。`UIRenderBatch` 将 UI 数据提供给 Render 模块。
+`UIManager` 拥有 UI root 与 UI update/render 数据。`UIManager::syncCanvas` 每帧把 root 同步为窗口逻辑尺寸，并把 `pixel / logical` 缩放传给 `UIRenderBatch`；布局与输入坐标保持逻辑单位，提交渲染时转换为物理像素并做像素对齐。`UIElement` 提供树、transform、visibility、depth 与 layout 基础（`measureSize` 在定位前解析固有尺寸，布局容器通过 `applyLayoutPosition/applyLayoutSize` 排布子节点避免重入标脏）；`UIWidget`、`UIButton`、`UILabel`、`UIImage`、`UIPanel` 扩展具体控件。`UIRenderBatch` 将 UI 数据提供给 Render 模块。
+
+UI 顶点着色器把 GpuScene 中心化 quad（`[-0.5,0.5]`）转换为“左上角 + 尺寸”语义；`UIPass` 与基线 UI pass 的投影 Y 轴约定与 ImGui 保持一致（仅 OpenGL 翻转）。像素偏移修复与 TTF 字体方案见 [Runtime UI 渲染修复与 TTF 字体方案](../../plan/runtime-ui-render-fix-and-text.md)。
 
 `UILayoutLoader` 与 `UIPresetManager` 读取 UI document/preset。`UIInputRouter` 将输入事件分发给 interactive UI element。
 

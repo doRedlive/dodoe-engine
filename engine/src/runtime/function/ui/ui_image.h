@@ -33,8 +33,8 @@ namespace dodoe {
         [[nodiscard]] Bool isPreserveAspect() const { return m_preserve_aspect; }
 
     protected:
+        [[nodiscard]] Vector2f measureSize(Vector2f requested_size, Vector2f parent_size) const override;
         void onCollectRenderData(class UIRenderBatch& batch) override;
-        void onLayout() override;
     };
 
 } // namespace dodoe

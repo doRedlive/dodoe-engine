@@ -34,9 +34,39 @@ namespace dodoe {
         m_preset_manager.reset();
     }
 
+    void UIManager::syncCanvas() {
+        if (!m_render_batch) return;
+
+        Vector2f logical{0.0f, 0.0f};
+        Vector2i pixel{0, 0};
+        if (m_window_manager) {
+            if (Window* window = m_window_manager->getWindow()) {
+                logical = {static_cast<Float>(window->getWidth()), static_cast<Float>(window->getHeight())};
+                pixel = window->getPixelSize();
+            }
+        }
+
+        if (m_root && logical.x > 0.0f && logical.y > 0.0f) {
+            const Vector2f root_size = m_root->getSize();
+            if (root_size.x != logical.x || root_size.y != logical.y) {
+                m_root->setSize(logical);
+            }
+        }
+
+        if (logical.x > 0.0f && logical.y > 0.0f && pixel.x > 0 && pixel.y > 0) {
+            m_render_batch->setCanvasScale({
+                static_cast<Float>(pixel.x) / logical.x,
+                static_cast<Float>(pixel.y) / logical.y});
+        } else {
+            m_render_batch->setCanvasScale({1.0f, 1.0f});
+        }
+        m_render_batch->setPixelSnap(m_pixel_perfect);
+    }
+
     void UIManager::update(Float deltaTime) {
         DO_PROFILE_SCOPE_CATEGORY("UIManager::update", "ui");
         (void)deltaTime;
+        syncCanvas();
         m_render_batch->clear();
         if (m_root) {
             m_root->ensureLayout();

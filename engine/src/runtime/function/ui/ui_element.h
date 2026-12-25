@@ -21,11 +21,12 @@ namespace dodoe {
         Vector2f m_anchor_max{0, 0};
         Vector2f m_pivot{0, 0};
         Vector2f m_position{0, 0};
-        Vector2f m_size{100, 100};
+        Vector2f m_size{0, 0};
         Thickness m_padding{};
         Thickness m_margin{};
 
         mutable Bool m_layout_dirty{true};
+        Bool m_layout_in_progress{false};
         mutable Vector2f m_cached_screen_pos{0, 0};
         mutable Vector2f m_cached_layout_size{0, 0};
 
@@ -70,11 +71,15 @@ namespace dodoe {
         [[nodiscard]] Vector2f getLayoutSize() const;
         [[nodiscard]] Rect getScreenRect() const;
 
+        [[nodiscard]] virtual Vector2f measureSize(Vector2f requested_size, Vector2f parent_size) const;
         virtual void onLayout() {}
         virtual void onCollectRenderData(class UIRenderBatch& batch);
         [[nodiscard]] virtual Bool hitTest(Vector2f localPos) const;
 
     public:
+        void applyLayoutPosition(Vector2f position);
+        void applyLayoutSize(Vector2f size);
+
         void invalidateLayout(Bool propagate = true);
         void ensureLayout() const;
     };

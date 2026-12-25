@@ -15,10 +15,17 @@ namespace dodoe {
 
         DynamicArray<UISceneInfo> m_infos{};
         DynamicArray<Rect> m_clip_stack{};
+        Vector2f m_canvas_scale{1.0f, 1.0f};
+        Bool m_pixel_snap{true};
 
     public:
         void addQuad(UISceneInfo info);
         void addNineSlice(UISceneInfo info, const NineSliceMargins& margins);
+
+        void setCanvasScale(const Vector2f& scale);
+        [[nodiscard]] const Vector2f& getCanvasScale() const { return m_canvas_scale; }
+        void setPixelSnap(Bool enable) { m_pixel_snap = enable; }
+        [[nodiscard]] Bool isPixelSnapEnabled() const { return m_pixel_snap; }
 
         void pushClipRect(const Rect& clip);
         void popClipRect() { if (!m_clip_stack.empty()) m_clip_stack.pop_back(); }

@@ -84,7 +84,29 @@ namespace dodoe {
                localPos.y >= 0 && localPos.y <= m_cached_layout_size.y;
     }
 
+    Vector2f UIElement::measureSize(Vector2f requested_size, Vector2f parent_size) const {
+        (void)parent_size;
+        return requested_size;
+    }
+
+    void UIElement::applyLayoutPosition(Vector2f position) {
+        m_position = position;
+        m_layout_dirty = true;
+        for (auto& child : m_children) {
+            child->m_layout_dirty = true;
+        }
+    }
+
+    void UIElement::applyLayoutSize(Vector2f size) {
+        m_size = size;
+        m_layout_dirty = true;
+        for (auto& child : m_children) {
+            child->m_layout_dirty = true;
+        }
+    }
+
     void UIElement::invalidateLayout(Bool propagate) {
+        if (m_layout_in_progress) return;
         m_layout_dirty = true;
         if (propagate && m_parent) {
             m_parent->invalidateLayout(true);
@@ -118,6 +140,7 @@ namespace dodoe {
         if (m_anchor_min.y != m_anchor_max.y) {
             layout_size.y = parent_size.y * (m_anchor_max.y - m_anchor_min.y) + m_size.y;
         }
+        layout_size = measureSize(layout_size, parent_size);
 
         Vector2f screen_pos;
         screen_pos.x = parent_pos.x + parent_size.x * m_anchor_min.x + m_position.x - layout_size.x * m_pivot.x;
@@ -127,7 +150,10 @@ namespace dodoe {
         m_cached_layout_size = layout_size;
         m_layout_dirty = false;
 
-        const_cast<UIElement*>(this)->onLayout();
+        auto* self = const_cast<UIElement*>(this);
+        self->m_layout_in_progress = true;
+        self->onLayout();
+        self->m_layout_in_progress = false;
     }
 
     void UIElement::onCollectRenderData(UIRenderBatch& batch) {

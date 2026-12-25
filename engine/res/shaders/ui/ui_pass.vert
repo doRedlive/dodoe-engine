@@ -42,7 +42,7 @@ void main()
     uint texIndex    = floatBitsToUint(i_ColorDepth.y);
     float depth      = i_ColorDepth.z;
 
-    vec2 worldPos = a_Position.xy * size + position;
+    vec2 worldPos = (a_Position.xy + 0.5) * size + position;
 
     v_UV = vec2(mix(uv_min.x, uv_max.x, a_UV.x),
                 mix(uv_min.y, uv_max.y, a_UV.y));

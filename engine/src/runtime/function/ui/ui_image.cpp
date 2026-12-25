@@ -8,35 +8,20 @@
 
 namespace dodoe {
 
-    void UIImage::onLayout() {
-        if (!m_preserve_aspect) return;
+    Vector2f UIImage::measureSize(Vector2f requested_size, Vector2f parent_size) const {
+        (void)parent_size;
+        if (!m_preserve_aspect) return requested_size;
 
-        Float uv_w = m_uv_rect.size.x;
-        Float uv_h = m_uv_rect.size.y;
-        if (uv_w <= 0 || uv_h <= 0) return;
+        const Float uv_w = m_uv_rect.size.x;
+        const Float uv_h = m_uv_rect.size.y;
+        if (uv_w <= 0.0f || uv_h <= 0.0f) return requested_size;
+        if (requested_size.x <= 0.0f || requested_size.y <= 0.0f) return requested_size;
 
-        Float aspect = uv_w / uv_h;
-        Vector2f size = getSize();
-        Float current_aspect = size.x / size.y;
-
-        Vector2f adjusted = size;
-        if (current_aspect > aspect) {
-            adjusted.x = size.y * aspect;
-        } else {
-            adjusted.y = size.x / aspect;
+        const Float aspect = uv_w / uv_h;
+        if (requested_size.x / requested_size.y > aspect) {
+            return {requested_size.y * aspect, requested_size.y};
         }
-
-        if (auto* parent = getParent()) {
-            Vector2f parent_size = parent->getLayoutSize();
-            Vector2f anchor_min = getAnchorMin();
-            Vector2f anchor_max = getAnchorMax();
-
-            if (!(anchor_min.x == anchor_max.x)) adjusted.x = parent_size.x * (anchor_max.x - anchor_min.x) * aspect;
-        }
-
-        if (adjusted.x != size.x || adjusted.y != size.y) {
-            setSize(adjusted);
-        }
+        return {requested_size.x, requested_size.x / aspect};
     }
 
     void UIImage::onCollectRenderData(UIRenderBatch& batch) {

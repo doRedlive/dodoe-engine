@@ -14,10 +14,10 @@ namespace dodoe {
         for (auto& child : children) {
             if (!child->isVisible()) continue;
 
-            Float x = col * (m_cell_size.x + m_spacing.x);
-            Float y = row * (m_cell_size.y + m_spacing.y);
-            child->setPosition({x, y});
-            child->setSize(m_cell_size);
+            const Float x = static_cast<Float>(col) * (m_cell_size.x + m_spacing.x);
+            const Float y = static_cast<Float>(row) * (m_cell_size.y + m_spacing.y);
+            child->applyLayoutSize(m_cell_size);
+            child->applyLayoutPosition({x, y});
 
             ++col;
             if (col >= m_columns) {

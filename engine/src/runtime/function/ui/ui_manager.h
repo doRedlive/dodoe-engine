@@ -28,10 +28,16 @@ namespace dodoe {
         Scope<UIInputRouter> m_input_router{nullptr};
         Scope<UIRenderBatch> m_render_batch{nullptr};
         Scope<UIPresetManager> m_preset_manager{nullptr};
+        Bool m_pixel_perfect{true};
+
+        void syncCanvas();
 
     public:
         Bool initialize(const UIManagerCreateInfo& info);
         void shutdown();
+
+        void setPixelPerfect(Bool enabled) { m_pixel_perfect = enabled; }
+        [[nodiscard]] Bool isPixelPerfect() const { return m_pixel_perfect; }
 
         void update(Float deltaTime);
         Bool processInput(const InputRawState& input);

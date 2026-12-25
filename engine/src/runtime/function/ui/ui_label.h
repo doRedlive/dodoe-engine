@@ -16,19 +16,31 @@ namespace dodoe {
         Float m_line_spacing{1};
 
     public:
-        void setText(String text) { m_text = std::move(text); }
+        void setText(const String& text) {
+            if (m_text == text) return;
+            m_text = text;
+            invalidateLayout();
+        }
         [[nodiscard]] const String& getText() const { return m_text; }
-        void setFontSize(Int size) { m_font_size = size; }
+        void setFontSize(Int size) {
+            if (m_font_size == size) return;
+            m_font_size = size;
+            invalidateLayout();
+        }
         [[nodiscard]] Int getFontSize() const { return m_font_size; }
         void setTextAlignment(TextAnchor alignment) { m_alignment = alignment; }
-        void setLineSpacing(Float spacing) { m_line_spacing = spacing; }
+        void setLineSpacing(Float spacing) {
+            if (m_line_spacing == spacing) return;
+            m_line_spacing = spacing;
+            invalidateLayout();
+        }
 
     private:
         [[nodiscard]] static const char* getGlyphPattern(UInt8 character);
 
     protected:
+        [[nodiscard]] Vector2f measureSize(Vector2f requested_size, Vector2f parent_size) const override;
         void onCollectRenderData(class UIRenderBatch& batch) override;
-        void onLayout() override;
     };
 
 } // namespace dodoe

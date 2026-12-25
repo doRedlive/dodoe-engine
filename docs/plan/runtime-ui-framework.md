@@ -162,6 +162,8 @@ theme      @theme.button.bg
 
 `UILabel` 从单 quad 改为逐 glyph 生成 quad，进入统一 DrawList。
 
+现有渲染偏移/错乱问题定位、已落地修复与 TTF 字体接入的详细设计见 [Runtime UI 渲染修复与 TTF 字体方案](runtime-ui-render-fix-and-text.md)。
+
 ## 八、渲染系统
 
 在现有 `UIRenderBatch -> UIPass` 基础上扩展为 `UIDrawList -> UIBatcher -> UIPass`：

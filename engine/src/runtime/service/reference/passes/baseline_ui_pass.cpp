@@ -8,6 +8,7 @@
 #include "runtime/function/render/render_service/shared_render_service.h"
 #include "runtime/function/render/shader/shader_library.h"
 #include "runtime/function/render/shader/shader_parameter.h"
+#include "runtime/function/render/render_settings.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/core/math/math.h"
 
@@ -187,6 +188,9 @@ namespace dodoe {
 
         Matrix4f projection = Math::OrthoRH_ZO(
             0.0f, static_cast<Float>(extent.x), static_cast<Float>(extent.y), 0.0f, 0.0f, 1.0f);
+        if (RenderSettings::GetRenderBackendApiType() == RenderBackendApiType::OpenGL) {
+            projection = Math::FlipClipSpaceY(projection);
+        }
 
         m_command_list->setBufferState(m_instance_buffer.Get(), GfxResourceStates::CopyDest);
         m_command_list->setBufferState(m_vp_buffer.Get(), GfxResourceStates::CopyDest);

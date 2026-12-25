@@ -4,6 +4,7 @@
 #include "runtime/function/render/render_command_queue.h"
 #include "runtime/function/render/texture/texture.h"
 #include <algorithm>
+#include <cmath>
 
 namespace dodoe {
 
@@ -28,7 +29,27 @@ namespace dodoe {
         }
     }
 
+    void UIRenderBatch::setCanvasScale(const Vector2f& scale) {
+        m_canvas_scale.x = scale.x > 0.0f ? scale.x : 1.0f;
+        m_canvas_scale.y = scale.y > 0.0f ? scale.y : 1.0f;
+    }
+
     void UIRenderBatch::addQuad(UISceneInfo info) {
+        Vector2f position{info.getPosition().x * m_canvas_scale.x, info.getPosition().y * m_canvas_scale.y};
+        Vector2f size{info.getSize().x * m_canvas_scale.x, info.getSize().y * m_canvas_scale.y};
+
+        if (m_pixel_snap) {
+            const Float left = std::round(position.x);
+            const Float top = std::round(position.y);
+            const Float right = std::round(position.x + size.x);
+            const Float bottom = std::round(position.y + size.y);
+            position = {left, top};
+            size = {right - left, bottom - top};
+        }
+
+        info.setPosition(position);
+        info.setSize(size);
+
         const Rect original(info.getPosition(), info.getSize());
         if (original.size.x <= 0.0f || original.size.y <= 0.0f) return;
 
@@ -52,12 +73,15 @@ namespace dodoe {
     }
 
     void UIRenderBatch::pushClipRect(const Rect& clip) {
+        const Rect scaled(
+            {clip.pos.x * m_canvas_scale.x, clip.pos.y * m_canvas_scale.y},
+            {clip.size.x * m_canvas_scale.x, clip.size.y * m_canvas_scale.y});
         if (m_clip_stack.empty()) {
-            m_clip_stack.push_back(clip);
+            m_clip_stack.push_back(scaled);
             return;
         }
         Rect intersection;
-        m_clip_stack.push_back(IntersectRects(m_clip_stack.back(), clip, intersection) ? intersection : Rect{});
+        m_clip_stack.push_back(IntersectRects(m_clip_stack.back(), scaled, intersection) ? intersection : Rect{});
     }
 
     void UIRenderBatch::addNineSlice(UISceneInfo info, const NineSliceMargins& margins) {
