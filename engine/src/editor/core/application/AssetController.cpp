@@ -52,6 +52,9 @@ bool AssetController::getImportSettings(const String& path, AssetImportSettings&
 
 bool AssetController::updateImportSettings(const String& path, const Json& settings)
 {
+    if (!canWriteAssets()) {
+        return report(false, "Stop Play Mode before editing assets");
+    }
     return report(m_session.execute(AssetUpdateSettingsCommand{path, settings}),
                   "Update import settings");
 }
@@ -110,43 +113,68 @@ void AssetController::refreshProgress(Size_t& done, Size_t& total) const
 
 void AssetController::refresh()
 {
+    if (!canWriteAssets()) {
+        report(false, "Stop Play Mode before refreshing assets");
+        return;
+    }
     m_session.execute(AssetRefreshCommand{});
 }
 
 bool AssetController::importAsset(const String& path)
 {
+    if (!canWriteAssets()) {
+        return report(false, "Stop Play Mode before importing assets");
+    }
     return report(m_session.execute(AssetImportCommand{path}), "Import asset");
 }
 
 bool AssetController::reimportAsset(const String& path)
 {
+    if (!canWriteAssets()) {
+        return report(false, "Stop Play Mode before reimporting assets");
+    }
     return report(m_session.execute(AssetReimportCommand{path}), "Reimport asset");
 }
 
 bool AssetController::createScene(const FsPath& directory, const String& name)
 {
+    if (!canWriteAssets()) {
+        return report(false, "Stop Play Mode before creating scenes");
+    }
     return report(m_session.newScene(directory, name), "Create scene");
 }
 
 bool AssetController::copyFile(const String& source, const FsPath& target) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     return AssetFileOperations::copyFile(FsPath(source.c_str()), target) ==
         AssetFileResult::Ok;
 }
 
 bool AssetController::moveFile(const String& source, const FsPath& target) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     return AssetFileOperations::moveFile(FsPath(source.c_str()), target) ==
         AssetFileResult::Ok;
 }
 
 bool AssetController::removeFile(const String& path) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     return AssetFileOperations::removeWithMeta(FsPath(path.c_str()));
 }
 
 bool AssetController::createDirectory(const FsPath& directory) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     std::error_code ec;
     std::filesystem::create_directory(directory, ec);
     return !ec;
@@ -154,6 +182,9 @@ bool AssetController::createDirectory(const FsPath& directory) const
 
 bool AssetController::writeTextFile(const FsPath& path, const String& content) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     std::ofstream stream(path, std::ios::binary | std::ios::trunc);
     if (!stream) {
         return false;
@@ -165,6 +196,9 @@ bool AssetController::writeTextFile(const FsPath& path, const String& content) c
 bool AssetController::copyExternalFile(const String& source, const FsPath& target,
                                        bool overwrite) const
 {
+    if (!canWriteAssets()) {
+        return false;
+    }
     const FsPath sourcePath(source.c_str());
     std::error_code ec;
     if (!std::filesystem::is_regular_file(sourcePath, ec)) {
@@ -232,6 +266,11 @@ bool AssetController::report(bool ok, const char* action)
     event.source = m_session.diagnostic();
     m_events.publish(event);
     return false;
+}
+
+bool AssetController::canWriteAssets() const
+{
+    return m_session.playState() == PlayState::Edit;
 }
 
 } // namespace cakery

@@ -27,7 +27,11 @@ public:
     const DynamicArray<Scope<EditorCommand>>& undoStack() const { return m_undoStack; }
     const DynamicArray<Scope<EditorCommand>>& redoStack() const { return m_redoStack; }
 
-    void beginMerge() { m_merging = true; m_mergeGroup.clear(); }
+    void beginMerge() {
+        if (m_mergeDepth++ == 0) {
+            m_mergeGroup.clear();
+        }
+    }
     void endMerge();
 
     String undoLabel() const;
@@ -40,7 +44,7 @@ private:
 
     DynamicArray<Scope<EditorCommand>> m_undoStack;
     DynamicArray<Scope<EditorCommand>> m_redoStack;
-    bool m_merging = false;
+    int m_mergeDepth = 0;
     DynamicArray<EditorCommand*> m_mergeGroup;
     Signal<> m_changed;
 };

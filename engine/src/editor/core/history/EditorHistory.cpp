@@ -12,7 +12,12 @@
 namespace cakery {
 
 void EditorHistory::endMerge() {
-    m_merging = false;
+    if (m_mergeDepth <= 0) {
+        return;
+    }
+    if (--m_mergeDepth > 0) {
+        return;
+    }
     m_undoStack.erase(std::remove_if(m_undoStack.begin(), m_undoStack.end(), [this](const auto& command) {
         return std::find(m_mergeGroup.begin(), m_mergeGroup.end(), command.get()) != m_mergeGroup.end()
             && command->isObsolete();
@@ -36,7 +41,7 @@ EditorCommand* EditorHistory::execute(Scope<EditorCommand> command, EditorDocume
         return nullptr;
     }
 
-    if (m_merging) {
+    if (m_mergeDepth > 0) {
         for (auto it = m_mergeGroup.rbegin(); it != m_mergeGroup.rend(); ++it) {
             if ((*it)->mergeWith(*command)) {
                 return *it;
@@ -44,7 +49,7 @@ EditorCommand* EditorHistory::execute(Scope<EditorCommand> command, EditorDocume
         }
     }
 
-    if (m_merging) {
+    if (m_mergeDepth > 0) {
         m_mergeGroup.push_back(command.get());
     }
     m_undoStack.push_back(std::move(command));
@@ -98,7 +103,7 @@ bool EditorHistory::redo(EditorDocumentModel& model) {
 }
 
 void EditorHistory::clear() {
-    m_merging = false;
+    m_mergeDepth = 0;
     m_undoStack.clear();
     m_redoStack.clear();
     m_mergeGroup.clear();

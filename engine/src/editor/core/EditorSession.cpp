@@ -20,6 +20,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <fstream>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -82,14 +83,14 @@ DynamicArray<ScriptDiagnostic> ParseScriptBuildDiagnostics(const String& output)
         pos = lineEnd == std::string::npos ? text.size() + 1 : lineEnd + 1;
 
         size_t marker = line.find(": error ");
-        int severity = 0;
+        ScriptDiagnosticSeverity severity = ScriptDiagnosticSeverity::Error;
         if (marker == std::string::npos) {
             marker = line.find(": warning ");
-            severity = 1;
+            severity = ScriptDiagnosticSeverity::Warning;
         }
         if (marker == std::string::npos) {
             marker = line.find(": info ");
-            severity = 2;
+            severity = ScriptDiagnosticSeverity::Info;
         }
         if (marker == std::string::npos || marker + 9 > line.size()) {
             continue;
@@ -163,7 +164,7 @@ DynamicArray<ScriptDiagnostic> ParseScriptBuildDiagnostics(const String& output)
             }
         }
         ScriptDiagnostic diagnostic;
-        diagnostic.severity = 0;
+        diagnostic.severity = ScriptDiagnosticSeverity::Error;
         diagnostic.message = String(tail.substr(start).c_str(), tail.size() - start);
         diagnostics.push_back(std::move(diagnostic));
     }
@@ -371,6 +372,34 @@ bool EditorSession::execute(EditorOperation command)
 {
     if (!m_backend || (m_state != EditorSessionState::Ready &&
                        m_state != EditorSessionState::Degraded)) {
+        return false;
+    }
+    const bool blocked_while_playing = std::visit([](const auto& typed) {
+        using T = std::decay_t<decltype(typed)>;
+        return std::is_same_v<T, AssetSaveAllCommand>
+            || std::is_same_v<T, AssetRefreshCommand>
+            || std::is_same_v<T, AssetImportCommand>
+            || std::is_same_v<T, AssetReimportCommand>
+            || std::is_same_v<T, AssetUpdateSettingsCommand>
+            || std::is_same_v<T, SceneImportAssetCommand>
+            || std::is_same_v<T, PrefabExportCommand>
+            || std::is_same_v<T, TilemapCreateCommand>
+            || std::is_same_v<T, TilemapSelectionDeleteCommand>
+            || std::is_same_v<T, TilemapSelectionPasteCommand>
+            || std::is_same_v<T, TilemapBrushCommand>
+            || std::is_same_v<T, TilemapEditTilesetCommand>
+            || std::is_same_v<T, TilemapAddTilesetCommand>
+            || std::is_same_v<T, TilemapRemoveTilesetCommand>
+            || std::is_same_v<T, TilemapResizeCommand>
+            || std::is_same_v<T, TilemapLayerAddCommand>
+            || std::is_same_v<T, TilemapLayerRemoveCommand>
+            || std::is_same_v<T, TilemapLayerMoveCommand>
+            || std::is_same_v<T, TilemapLayerActiveCommand>
+            || std::is_same_v<T, TilemapLayerVisibleCommand>
+            || std::is_same_v<T, TilemapLayerOpacityCommand>
+            || std::is_same_v<T, TilemapLayerRenameCommand>;
+    }, command);
+    if (blocked_while_playing && m_playState != PlayState::Edit) {
         return false;
     }
     return std::visit([this](const auto& typedCommand) {
@@ -1105,10 +1134,11 @@ bool EditorSession::updateComponent(UInt64 uuid, Size_t nativeIndex, const Json&
     if (!entity || nativeIndex >= entity->nativeComponents.size()) {
         return false;
     }
+    const UInt64 revisionBefore = m_documentModel.revision();
     const auto* command = m_history.execute(
         create_scope<UpdateComponentCommand>(uuid, nativeIndex, value), m_documentModel);
     if (!command) {
-        return true;
+        return m_documentModel.revision() == revisionBefore;
     }
     notifyDocumentChanged();
     return true;
@@ -1145,8 +1175,9 @@ bool EditorSession::updateComponentOnEntities(const DynamicArray<UInt64>& uuids,
     if (composite->empty()) {
         return false;
     }
+    const UInt64 revisionBefore = m_documentModel.revision();
     if (!m_history.execute(std::move(composite), m_documentModel)) {
-        return true;
+        return m_documentModel.revision() == revisionBefore;
     }
     notifyDocumentChanged();
     return true;

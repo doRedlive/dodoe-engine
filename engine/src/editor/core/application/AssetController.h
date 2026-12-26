@@ -49,6 +49,7 @@ public:
 
 private:
     bool report(bool ok, const char* action);
+    [[nodiscard]] bool canWriteAssets() const;
 
     EditorSession& m_session;
     DomainEventBus& m_events;
