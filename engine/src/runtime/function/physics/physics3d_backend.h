@@ -46,6 +46,7 @@ namespace dodoe {
     struct PhysicsStats {
         UInt32 step_count{ 0 };
         UInt32 active_body_count{ 0 };
+        UInt32 static_collider_count{ 0 };
         Float raycast_ms{ 0.0f };
     };
 
@@ -72,6 +73,14 @@ namespace dodoe {
 
     class Physics3DBackend {
     private:
+        enum class MeshShapeStatus : UInt8 {
+            None,
+            Built,
+            PendingLoad,
+            Failed,
+            Disallowed
+        };
+
         struct EntityPhysicsState {
             UInt64 body{ 0 };
             UInt64 box_shape{ 0 };
@@ -88,6 +97,9 @@ namespace dodoe {
             CylinderShape3dSnapshot cylinder_snapshot{};
             ConvexHullShape3dSnapshot convex_hull_snapshot{};
             MeshShape3dSnapshot mesh_snapshot{};
+            MeshShape3dSnapshot mesh_attempt_snapshot{};
+            MeshShapeStatus mesh_status{ MeshShapeStatus::None };
+            String mesh_failure{};
             Transform3dSnapshot last_transform{};
         };
 

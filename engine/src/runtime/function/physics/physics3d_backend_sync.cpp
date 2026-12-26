@@ -162,21 +162,33 @@ namespace dodoe {
             return info;
         }
 
+        enum class MeshShapeBuildResult {
+            Built,
+            PendingLoad,
+            Failed
+        };
+
         Bool MakeMeshShapeInfo(Registry& registry, const Entity& entity, const UInt32 key,
                                Bool& out_convex, ConvexHullShapeCreateInfo& out_convex_info,
-                               TriangleMeshShapeCreateInfo& out_mesh_info) {
+                               TriangleMeshShapeCreateInfo& out_mesh_info,
+                               MeshShapeBuildResult& out_result, String& out_error) {
             auto& mc = registry.get<MeshColliderComponent>(entity);
             const ObjectID mesh_id = mc.mesh.getObjectID();
             if (!mesh_id.isValid()) {
+                out_result = MeshShapeBuildResult::Failed;
+                out_error = "MeshColliderComponent has no mesh assigned";
                 return false;
             }
             const Mesh* mesh = ResourceManager::Self().findLoaded<Mesh>(mesh_id);
             if (!mesh) {
-                ResourceManager::Self().requestLoad<Mesh>(mesh_id);
+                out_result = MeshShapeBuildResult::PendingLoad;
+                out_error = "mesh resource is not loaded yet";
                 return false;
             }
             const Ref<MeshData>& source = mesh->getSourceData();
             if (!source || source->vertices.empty() || source->indices.empty()) {
+                out_result = MeshShapeBuildResult::Failed;
+                out_error = "mesh resource has no vertices or indices";
                 return false;
             }
             Vector3f scale(1.0f, 1.0f, 1.0f);
@@ -215,6 +227,8 @@ namespace dodoe {
                 ApplyMaterial(info, material);
                 info.user_data = key;
             }
+            out_result = MeshShapeBuildResult::Built;
+            out_error.clear();
             return true;
         }
 
@@ -237,14 +251,14 @@ namespace dodoe {
             return snapshot;
         }
 
-        // Non-convex triangle meshes can only live on static bodies (same rule as Unity MeshCollider).
+        // Non-convex triangle meshes can live on static or kinematic bodies (Jolt only rejects dynamic bodies).
         Bool MeshColliderAllowed(Registry& registry, const Entity& entity) {
             const auto* mesh_collider = registry.try_get<MeshColliderComponent>(entity);
             if (!mesh_collider || mesh_collider->convex) {
                 return true;
             }
             const auto* rb = registry.try_get<RigidbodyComponent>(entity);
-            return rb != nullptr && rb->type == RigidbodyComponent::BodyType::Static;
+            return rb != nullptr && rb->type != RigidbodyComponent::BodyType::Dynamic;
         }
 
     } // namespace
@@ -378,6 +392,8 @@ namespace dodoe {
         if (it == state.entities.end() || it->second.mesh_shape == 0) {
             return;
         }
+        it->second.mesh_attempt_snapshot = MeshShape3dSnapshot{};
+        it->second.mesh_status = MeshShapeStatus::None;
         auto* world = GetPhysicsSystem()->getWorld3d();
         if (world) {
             world->destroyShape(it->second.mesh_shape);
@@ -524,13 +540,33 @@ namespace dodoe {
         if (!world) {
             return;
         }
+        it->second.mesh_attempt_snapshot = MakeMeshSnapshot(registry, entity);
+        const auto fail_mesh = [&](const MeshShapeStatus status, const String& reason) {
+            it->second.mesh_status = status;
+            if (it->second.mesh_failure != reason) {
+                it->second.mesh_failure = reason;
+                DO_WARN("MeshColliderComponent on entity {}: {}; collider skipped.", key, reason.c_str());
+            }
+        };
         if (!MeshColliderAllowed(registry, entity)) {
+            fail_mesh(MeshShapeStatus::Disallowed, "needs a Static or Kinematic Rigidbody for non-convex meshes");
             return;
         }
         Bool convex = false;
         ConvexHullShapeCreateInfo convex_info{};
         TriangleMeshShapeCreateInfo mesh_info{};
-        if (!MakeMeshShapeInfo(registry, entity, key, convex, convex_info, mesh_info)) {
+        MeshShapeBuildResult build_result = MeshShapeBuildResult::Failed;
+        String error{};
+        if (!MakeMeshShapeInfo(registry, entity, key, convex, convex_info, mesh_info, build_result, error)) {
+            if (build_result == MeshShapeBuildResult::PendingLoad) {
+                it->second.mesh_status = MeshShapeStatus::PendingLoad;
+                const ObjectID mesh_id = registry.get<MeshColliderComponent>(entity).mesh.getObjectID();
+                if (mesh_id.isValid()) {
+                    ResourceManager::Self().requestLoad<Mesh>(mesh_id);
+                }
+                return;
+            }
+            fail_mesh(MeshShapeStatus::Failed, error);
             return;
         }
         const UInt64 shape = convex
@@ -538,7 +574,11 @@ namespace dodoe {
             : world->createTriangleMeshShape(it->second.body, mesh_info);
         if (shape != 0) {
             it->second.mesh_shape = shape;
-            it->second.mesh_snapshot = MakeMeshSnapshot(registry, entity);
+            it->second.mesh_snapshot = it->second.mesh_attempt_snapshot;
+            it->second.mesh_status = MeshShapeStatus::Built;
+            it->second.mesh_failure.clear();
+        } else {
+            fail_mesh(MeshShapeStatus::Failed, "physics world rejected the mesh shape");
         }
     }
 
@@ -753,13 +793,20 @@ namespace dodoe {
                 if (it->second.mesh_shape != 0) {
                     destroyMeshShape(state, entity);
                 }
-                if (!(it->second.mesh_snapshot == snapshot)) {
-                    it->second.mesh_snapshot = snapshot;
-                    DO_WARN("MeshColliderComponent on entity {} needs a Static Rigidbody for non-convex meshes; collider skipped.", key);
+                it->second.mesh_attempt_snapshot = snapshot;
+                it->second.mesh_status = MeshShapeStatus::Disallowed;
+                const String reason = "needs a Static or Kinematic Rigidbody for non-convex meshes";
+                if (it->second.mesh_failure != reason) {
+                    it->second.mesh_failure = reason;
+                    DO_WARN("MeshColliderComponent on entity {}: {}; collider skipped.", key, reason.c_str());
                 }
                 continue;
             }
             if (it->second.mesh_shape != 0 && it->second.mesh_snapshot == snapshot) {
+                continue;
+            }
+            if (it->second.mesh_shape == 0 && it->second.mesh_status == MeshShapeStatus::Failed &&
+                it->second.mesh_attempt_snapshot == snapshot) {
                 continue;
             }
 
@@ -767,9 +814,6 @@ namespace dodoe {
                 destroyMeshShape(state, entity);
             }
             createMeshShape(state, registry, entity);
-            if (it->second.mesh_shape != 0) {
-                it->second.mesh_snapshot = snapshot;
-            }
         }
     }
 

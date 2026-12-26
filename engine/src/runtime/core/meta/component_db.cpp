@@ -108,9 +108,11 @@ namespace dodoe {
     }
 
     template <typename T>
-    void ComponentDB::registerComponent(const String& name, bool addable) {        Entry entry{};
+    void ComponentDB::registerComponent(const String& name, bool addable, std::vector<String> dependencies) {
+        Entry entry{};
         entry.type = entt::type_hash<T>::value();
         entry.name = name;
+        entry.dependencies = std::move(dependencies);
         entry.addable = addable;
 
         entry.has = +[](Entity& entity) -> bool {
@@ -206,22 +208,22 @@ namespace dodoe {
         registerComponent<BoneAttachmentComponent>("BoneAttachmentComponent");
         registerComponent<CameraComponent>("CameraComponent");
         registerComponent<DecalRendererComponent>("DecalRendererComponent");
-        registerComponent<BoxColliderComponent>("BoxColliderComponent");
-        registerComponent<BoxCollider2DComponent>("BoxCollider2DComponent");
-        registerComponent<CapsuleColliderComponent>("CapsuleColliderComponent");
-        registerComponent<CylinderColliderComponent>("CylinderColliderComponent");
-        registerComponent<ConvexHullColliderComponent>("ConvexHullColliderComponent");
-        registerComponent<MeshColliderComponent>("MeshColliderComponent");
-        registerComponent<Joint3DComponent>("Joint3DComponent");
-        registerComponent<CapsuleCollider2DComponent>("CapsuleCollider2DComponent");
-        registerComponent<CircleCollider2DComponent>("CircleCollider2DComponent");
-        registerComponent<EdgeCollider2DComponent>("EdgeCollider2DComponent");
-        registerComponent<PolygonCollider2DComponent>("PolygonCollider2DComponent");
-        registerComponent<DistanceJoint2DComponent>("DistanceJoint2DComponent");
-        registerComponent<FixedJoint2DComponent>("FixedJoint2DComponent");
-        registerComponent<RevoluteJoint2DComponent>("RevoluteJoint2DComponent");
-        registerComponent<SliderJoint2DComponent>("SliderJoint2DComponent");
-        registerComponent<WheelJoint2DComponent>("WheelJoint2DComponent");
+        registerComponent<BoxColliderComponent>("BoxColliderComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<BoxCollider2DComponent>("BoxCollider2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<CapsuleColliderComponent>("CapsuleColliderComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<CylinderColliderComponent>("CylinderColliderComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<ConvexHullColliderComponent>("ConvexHullColliderComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<MeshColliderComponent>("MeshColliderComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<Joint3DComponent>("Joint3DComponent", true, {"TransformComponent", "RigidbodyComponent"});
+        registerComponent<CapsuleCollider2DComponent>("CapsuleCollider2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<CircleCollider2DComponent>("CircleCollider2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<EdgeCollider2DComponent>("EdgeCollider2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<PolygonCollider2DComponent>("PolygonCollider2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<DistanceJoint2DComponent>("DistanceJoint2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<FixedJoint2DComponent>("FixedJoint2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<RevoluteJoint2DComponent>("RevoluteJoint2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<SliderJoint2DComponent>("SliderJoint2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
+        registerComponent<WheelJoint2DComponent>("WheelJoint2DComponent", true, {"TransformComponent", "Rigidbody2DComponent"});
         registerComponent<FoliageRendererComponent>("FoliageRendererComponent");
         registerComponent<PointLightComponent>("PointLightComponent");
         registerComponent<SpotLightComponent>("SpotLightComponent");
@@ -235,8 +237,8 @@ namespace dodoe {
         registerComponent<ParticleEmitterComponent>("ParticleEmitterComponent");
         registerComponent<PythonScriptComponent>("PythonScriptComponent");
         registerComponent<RectRendererComponent>("RectRendererComponent");
-        registerComponent<Rigidbody2DComponent>("Rigidbody2DComponent");
-        registerComponent<RigidbodyComponent>("RigidbodyComponent");
+        registerComponent<Rigidbody2DComponent>("Rigidbody2DComponent", true, {"TransformComponent"});
+        registerComponent<RigidbodyComponent>("RigidbodyComponent", true, {"TransformComponent"});
         registerComponent<SphereColliderComponent>("SphereColliderComponent");
         registerComponent<SpriteRendererComponent>("SpriteRendererComponent");
         registerComponent<TilemapComponent>("TilemapComponent", false);

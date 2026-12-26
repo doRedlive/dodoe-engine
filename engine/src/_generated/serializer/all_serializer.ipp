@@ -1987,6 +1987,46 @@ PrefabInstanceComponent& Serializer::read(const Json& json_context, PrefabInstan
     return instance;
 }
 template<>
+Json Serializer::write(const PhysicsSettings& instance) {
+    Json j = Json::object();
+    j["gravity"] = Serializer::write(instance.gravity);
+    j["fixed_dt"] = Serializer::write(instance.fixed_dt);
+    j["worker_threads"] = Serializer::write(instance.worker_threads);
+    j["sub_step_count_2d"] = Serializer::write(instance.sub_step_count_2d);
+    j["max_sub_steps_2d"] = Serializer::write(instance.max_sub_steps_2d);
+    j["sub_step_count_3d"] = Serializer::write(instance.sub_step_count_3d);
+    j["max_sub_steps_3d"] = Serializer::write(instance.max_sub_steps_3d);
+    return j;
+}
+
+template<>
+PhysicsSettings& Serializer::read(const Json& json_context, PhysicsSettings& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("gravity")) {
+            Serializer::read(json_context.at("gravity"), instance.gravity);
+        }
+        if (json_context.contains("fixed_dt")) {
+            Serializer::read(json_context.at("fixed_dt"), instance.fixed_dt);
+        }
+        if (json_context.contains("worker_threads")) {
+            Serializer::read(json_context.at("worker_threads"), instance.worker_threads);
+        }
+        if (json_context.contains("sub_step_count_2d")) {
+            Serializer::read(json_context.at("sub_step_count_2d"), instance.sub_step_count_2d);
+        }
+        if (json_context.contains("max_sub_steps_2d")) {
+            Serializer::read(json_context.at("max_sub_steps_2d"), instance.max_sub_steps_2d);
+        }
+        if (json_context.contains("sub_step_count_3d")) {
+            Serializer::read(json_context.at("sub_step_count_3d"), instance.sub_step_count_3d);
+        }
+        if (json_context.contains("max_sub_steps_3d")) {
+            Serializer::read(json_context.at("max_sub_steps_3d"), instance.max_sub_steps_3d);
+        }
+    }
+    return instance;
+}
+template<>
 Json Serializer::write(const PythonScriptComponent& instance) {
     Json j = Json::object();
     j["script_path"] = Serializer::write(instance.script_path);

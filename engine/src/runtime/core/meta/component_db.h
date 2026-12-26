@@ -27,6 +27,7 @@ namespace dodoe {
         struct DODOE_API Entry {
             entt::id_type type{};
             String name{};
+            std::vector<String> dependencies{};
             bool addable{ true };
 
             HasFunc has{ nullptr };
@@ -62,7 +63,7 @@ namespace dodoe {
         ComponentDB();
 
         template <typename T>
-        void registerComponent(const String& name, bool addable = true);
+        void registerComponent(const String& name, bool addable = true, std::vector<String> dependencies = {});
 
         void registerAlias(const String& legacy_name, const String& canonical_name);
 

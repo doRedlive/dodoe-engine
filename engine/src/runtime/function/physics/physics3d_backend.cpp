@@ -390,6 +390,7 @@ namespace dodoe {
         }
         out_stats.step_count = static_cast<UInt32>(world->getLastStepCount());
         out_stats.active_body_count = static_cast<UInt32>(world->getActiveBodyCount());
+        out_stats.static_collider_count = static_cast<UInt32>(m_static_colliders.size());
         out_stats.raycast_ms = m_last_raycast_ms;
     }
 

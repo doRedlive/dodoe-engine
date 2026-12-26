@@ -158,7 +158,10 @@ namespace dodoe {
             reg.ensurePoolExists<BoxCollider2DComponent>();
             reg.ensurePoolExists<CircleCollider2DComponent>();
             reg.ensurePoolExists<DistanceJoint2DComponent>();
+            reg.ensurePoolExists<FixedJoint2DComponent>();
             reg.ensurePoolExists<RevoluteJoint2DComponent>();
+            reg.ensurePoolExists<SliderJoint2DComponent>();
+            reg.ensurePoolExists<WheelJoint2DComponent>();
             reg.ensurePoolExists<BoxColliderComponent>();
             reg.ensurePoolExists<SphereColliderComponent>();
             reg.ensurePoolExists<CapsuleColliderComponent>();

@@ -32,6 +32,7 @@ namespace dodoe {
 	}
 
 	bool Entity::activeInHierarchy() const {
+		constexpr int kMaxHierarchyDepth = 1024;
 		if (!activeSelf()) {
 			return false;
 		}
@@ -40,6 +41,7 @@ namespace dodoe {
 			return true;
 		}
 
+		int depth = 0;
 		Entity current = getComponent<HierarchyComponent>().parent;
 		while (current.valid()) {
 			if (!current.activeSelf()) {
@@ -47,6 +49,10 @@ namespace dodoe {
 			}
 			if (!current.hasComponent<HierarchyComponent>()) {
 				break;
+			}
+			if (++depth > kMaxHierarchyDepth) {
+				DO_ERROR("Hierarchy cycle detected while checking active state!");
+				return true;
 			}
 			current = current.getComponent<HierarchyComponent>().parent;
 		}
@@ -74,31 +80,6 @@ namespace dodoe {
 				return true;
 			}
 			current = hierarchy->parent;
-		}
-		return true;
-	}
-
-	bool Entity::activeInHierarchy(entt::registry& registry, const entt::entity entity) {
-		constexpr int kMaxHierarchyDepth = 1024;
-
-		entt::entity current = entity;
-		int depth = 0;
-		while (registry.valid(current)) {
-			if (const auto* active = registry.try_get<ActiveComponent>(current);
-				active && !active->active_self) {
-				return false;
-			}
-
-			const auto* hierarchy = registry.try_get<HierarchyComponent>(current);
-			if (!hierarchy || !hierarchy->parent.valid()) {
-				return true;
-			}
-
-			if (++depth > kMaxHierarchyDepth) {
-				DO_ERROR("Hierarchy cycle detected while checking active state!");
-				return true;
-			}
-			current = hierarchy->parent.handle();
 		}
 		return true;
 	}

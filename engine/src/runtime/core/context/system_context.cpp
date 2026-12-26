@@ -20,6 +20,7 @@
 #include "runtime/core/layer/layer.h"
 #include "runtime/core/layer/layer_stack.h"
 #include "runtime/core/project/project.h"
+#include "runtime/core/project/project_settings.h"
 
 #include "runtime/function/time/time_system.h"
 
@@ -154,7 +155,8 @@ namespace dodoe {
             }
 
             PhysicsSystemCreateInfo physics_create_info;
-            physics_create_info.enable_3d = (engine_mode == EngineMode::Full);
+            physics_create_info.settings = ProjectSettings::Self().getPhysicsSettings();
+            physics_create_info.enable_3d = engine_mode == EngineMode::Full;
             m_physics_system = PhysicsSystem::Create(physics_create_info);
             DO_ASSERT(m_physics_system, "PhysicsSystem init failed");
             DO_INFO("PhysicsSystem initialized.");

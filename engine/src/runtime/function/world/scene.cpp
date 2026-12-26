@@ -88,43 +88,115 @@ namespace dodoe {
             return components;
         }
 
+        void DeserializeNativeComponent(const ComponentRes& component_res, Entity entity, ComponentDB& component_db) {
+            const auto* entry = component_db.find(component_res.m_type_name);
+            if (!entry || !entry->readJson) {
+                return;
+            }
+
+            if (!entry->contains(entity) && entry->add) {
+                entry->add(entity);
+            }
+
+            void* component_ptr = entry->get(entity);
+            if (!component_ptr) {
+                return;
+            }
+
+            Json component_json;
+            if (!ParseJsonText(component_res.m_component, component_json)) {
+                return;
+            }
+            if (component_res.m_type_name == "UIDocumentComponent" &&
+                component_json.is_object() && component_json.contains("layout_path") &&
+                component_json["layout_path"].is_string() && !component_json.contains("document")) {
+                Json document_ref = Json::object();
+                const FsPath layout_path = Project::AssetDirectory()
+                    / FsPath(component_json["layout_path"].get<String>());
+                const ObjectID imported = ResourceManager::Self().getAssetManager()->ensureImported(
+                    String(layout_path.lexically_normal().generic_string()));
+                if (imported.isValid()) {
+                    document_ref["asset_id"] = static_cast<UInt64>(imported.asset_id);
+                }
+                component_json["document"] = std::move(document_ref);
+            }
+
+            (void)entry->readJson(component_ptr, component_json);
+            (void)component_db.markComponentDirty(entity, component_res.m_type_name);
+        }
+
+        std::vector<const ComponentRes*> OrderNativeComponents(const std::vector<ComponentRes>& components,
+                                                                ComponentDB& component_db) {
+            struct Node {
+                const ComponentRes* component_res{ nullptr };
+                const ComponentDB::Entry* entry{ nullptr };
+            };
+            std::vector<Node> nodes;
+            nodes.reserve(components.size());
+            UnorderedMap<const ComponentDB::Entry*, Size_t> node_by_entry;
+            for (const auto& component_res : components) {
+                const ComponentDB::Entry* entry = component_db.find(component_res.m_type_name);
+                const Size_t index = nodes.size();
+                nodes.push_back(Node{ &component_res, entry });
+                if (entry) {
+                    node_by_entry.emplace(entry, index);
+                }
+            }
+
+            std::vector<Size_t> dependency_count(nodes.size(), 0);
+            std::vector<std::vector<Size_t>> dependents(nodes.size());
+            for (Size_t i = 0; i < nodes.size(); ++i) {
+                if (!nodes[i].entry) {
+                    continue;
+                }
+                for (const String& dependency_name : nodes[i].entry->dependencies) {
+                    const ComponentDB::Entry* dependency = component_db.find(dependency_name);
+                    if (!dependency) {
+                        continue;
+                    }
+                    const auto it = node_by_entry.find(dependency);
+                    if (it == node_by_entry.end() || it->second == i) {
+                        continue;
+                    }
+                    dependents[it->second].push_back(i);
+                    ++dependency_count[i];
+                }
+            }
+
+            std::vector<bool> emitted(nodes.size(), false);
+            std::vector<const ComponentRes*> ordered;
+            ordered.reserve(nodes.size());
+            for (Size_t emitted_count = 0; emitted_count < nodes.size(); ++emitted_count) {
+                Size_t next = nodes.size();
+                for (Size_t i = 0; i < nodes.size(); ++i) {
+                    if (!emitted[i] && dependency_count[i] == 0) {
+                        next = i;
+                        break;
+                    }
+                }
+                if (next == nodes.size()) {
+                    for (Size_t i = 0; i < nodes.size(); ++i) {
+                        if (!emitted[i]) {
+                            next = i;
+                            break;
+                        }
+                    }
+                }
+                emitted[next] = true;
+                ordered.push_back(nodes[next].component_res);
+                for (const Size_t dependent : dependents[next]) {
+                    if (dependency_count[dependent] > 0) {
+                        --dependency_count[dependent];
+                    }
+                }
+            }
+            return ordered;
+        }
+
         void DeserializeNativeComponents(const std::vector<ComponentRes>& components, Entity entity) {
             auto& component_db = ComponentDB::self();
-            for (const auto& component_res : components) {
-                const auto* entry = component_db.find(component_res.m_type_name);
-                if (!entry || !entry->readJson) {
-                    continue;
-                }
-
-                if (!entry->contains(entity) && entry->add) {
-                    entry->add(entity);
-                }
-
-                void* component_ptr = entry->get(entity);
-                if (!component_ptr) {
-                    continue;
-                }
-
-                Json component_json;
-                if (!ParseJsonText(component_res.m_component, component_json)) {
-                    continue;
-                }
-                if (component_res.m_type_name == "UIDocumentComponent" &&
-                    component_json.is_object() && component_json.contains("layout_path") &&
-                    component_json["layout_path"].is_string() && !component_json.contains("document")) {
-                    Json document_ref = Json::object();
-                    const FsPath layout_path = Project::AssetDirectory()
-                        / FsPath(component_json["layout_path"].get<String>());
-                    const ObjectID imported = ResourceManager::Self().getAssetManager()->ensureImported(
-                        String(layout_path.lexically_normal().generic_string()));
-                    if (imported.isValid()) {
-                        document_ref["asset_id"] = static_cast<UInt64>(imported.asset_id);
-                    }
-                    component_json["document"] = std::move(document_ref);
-                }
-
-                (void)entry->readJson(component_ptr, component_json);
-                (void)component_db.markComponentDirty(entity, component_res.m_type_name);
+            for (const ComponentRes* component_res : OrderNativeComponents(components, component_db)) {
+                DeserializeNativeComponent(*component_res, entity, component_db);
             }
         }
 

@@ -40,7 +40,7 @@ namespace dodoe {
             m_tags.push_back(String{tag});
         }
 
-        const Json& section = ProjectSettings::Self().getSection("TagManager");
+        const Json& section = ProjectSettings::Self().findSection("TagManager");
 
         if (section.contains("layers") && section["layers"].is_array()) {
             const auto& layers = section["layers"];

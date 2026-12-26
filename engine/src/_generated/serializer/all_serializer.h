@@ -36,6 +36,7 @@
 #include "_generated\serializer\particle_emitter_component.serializer.gen.h"
 #include "_generated\serializer\physics_material_asset.serializer.gen.h"
 #include "_generated\serializer\prefab_instance_component.serializer.gen.h"
+#include "_generated\serializer\project_settings.serializer.gen.h"
 #include "_generated\serializer\python_script_component.serializer.gen.h"
 #include "_generated\serializer\rect_renderer_component.serializer.gen.h"
 #include "_generated\serializer\render_settings.serializer.gen.h"

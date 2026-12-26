@@ -2,6 +2,9 @@
 
 #include "project_settings.h"
 
+#include "_generated/serializer/all_serializer.h"
+#include "runtime/core/meta/serializer/serializer.h"
+
 #include <fstream>
 
 namespace dodoe {
@@ -57,12 +60,35 @@ namespace dodoe {
         return true;
     }
 
+    const Json& ProjectSettings::findSection(const String& name) const {
+        static const Json kEmpty = Json::object();
+        if (!m_document.is_object()) {
+            return kEmpty;
+        }
+        const auto it = m_document.find(name);
+        if (it == m_document.end() || !it->is_object()) {
+            return kEmpty;
+        }
+        return *it;
+    }
+
     Json& ProjectSettings::getSection(const String& name) {
         Json& section = m_document[name];
         if (!section.is_object()) {
             section = Json::object();
         }
         return section;
+    }
+
+    PhysicsSettings ProjectSettings::getPhysicsSettings() const {
+        PhysicsSettings settings;
+        Serializer::read(findSection("Physics"), settings);
+        return settings;
+    }
+
+    Bool ProjectSettings::setPhysicsSettings(const PhysicsSettings& settings) {
+        getSection("Physics") = Serializer::write(settings);
+        return save();
     }
 
 } // dodoe

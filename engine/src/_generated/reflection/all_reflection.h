@@ -34,6 +34,7 @@
 #include "_generated\reflection\particle_emitter_component.reflection.gen.h"
 #include "_generated\reflection\physics_material_asset.reflection.gen.h"
 #include "_generated\reflection\prefab_instance_component.reflection.gen.h"
+#include "_generated\reflection\project_settings.reflection.gen.h"
 #include "_generated\reflection\python_script_component.reflection.gen.h"
 #include "_generated\reflection\rect_renderer_component.reflection.gen.h"
 #include "_generated\reflection\render_settings.reflection.gen.h"
@@ -87,6 +88,7 @@ inline void RegisterAllReflection() {
     RegisterAllParticleEmitterComponentReflection();
     RegisterAllPhysicsMaterialAssetReflection();
     RegisterAllPrefabInstanceComponentReflection();
+    RegisterAllProjectSettingsReflection();
     RegisterAllPythonScriptComponentReflection();
     RegisterAllRectRendererComponentReflection();
     RegisterAllRenderSettingsReflection();
