@@ -138,7 +138,7 @@ TEST(ParticleEffectViewModel, EmitterManagementIntents)
     EXPECT_EQ(viewModel.emitterName(1), "Fire Copy");
     const nlohmann::json savedCopy = viewModel.toJson();
     EXPECT_EQ(savedCopy.at("emitters").at(1).at("id").get<unsigned long long>(),
-              0x790000000000000002ULL);
+              0x7900000000000002ULL);
 
     EXPECT_TRUE(viewModel.removeEmitter(0));
     EXPECT_EQ(viewModel.emitterCount(), 1);

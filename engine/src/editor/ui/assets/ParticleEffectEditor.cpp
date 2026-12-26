@@ -5,13 +5,14 @@
 #include "ParticleEffectEditor.h"
 
 #include "presentation/assets/ParticleEffectViewModel.h"
+#include "runtime/resource/asset/asset_type_registry.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
+#include "ui/shell/FramelessChrome.h"
 
 #include <QAbstractItemView>
 #include <QBrush>
 #include <QCheckBox>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileInfo>
@@ -25,6 +26,7 @@
 #include <QListWidget>
 #include <QMouseEvent>
 #include <QPainter>
+#include <QPainterPath>
 #include <QPen>
 #include <QPolygonF>
 #include <QPushButton>
@@ -370,26 +372,9 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     root->setSpacing(6);
 
     auto* header = new QHBoxLayout();
-    auto* title = new QLabel(QFileInfo(assetPath()).fileName(), this);
-    title->setObjectName(QStringLiteral("assetEditorTitle"));
-    m_statusLabel = new QLabel(tr("Particle Effect"), this);
-    m_statusLabel->setObjectName(QStringLiteral("assetEditorHint"));
-    auto* saveButton = new QPushButton(tr("Save"), this);
-    saveButton->setObjectName(QStringLiteral("projectPrimaryButton"));
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        if (!save()) {
-            if (m_statusLabel) {
-                m_statusLabel->setText(m_viewModel.lastError().empty()
-                    ? tr("Save failed")
-                    : ToQString(m_viewModel.lastError()));
-            }
-            return;
-        }
-        if (m_statusLabel) m_statusLabel->setText(tr("Saved"));
-    });
-    header->addWidget(title);
-    header->addWidget(m_statusLabel, 1);
-    header->addWidget(saveButton);
+    createHeaderTitle(header);
+    m_statusLabel = createHeaderStatus(tr("Particle Effect"), header);
+    createHeaderSaveButton(header);
     root->addLayout(header);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
@@ -508,18 +493,18 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     m_startColorButton->setMinimumHeight(26);
     connect(m_startColorButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedEmitter < 0) return;
-        const QColor picked = QColorDialog::getColor(m_startColor, this, tr("Start Color"),
-                                                     QColorDialog::ShowAlphaChannel);
-        if (!picked.isValid()) return;
-        m_suppressViewModelRefresh = true;
-        const bool changed = m_viewModel.setEmitterColor(
-            m_selectedEmitter, String("start_color"),
-            static_cast<Float>(picked.redF()), static_cast<Float>(picked.greenF()),
-            static_cast<Float>(picked.blueF()), static_cast<Float>(picked.alphaF()));
-        m_suppressViewModelRefresh = false;
-        if (changed) {
-            refreshEmitterForm();
-        }
+        selectEditorColor(m_startColor, this, tr("Start Color"), [this](const QColor& picked) {
+            if (m_selectedEmitter < 0) return;
+            m_suppressViewModelRefresh = true;
+            const bool changed = m_viewModel.setEmitterColor(
+                m_selectedEmitter, String("start_color"),
+                static_cast<Float>(picked.redF()), static_cast<Float>(picked.greenF()),
+                static_cast<Float>(picked.blueF()), static_cast<Float>(picked.alphaF()));
+            m_suppressViewModelRefresh = false;
+            if (changed) {
+                refreshEmitterForm();
+            }
+        }, true);
     });
     motionForm->addRow(tr("Start Color"), m_startColorButton);
     {
@@ -597,14 +582,15 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     m_gradientColorButton = new QPushButton(tr("Color"), gradientGroup);
     connect(m_gradientColorButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedGradientKey < 0 || m_selectedGradientKey >= m_gradient->keys.size()) return;
-        const QColor picked = QColorDialog::getColor(m_gradient->keys[m_selectedGradientKey].color,
-                                                     this, tr("Gradient Key Color"),
-                                                     QColorDialog::ShowAlphaChannel);
-        if (!picked.isValid()) return;
-        m_gradient->keys[m_selectedGradientKey].color = picked;
-        m_gradient->update();
-        pushGradientToViewModel();
-        updateGradientKeyControls();
+        selectEditorColor(m_gradient->keys[m_selectedGradientKey].color,
+                          this, tr("Gradient Key Color"),
+                          [this](const QColor& picked) {
+            if (m_selectedGradientKey < 0 || m_selectedGradientKey >= m_gradient->keys.size()) return;
+            m_gradient->keys[m_selectedGradientKey].color = picked;
+            m_gradient->update();
+            pushGradientToViewModel();
+            updateGradientKeyControls();
+        }, true);
     });
     m_gradientTimeSpin = new QDoubleSpinBox(gradientGroup);
     m_gradientTimeSpin->setRange(0.0, 1.0);
@@ -666,7 +652,9 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     };
     addRefRow(QStringLiteral("sprite"), SplitSuffixes("png,jpg,jpeg,bmp,gif,tga,webp"), tr("Sprite"));
     addRefRow(QStringLiteral("mesh"), SplitSuffixes("obj,fbx,gltf,glb"), tr("Mesh"));
-    addRefRow(QStringLiteral("material"), SplitSuffixes("domat"), tr("Material"));
+    addRefRow(QStringLiteral("material"),
+              SplitSuffixes(QString::fromLatin1(dodoe::Asset::assetTypeToExtension(dodoe::AssetType::Material)).mid(1).toLatin1().constData()),
+              tr("Material"));
     layout->addWidget(refGroup);
     layout->addStretch();
 

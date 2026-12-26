@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include "ProjectViewModel.h"
+#include "runtime/resource/asset/asset_type_registry.h"
 
 #include <algorithm>
 #include <cctype>
@@ -34,13 +35,14 @@ String LowerExtension(const FsPath& path)
 
 bool HasKnownAssetExtension(const FsPath& path)
 {
-    static const UnorderedSet<String> kExtensions = {
-        ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".tga", ".psd", ".hdr",
-        ".obj", ".fbx", ".gltf", ".glb", ".tmj", ".tsx", ".doscn", ".domat",
-        ".doaniclip", ".doanim", ".doinput", ".dopfx", ".dopmat", ".shader", ".cs", ".prefab",
-        ".wav", ".ogg", ".mp3", ".flac", ".doui", ".ui",
+    static const UnorderedSet<String> kAdditionalExtensions = {
+        ".jpg", ".jpeg", ".bmp", ".gif", ".tga", ".psd", ".hdr",
+        ".fbx", ".gltf", ".glb", ".lua", ".py",
+        ".ogg", ".mp3", ".flac", ".ui",
     };
-    return kExtensions.find(LowerExtension(path)) != kExtensions.end();
+    const String extension = LowerExtension(path);
+    return dodoe::IsKnownAssetExtension(extension)
+        || kAdditionalExtensions.find(extension) != kAdditionalExtensions.end();
 }
 
 ProjectTreeNode BuildDirectoryNode(

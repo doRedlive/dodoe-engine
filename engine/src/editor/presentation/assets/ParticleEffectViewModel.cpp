@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include "ParticleEffectViewModel.h"
+#include "presentation/assets/AssetJsonHelpers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -57,44 +58,14 @@ const Json* ResolvePath(const Json& root, const String& path)
     return node;
 }
 
-Float ReadNumber(const Json& node, const char* key, Float fallback)
-{
-    if (!node.is_object() || !node.contains(key) || !node.at(key).is_number()) {
-        return fallback;
-    }
-    return static_cast<Float>(node.at(key).get<double>());
-}
-
 Float NodeNumber(const Json* node, Float fallback)
 {
     return node && node->is_number() ? static_cast<Float>(node->get<double>()) : fallback;
 }
 
-int ReadInt(const Json& node, const char* key, int fallback)
-{
-    if (!node.is_object() || !node.contains(key)) {
-        return fallback;
-    }
-    if (node.at(key).is_number_unsigned()) {
-        return static_cast<int>(node.at(key).get<unsigned long long>());
-    }
-    if (node.at(key).is_number_integer()) {
-        return node.at(key).get<int>();
-    }
-    if (node.at(key).is_number_float()) {
-        return static_cast<int>(node.at(key).get<double>());
-    }
-    return fallback;
-}
-
 Float Unit(Float value)
 {
     return std::isfinite(value) ? std::clamp(value, 0.0f, 1.0f) : 0.0f;
-}
-
-bool NearlyEqual(Float a, Float b)
-{
-    return std::fabs(a - b) <= 1.0e-6f;
 }
 
 String Trimmed(const String& value)
@@ -327,7 +298,7 @@ int ParticleEffectViewModel::addEmitter()
     ensureEmittersArray();
     const int index = emitterCount();
     Json emitter = Json::object();
-    emitter["id"] = nextFreeEmitterId(static_cast<UInt64>(0x790000000000000000ULL) + static_cast<UInt64>(index + 1));
+    emitter["id"] = nextFreeEmitterId(static_cast<UInt64>(0x7900000000000000ULL) + static_cast<UInt64>(index + 1));
     const String emitterName = String("Emitter ") + ToString(static_cast<long long>(index + 1));
     emitter["name"] = std::string(emitterName.c_str(), emitterName.size());
     emitter["max_particles"] = 1024;
@@ -377,7 +348,7 @@ int ParticleEffectViewModel::duplicateEmitter(int emitterIndex)
         return -1;
     }
     Json copy = *source;
-    UInt64 baseId = static_cast<UInt64>(0x790000000000000000ULL) + static_cast<UInt64>(emitterCount() + 1);
+    UInt64 baseId = static_cast<UInt64>(0x7900000000000000ULL) + static_cast<UInt64>(emitterCount() + 1);
     if (source->contains("id")) {
         const Json& id = source->at("id");
         if (id.is_number_unsigned()) {

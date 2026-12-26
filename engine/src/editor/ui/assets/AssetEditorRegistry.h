@@ -4,6 +4,7 @@
 
 #include <QHash>
 #include <QString>
+#include <QStringList>
 
 #include <functional>
 
@@ -24,6 +25,8 @@ using AssetEditorViewFactory = std::function<AssetEditorPanel*(
 class AssetEditorRegistry {
 public:
     void registerEditor(const QString& suffix, AssetEditorViewModelFactory viewModelFactory,
+                        AssetEditorViewFactory viewFactory);
+    void registerEditor(const QStringList& suffixes, AssetEditorViewModelFactory viewModelFactory,
                         AssetEditorViewFactory viewFactory);
     bool hasEditor(const QString& suffix) const;
     bool hasEditorForPath(const QString& path) const;

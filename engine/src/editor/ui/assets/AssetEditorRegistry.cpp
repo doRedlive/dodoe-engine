@@ -8,6 +8,7 @@
 #include "ui/common/QtStringInterop.h"
 
 #include <QCryptographicHash>
+#include <QDebug>
 #include <QDir>
 #include <QFileInfo>
 
@@ -22,14 +23,29 @@ void AssetEditorRegistry::registerEditor(const QString& suffix,
                                          AssetEditorViewModelFactory viewModelFactory,
                                          AssetEditorViewFactory viewFactory)
 {
-    const QString key = suffix.toLower();
+    QString key = suffix.toLower();
+    while (key.startsWith(QLatin1Char('.'))) {
+        key.remove(0, 1);
+    }
     if (key.isEmpty() || !viewModelFactory || !viewFactory) {
         return;
+    }
+    if (m_factories.contains(key)) {
+        qWarning() << "AssetEditorRegistry: overriding editor registration for suffix" << key;
     }
     Registration registration;
     registration.viewModelFactory = std::move(viewModelFactory);
     registration.viewFactory = std::move(viewFactory);
     m_factories.insert(key, std::move(registration));
+}
+
+void AssetEditorRegistry::registerEditor(const QStringList& suffixes,
+                                         AssetEditorViewModelFactory viewModelFactory,
+                                         AssetEditorViewFactory viewFactory)
+{
+    for (const QString& suffix : suffixes) {
+        registerEditor(suffix, viewModelFactory, viewFactory);
+    }
 }
 
 bool AssetEditorRegistry::hasEditor(const QString& suffix) const
@@ -60,7 +76,10 @@ AssetEditorPanel* AssetEditorRegistry::createEditor(const QString& path, EditorW
 
 QString AssetEditorRegistry::viewIdForPath(const QString& path) const
 {
-    const QString normalized = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+    QString normalized = QDir::cleanPath(QFileInfo(path).absoluteFilePath());
+#ifdef Q_OS_WIN
+    normalized = normalized.toLower();
+#endif
     const QString hash = QString::fromLatin1(
         QCryptographicHash::hash(normalized.toUtf8(), QCryptographicHash::Sha1).toHex());
     return QStringLiteral("asset.%1:%2").arg(normalizedSuffix(normalized), hash);

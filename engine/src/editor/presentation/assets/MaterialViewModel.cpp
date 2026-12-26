@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include "MaterialViewModel.h"
+#include "presentation/assets/AssetJsonHelpers.h"
 
 #include <algorithm>
 #include <cmath>
@@ -11,29 +12,6 @@
 namespace cakery {
 
 namespace {
-
-Float ReadNumber(const Json& object, const char* key, Float fallback)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_number()) {
-        return fallback;
-    }
-    return static_cast<Float>(object.at(key).get<double>());
-}
-
-UInt64 ReadU64(const Json& object, const char* key)
-{
-    if (!object.is_object() || !object.contains(key)) {
-        return 0;
-    }
-    if (object.at(key).is_number_unsigned()) {
-        return static_cast<UInt64>(object.at(key).get<unsigned long long>());
-    }
-    if (object.at(key).is_number_integer()) {
-        const long long value = object.at(key).get<long long>();
-        return value > 0 ? static_cast<UInt64>(value) : 0;
-    }
-    return 0;
-}
 
 void ReadColor(const Json& root, const char* key, Float* out, size_t count, bool useAlpha)
 {
@@ -90,11 +68,6 @@ Float NormalizeUnit(Float value)
         return 0.0f;
     }
     return std::clamp(value, 0.0f, 1.0f);
-}
-
-bool NearlyEqual(Float a, Float b)
-{
-    return std::fabs(a - b) <= 1.0e-6f;
 }
 
 } // namespace
@@ -258,19 +231,7 @@ bool MaterialViewModel::setTextureSubObject(MaterialTextureSlot slot, UInt64 sub
 
 bool MaterialViewModel::IsTextureAssetExtension(const String& extension)
 {
-    std::string suffix(extension.c_str(), extension.size());
-    if (!suffix.empty() && suffix.front() == '.') {
-        suffix.erase(suffix.begin());
-    }
-    std::transform(suffix.begin(), suffix.end(), suffix.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    static const char* kExtensions[] = {"png", "jpg", "jpeg", "bmp", "gif", "tga", "webp", "hdr"};
-    for (const char* candidate : kExtensions) {
-        if (suffix == candidate) {
-            return true;
-        }
-    }
-    return false;
+    return ExtensionMatches(extension, {"png", "jpg", "jpeg", "bmp", "gif", "tga", "webp", "hdr"});
 }
 
 } // namespace cakery

@@ -392,6 +392,39 @@ bool GetTilesetThumbnailRgba(const TilesetAsset* tileset, const FsPath& assetDir
     return true;
 }
 
+bool GetImageThumbnailRgba(const FsPath& path, const int size, DynamicArray<UInt8>& rgba)
+{
+    if (size <= 0) {
+        return false;
+    }
+    int width = 0;
+    int height = 0;
+    DynamicArray<UInt8> pixels;
+    if (!GetImagePixels(path, width, height, pixels) || width <= 0 || height <= 0) {
+        return false;
+    }
+    rgba.assign(static_cast<Size_t>(size) * size * 4, 0);
+    const float scale = std::min(static_cast<float>(size) / static_cast<float>(width),
+                                 static_cast<float>(size) / static_cast<float>(height));
+    const int drawW = std::max(1, static_cast<int>(static_cast<float>(width) * scale));
+    const int drawH = std::max(1, static_cast<int>(static_cast<float>(height) * scale));
+    const int offsetX = (size - drawW) / 2;
+    const int offsetY = (size - drawH) / 2;
+    for (int py = 0; py < drawH; ++py) {
+        for (int px = 0; px < drawW; ++px) {
+            const int sx = std::min(width - 1, static_cast<int>(static_cast<float>(px) / scale));
+            const int sy = std::min(height - 1, static_cast<int>(static_cast<float>(py) / scale));
+            const Size_t srcIdx = (static_cast<Size_t>(sy) * width + sx) * 4;
+            const Size_t dstIdx = (static_cast<Size_t>(py + offsetY) * size + (px + offsetX)) * 4;
+            rgba[dstIdx + 0] = pixels[srcIdx + 0];
+            rgba[dstIdx + 1] = pixels[srcIdx + 1];
+            rgba[dstIdx + 2] = pixels[srcIdx + 2];
+            rgba[dstIdx + 3] = pixels[srcIdx + 3];
+        }
+    }
+    return true;
+}
+
 bool GetMaterialThumbnailRgba(const MaterialAsset* material, DynamicArray<UInt8>& rgba)
 {
     const int k = kThumbnailSize;
@@ -432,7 +465,12 @@ bool RuntimeBackend::queryAssetThumbnail(const String& path, int size,
     const dodoe::UUID assetId(info->uuid);
     DynamicArray<UInt8> rgba;
     bool generated = false;
-    if (info->type == "Mesh") {
+    int generated_size = kThumbnailSize;
+    if (info->type == "Texture" || info->type == "Sprite") {
+        generated_size = size;
+        const FsPath imagePath = assetManager->getAssetDir() / FsPath(info->path.c_str());
+        generated = GetImageThumbnailRgba(imagePath, generated_size, rgba);
+    } else if (info->type == "Mesh") {
         const auto* mesh = assetManager->loadAssetSync<MeshAsset>(assetId);
         generated = mesh && GetMeshThumbnailRgba(mesh, rgba);
     } else if (info->type == "TiledMap") {
@@ -449,8 +487,8 @@ bool RuntimeBackend::queryAssetThumbnail(const String& path, int size,
         return false;
     }
 
-    out["width"] = kThumbnailSize;
-    out["height"] = kThumbnailSize;
+    out["width"] = generated_size;
+    out["height"] = generated_size;
     out["data"] = GetBase64Encode(rgba);
     return true;
 }

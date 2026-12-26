@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include "AnimatorControllerViewModel.h"
+#include "presentation/assets/AssetJsonHelpers.h"
 
 #include <algorithm>
 #include <cctype>
@@ -14,67 +15,6 @@ namespace {
 
 constexpr Float kGridStepX = 230.0f;
 constexpr Float kGridStepY = 140.0f;
-
-int ReadInt(const Json& object, const char* key, int fallback)
-{
-    if (!object.is_object() || !object.contains(key)) {
-        return fallback;
-    }
-    if (object.at(key).is_number_unsigned()) {
-        return static_cast<int>(object.at(key).get<unsigned long long>());
-    }
-    if (object.at(key).is_number_integer()) {
-        return object.at(key).get<int>();
-    }
-    if (object.at(key).is_number_float()) {
-        return static_cast<int>(object.at(key).get<double>());
-    }
-    return fallback;
-}
-
-Float ReadNumber(const Json& object, const char* key, Float fallback)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_number()) {
-        return fallback;
-    }
-    return static_cast<Float>(object.at(key).get<double>());
-}
-
-bool ReadBool(const Json& object, const char* key, bool fallback)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_boolean()) {
-        return fallback;
-    }
-    return object.at(key).get<bool>();
-}
-
-String ReadString(const Json& object, const char* key)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_string()) {
-        return {};
-    }
-    return String(object.at(key).get<std::string>());
-}
-
-UInt64 ReadU64(const Json& object, const char* key)
-{
-    if (!object.is_object() || !object.contains(key)) {
-        return 0;
-    }
-    if (object.at(key).is_number_unsigned()) {
-        return static_cast<UInt64>(object.at(key).get<unsigned long long>());
-    }
-    if (object.at(key).is_number_integer()) {
-        const long long value = object.at(key).get<long long>();
-        return value > 0 ? static_cast<UInt64>(value) : 0;
-    }
-    return 0;
-}
-
-bool NearlyEqual(Float a, Float b)
-{
-    return std::fabs(a - b) <= 1.0e-5f;
-}
 
 } // namespace
 
@@ -285,7 +225,15 @@ bool AnimatorControllerViewModel::setParameterName(int index, const String& name
     if (parameter.name == name) {
         return false;
     }
+    const String previousName = parameter.name;
     parameter.name = name;
+    for (AnimatorTransitionModel& transition : m_transitions) {
+        for (AnimatorConditionModel& condition : transition.conditions) {
+            if (condition.parameter == previousName) {
+                condition.parameter = name;
+            }
+        }
+    }
     markDirty();
     notifyChanged();
     return true;
@@ -366,7 +314,17 @@ bool AnimatorControllerViewModel::removeParameter(int index)
     if (index < 0 || index >= static_cast<int>(m_parameters.size())) {
         return false;
     }
+    const String removedName = m_parameters[static_cast<Size_t>(index)].name;
     m_parameters.erase(m_parameters.begin() + static_cast<std::ptrdiff_t>(index));
+    for (AnimatorTransitionModel& transition : m_transitions) {
+        DynamicArray<AnimatorConditionModel> kept;
+        for (AnimatorConditionModel& condition : transition.conditions) {
+            if (condition.parameter != removedName) {
+                kept.push_back(std::move(condition));
+            }
+        }
+        transition.conditions = std::move(kept);
+    }
     markDirty();
     notifyChanged();
     return true;
@@ -700,13 +658,7 @@ bool AnimatorControllerViewModel::setConditionThreshold(int transitionIndex, int
 
 bool AnimatorControllerViewModel::IsClipAssetExtension(const String& extension)
 {
-    std::string suffix(extension.c_str(), extension.size());
-    if (!suffix.empty() && suffix.front() == '.') {
-        suffix.erase(suffix.begin());
-    }
-    std::transform(suffix.begin(), suffix.end(), suffix.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    return suffix == "doaniclip";
+    return ExtensionMatches(extension, {"doaniclip"});
 }
 
 } // namespace cakery

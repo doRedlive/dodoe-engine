@@ -2,6 +2,7 @@
 #pragma once
 #include "dopch.h"
 
+#include "presentation/assets/MaterialViewModel.h"
 #include "ui/assets/AssetEditorPanel.h"
 
 #include <QColor>
@@ -16,7 +17,6 @@ namespace cakery {
 
 class EditorWorkspaceContext;
 class MaterialSpherePreview;
-class MaterialViewModel;
 
 class MaterialEditor : public AssetEditorPanel {
     Q_OBJECT

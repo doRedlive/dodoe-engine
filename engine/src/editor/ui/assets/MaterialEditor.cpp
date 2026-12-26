@@ -7,9 +7,9 @@
 #include "presentation/assets/MaterialViewModel.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
+#include "ui/shell/FramelessChrome.h"
 
 #include <QBrush>
-#include <QColorDialog>
 #include <QComboBox>
 #include <QDoubleSpinBox>
 #include <QFileInfo>
@@ -135,24 +135,9 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
     root->setSpacing(6);
 
     auto* header = new QHBoxLayout();
-    auto* title = new QLabel(QFileInfo(assetPath()).fileName(), this);
-    title->setObjectName(QStringLiteral("assetEditorTitle"));
-    m_statusLabel = new QLabel(tr("Material"), this);
-    m_statusLabel->setObjectName(QStringLiteral("assetEditorHint"));
-    auto* saveButton = new QPushButton(tr("Save"), this);
-    saveButton->setObjectName(QStringLiteral("projectPrimaryButton"));
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        if (!save()) {
-            setStatus(m_viewModel.lastError().empty()
-                ? tr("Save failed")
-                : ToQString(m_viewModel.lastError()));
-            return;
-        }
-        setStatus(tr("Saved"));
-    });
-    header->addWidget(title);
-    header->addWidget(m_statusLabel, 1);
-    header->addWidget(saveButton);
+    createHeaderTitle(header);
+    m_statusLabel = createHeaderStatus(tr("Material"), header);
+    createHeaderSaveButton(header);
     root->addLayout(header);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
@@ -169,24 +154,23 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
     m_colorButton->setMinimumHeight(28);
     connect(m_colorButton, &QPushButton::clicked, this, [this]() {
         const QColor current = ColorFromFloats(m_viewModel.snapshot().baseColor, true);
-        const QColor picked = QColorDialog::getColor(current, this, tr("Base Color"),
-                                                     QColorDialog::ShowAlphaChannel);
-        if (!picked.isValid()) return;
-        m_viewModel.setBaseColor(static_cast<Float>(picked.redF()),
-                                 static_cast<Float>(picked.greenF()),
-                                 static_cast<Float>(picked.blueF()),
-                                 static_cast<Float>(picked.alphaF()));
+        selectEditorColor(current, this, tr("Base Color"), [this](const QColor& picked) {
+            m_viewModel.setBaseColor(static_cast<Float>(picked.redF()),
+                                     static_cast<Float>(picked.greenF()),
+                                     static_cast<Float>(picked.blueF()),
+                                     static_cast<Float>(picked.alphaF()));
+        }, true);
     });
     m_emissiveButton = new QPushButton(left);
     m_emissiveButton->setObjectName(QStringLiteral("materialColorButton"));
     m_emissiveButton->setMinimumHeight(28);
     connect(m_emissiveButton, &QPushButton::clicked, this, [this]() {
         const QColor current = ColorFromFloats(m_viewModel.snapshot().emissive, false);
-        const QColor picked = QColorDialog::getColor(current, this, tr("Emissive"));
-        if (!picked.isValid()) return;
-        m_viewModel.setEmissive(static_cast<Float>(picked.redF()),
-                                static_cast<Float>(picked.greenF()),
-                                static_cast<Float>(picked.blueF()));
+        selectEditorColor(current, this, tr("Emissive"), [this](const QColor& picked) {
+            m_viewModel.setEmissive(static_cast<Float>(picked.redF()),
+                                    static_cast<Float>(picked.greenF()),
+                                    static_cast<Float>(picked.blueF()));
+        });
     });
     swatchRow->addWidget(m_colorButton);
     swatchRow->addWidget(m_emissiveButton);
@@ -369,9 +353,10 @@ void MaterialEditor::repopulateTextureCombo(TextureSlot& slot)
     DynamicArray<AssetBrowserEntry> entries;
     m_context.assets().listAssets(entries);
     for (const AssetBrowserEntry& entry : entries) {
-        const QString suffix = !entry.extension.isEmpty()
-            ? QString(entry.extension).remove(QLatin1Char('.'))
-            : QFileInfo(ToQString(entry.path)).suffix();
+        QString suffix = entry.extension.empty()
+            ? QFileInfo(ToQString(entry.path)).suffix()
+            : ToQString(entry.extension);
+        suffix.remove(QLatin1Char('.'));
         if (!MaterialViewModel::IsTextureAssetExtension(ToDodoeString(suffix))) continue;
         slot.combo->addItem(ToQString(entry.path),
                             QVariant::fromValue<qulonglong>(static_cast<qulonglong>(entry.uuid)));

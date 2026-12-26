@@ -10,4 +10,5 @@ dodoe_add_test(UnitTestCakery LABEL unit TIMEOUT 120
             editor/test_material_view_model.cpp editor/test_anim2d_clip_view_model.cpp
             editor/test_animator_controller_view_model.cpp
             editor/test_particle_effect_view_model.cpp
+            editor/test_asset_editor_registry.cpp
     LIBS EditorCore)

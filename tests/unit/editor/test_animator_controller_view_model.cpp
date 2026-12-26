@@ -200,6 +200,18 @@ TEST(AnimatorControllerViewModel, TransitionAndConditionIntents)
     EXPECT_EQ(saved.at("transitions").at(0).at("conditions").at(0).at("parameter").get<std::string>(), "Speed");
 }
 
+TEST(AnimatorControllerViewModel, ParameterRenameAndRemoveUpdateConditions)
+{
+    cakery::AnimatorControllerViewModel viewModel(ToDodoe("unused.doanim"));
+    ASSERT_TRUE(viewModel.loadFromJson(SampleController()));
+    ASSERT_TRUE(viewModel.setParameterName(0, "MoveSpeed"));
+    ASSERT_EQ(viewModel.transitions()[0].conditions.size(), 1u);
+    EXPECT_EQ(viewModel.transitions()[0].conditions[0].parameter, "MoveSpeed");
+
+    ASSERT_TRUE(viewModel.removeParameter(0));
+    EXPECT_TRUE(viewModel.transitions()[0].conditions.empty());
+}
+
 TEST(AnimatorControllerViewModel, SavesAndReloadsAtomically)
 {
     const std::string path = TempControllerPath("roundtrip.doanim");

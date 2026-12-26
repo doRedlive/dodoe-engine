@@ -60,7 +60,7 @@ private:
     int m_selectedFrame = -1;
     int m_selectedEvent = -1;
     double m_playheadMs = 0.0;
-    QHash<qulonglong, QPixmap> m_pixmapCache;
+    mutable QHash<qulonglong, QPixmap> m_pixmapCache;
 
     QLabel* m_preview = nullptr;
     TimelineStrip* m_timeline = nullptr;

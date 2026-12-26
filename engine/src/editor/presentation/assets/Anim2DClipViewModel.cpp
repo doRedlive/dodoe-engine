@@ -3,60 +3,13 @@
 #include "dopch.h"
 
 #include "Anim2DClipViewModel.h"
+#include "presentation/assets/AssetJsonHelpers.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cmath>
 
 namespace cakery {
-
-namespace {
-
-Float ReadNumber(const Json& object, const char* key, Float fallback)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_number()) {
-        return fallback;
-    }
-    return static_cast<Float>(object.at(key).get<double>());
-}
-
-bool ReadBool(const Json& object, const char* key, bool fallback)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_boolean()) {
-        return fallback;
-    }
-    return object.at(key).get<bool>();
-}
-
-String ReadString(const Json& object, const char* key)
-{
-    if (!object.is_object() || !object.contains(key) || !object.at(key).is_string()) {
-        return {};
-    }
-    return String(object.at(key).get<std::string>());
-}
-
-UInt64 ReadU64(const Json& object, const char* key)
-{
-    if (!object.is_object() || !object.contains(key)) {
-        return 0;
-    }
-    if (object.at(key).is_number_unsigned()) {
-        return static_cast<UInt64>(object.at(key).get<unsigned long long>());
-    }
-    if (object.at(key).is_number_integer()) {
-        const long long value = object.at(key).get<long long>();
-        return value > 0 ? static_cast<UInt64>(value) : 0;
-    }
-    return 0;
-}
-
-bool NearlyEqual(Float a, Float b)
-{
-    return std::fabs(a - b) <= 1.0e-4f;
-}
-
-} // namespace
 
 Anim2DClipViewModel::Anim2DClipViewModel(String assetPath)
     : AssetEditorViewModel(std::move(assetPath))
@@ -79,9 +32,10 @@ int Anim2DClipViewModel::frameIndexAt(Float timeMs) const
     }
     Float cursor = 0.0f;
     const Float total = totalDurationMs();
-    const Float time = total > 0.0f
-        ? std::fmod(std::max(0.0f, timeMs), total)
-        : 0.0f;
+    if (total <= 0.0f) {
+        return 0;
+    }
+    const Float time = std::fmod(std::max(0.0f, timeMs), total);
     for (Size_t i = 0; i < m_frames.size(); ++i) {
         cursor += std::max(0.0f, m_frames[i].duration);
         if (time < cursor) {
@@ -298,7 +252,7 @@ int Anim2DClipViewModel::assignSprite(UInt64 assetId, int index)
     if (assetId == 0) {
         return -1;
     }
-    if (index < 0 || index >= static_cast<int>(m_frames.size())) {
+    if (index == -1 || (index < 0 && m_frames.empty())) {
         Anim2DClipFrame frame;
         frame.assetId = assetId;
         frame.duration = m_frameMs;
@@ -307,7 +261,13 @@ int Anim2DClipViewModel::assignSprite(UInt64 assetId, int index)
         notifyChanged();
         return static_cast<int>(m_frames.size()) - 1;
     }
+    if (index < 0 || index >= static_cast<int>(m_frames.size())) {
+        return -1;
+    }
     Anim2DClipFrame& frame = m_frames[static_cast<Size_t>(index)];
+    if (frame.assetId == assetId && frame.subObjectId == 0) {
+        return index;
+    }
     frame.assetId = assetId;
     frame.subObjectId = 0;
     markDirty();
@@ -370,19 +330,7 @@ bool Anim2DClipViewModel::setEventFunction(int index, const String& functionName
 
 bool Anim2DClipViewModel::IsSpriteAssetExtension(const String& extension)
 {
-    std::string suffix(extension.c_str(), extension.size());
-    if (!suffix.empty() && suffix.front() == '.') {
-        suffix.erase(suffix.begin());
-    }
-    std::transform(suffix.begin(), suffix.end(), suffix.begin(),
-                   [](unsigned char ch) { return static_cast<char>(std::tolower(ch)); });
-    static const char* kExtensions[] = {"png", "jpg", "jpeg", "bmp", "gif", "tga", "webp"};
-    for (const char* candidate : kExtensions) {
-        if (suffix == candidate) {
-            return true;
-        }
-    }
-    return false;
+    return ExtensionMatches(extension, {"png", "jpg", "jpeg", "bmp", "gif", "tga", "webp"});
 }
 
 } // namespace cakery

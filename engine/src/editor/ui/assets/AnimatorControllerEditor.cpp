@@ -129,26 +129,9 @@ AnimatorControllerEditor::AnimatorControllerEditor(Scope<AssetEditorViewModel> v
     root->setSpacing(6);
 
     auto* header = new QHBoxLayout();
-    auto* title = new QLabel(QFileInfo(assetPath()).fileName(), this);
-    title->setObjectName(QStringLiteral("assetEditorTitle"));
-    m_statusLabel = new QLabel(tr("Animator Controller"), this);
-    m_statusLabel->setObjectName(QStringLiteral("assetEditorHint"));
-    auto* saveButton = new QPushButton(tr("Save"), this);
-    saveButton->setObjectName(QStringLiteral("projectPrimaryButton"));
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        if (!save()) {
-            if (m_statusLabel) {
-                m_statusLabel->setText(m_viewModel.lastError().empty()
-                    ? tr("Save failed")
-                    : ToQString(m_viewModel.lastError()));
-            }
-            return;
-        }
-        if (m_statusLabel) m_statusLabel->setText(tr("Saved"));
-    });
-    header->addWidget(title);
-    header->addWidget(m_statusLabel, 1);
-    header->addWidget(saveButton);
+    createHeaderTitle(header);
+    m_statusLabel = createHeaderStatus(tr("Animator Controller"), header);
+    createHeaderSaveButton(header);
     root->addLayout(header);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
@@ -802,7 +785,11 @@ void AnimatorControllerEditor::refreshClipCombo()
     DynamicArray<AssetBrowserEntry> entries;
     m_context.assets().listAssets(entries);
     for (const AssetBrowserEntry& asset : entries) {
-        if (!AnimatorControllerViewModel::IsClipAssetExtension(asset.extension)) {
+        String extension = asset.extension;
+        if (extension.empty()) {
+            extension = ToDodoeString(QFileInfo(ToQString(asset.path)).suffix());
+        }
+        if (!AnimatorControllerViewModel::IsClipAssetExtension(extension)) {
             continue;
         }
         m_clipCombo->addItem(ToQString(asset.path),

@@ -109,7 +109,8 @@ TEST(Anim2DClipViewModel, FrameEditingIntents)
     EXPECT_EQ(viewModel.frames().size(), 1u);
     EXPECT_EQ(viewModel.frames()[0].assetId, 55u);
 
-    EXPECT_EQ(viewModel.assignSprite(99u, 10), 1);
+    EXPECT_EQ(viewModel.assignSprite(99u, 10), -1);
+    EXPECT_EQ(viewModel.assignSprite(99u, -1), 1);
     ASSERT_EQ(viewModel.frames().size(), 2u);
     EXPECT_EQ(viewModel.frames()[1].assetId, 99u);
     EXPECT_EQ(viewModel.assignSprite(0u, 0), -1);
@@ -117,6 +118,20 @@ TEST(Anim2DClipViewModel, FrameEditingIntents)
     EXPECT_EQ(viewModel.frames()[0].assetId, 33u);
     EXPECT_EQ(viewModel.frames()[0].subObjectId, 0u);
     EXPECT_EQ(viewModel.frames()[1].assetId, 99u);
+}
+
+TEST(Anim2DClipViewModel, ZeroDurationFramesResolveToFirst)
+{
+    cakery::Anim2DClipViewModel viewModel(ToDodoe("unused.doaniclip"));
+    ASSERT_TRUE(viewModel.loadFromJson(nlohmann::json{
+        {"frames", nlohmann::json::array({
+            {{"texture", {{"asset_id", 1}, {"sub_object_id", 0}}}, {"duration", 0.0}},
+            {{"texture", {{"asset_id", 2}, {"sub_object_id", 0}}}, {"duration", 0.0}},
+        })},
+    }));
+    EXPECT_FLOAT_EQ(viewModel.totalDurationMs(), 0.0f);
+    EXPECT_EQ(viewModel.frameIndexAt(0.0f), 0);
+    EXPECT_EQ(viewModel.frameIndexAt(999.0f), 0);
 }
 
 TEST(Anim2DClipViewModel, EventEditingIntents)

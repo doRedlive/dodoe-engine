@@ -5,6 +5,7 @@
 #include "Anim2DClipEditor.h"
 
 #include "presentation/assets/Anim2DClipViewModel.h"
+#include "ui/common/AssetThumbnail.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
 
@@ -161,10 +162,8 @@ Anim2DClipEditor::Anim2DClipEditor(Scope<AssetEditorViewModel> viewModel,
     root->setSpacing(6);
 
     auto* header = new QHBoxLayout();
-    auto* title = new QLabel(QFileInfo(assetPath()).fileName(), this);
-    title->setObjectName(QStringLiteral("assetEditorTitle"));
-    m_statusLabel = new QLabel(tr("2D Animation Clip"), this);
-    m_statusLabel->setObjectName(QStringLiteral("assetEditorHint"));
+    createHeaderTitle(header);
+    m_statusLabel = createHeaderStatus(tr("2D Animation Clip"), header);
     m_loopCheck = new QCheckBox(tr("Loop"), this);
     connect(m_loopCheck, &QCheckBox::toggled, this, [this](bool checked) {
         if (m_syncing) return;
@@ -181,26 +180,11 @@ Anim2DClipEditor::Anim2DClipEditor(Scope<AssetEditorViewModel> viewModel,
     });
     m_playButton = new QPushButton(tr("Play"), this);
     connect(m_playButton, &QPushButton::clicked, this, &Anim2DClipEditor::togglePlayback);
-    auto* saveButton = new QPushButton(tr("Save"), this);
-    saveButton->setObjectName(QStringLiteral("projectPrimaryButton"));
-    connect(saveButton, &QPushButton::clicked, this, [this]() {
-        if (!save()) {
-            if (m_statusLabel) {
-                m_statusLabel->setText(m_viewModel.lastError().empty()
-                    ? tr("Save failed")
-                    : ToQString(m_viewModel.lastError()));
-            }
-            return;
-        }
-        if (m_statusLabel) m_statusLabel->setText(tr("Saved"));
-    });
-    header->addWidget(title);
-    header->addWidget(m_statusLabel, 1);
-    header->addWidget(tr("Frame ms"));
+    header->addWidget(new QLabel(tr("Frame ms"), this));
     header->addWidget(m_frameMsSpin);
     header->addWidget(m_loopCheck);
     header->addWidget(m_playButton);
-    header->addWidget(saveButton);
+    createHeaderSaveButton(header);
     root->addLayout(header);
 
     auto* splitter = new QSplitter(Qt::Horizontal, this);
@@ -446,7 +430,13 @@ QPixmap Anim2DClipEditor::spritePixmap(qulonglong assetId) const
     QPixmap pixmap;
     for (const AssetBrowserEntry& entry : entries) {
         if (static_cast<quint64>(entry.uuid) != static_cast<quint64>(assetId)) continue;
-        pixmap.load(ToQString(entry.path));
+        const QString path = ToQString(entry.path);
+        const QImage image = QueryAssetThumbnailImage(m_context.assets(), path, 256);
+        if (!image.isNull()) {
+            pixmap = QPixmap::fromImage(image);
+        } else {
+            pixmap.load(path);
+        }
         break;
     }
     m_pixmapCache.insert(assetId, pixmap);

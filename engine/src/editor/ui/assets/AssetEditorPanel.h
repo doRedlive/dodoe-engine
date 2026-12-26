@@ -6,6 +6,10 @@
 
 #include "presentation/assets/AssetEditorViewModel.h"
 
+class QHBoxLayout;
+class QLabel;
+class QPushButton;
+
 namespace cakery {
 
 class AssetEditorPanel : public QWidget {
@@ -23,10 +27,18 @@ signals:
     void dirtyChanged(bool dirty);
     void saved();
 
+protected:
+    QLabel* createHeaderTitle(QHBoxLayout* header);
+    QLabel* createHeaderStatus(const QString& placeholder, QHBoxLayout* header);
+    QPushButton* createHeaderSaveButton(QHBoxLayout* header);
+    void setHeaderStatus(const QString& text);
+    [[nodiscard]] QLabel* headerStatus() const { return m_headerStatusLabel; }
+
 private:
     Scope<AssetEditorViewModel> m_viewModel;
     ScopedConnection m_dirtySubscription;
     ScopedConnection m_savedSubscription;
+    QLabel* m_headerStatusLabel = nullptr;
 };
 
 } // namespace cakery
