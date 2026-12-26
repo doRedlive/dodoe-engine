@@ -9,6 +9,7 @@
 
 #include "ui/script/CSharpCodeEditor.h"
 #include "ui/script/CSharpHighlighter.h"
+#include "ui/script/ScriptLanguage.h"
 #include "ui/common/EditorWorkspaceContext.h"
 
 #include <QAbstractItemView>
@@ -182,6 +183,51 @@ QStringList engineApiWords()
         QStringLiteral("Entity"), QStringLiteral("World"), QStringLiteral("Scene"),
         QStringLiteral("Coroutine"), QStringLiteral("AudioClip"), QStringLiteral("Time"),
         QStringLiteral("Input"), QStringLiteral("Mathf"),
+    };
+}
+
+QStringList luaCompletionWords()
+{
+    return {
+        QStringLiteral("and"), QStringLiteral("break"), QStringLiteral("do"),
+        QStringLiteral("else"), QStringLiteral("elseif"), QStringLiteral("end"),
+        QStringLiteral("false"), QStringLiteral("for"), QStringLiteral("function"),
+        QStringLiteral("goto"), QStringLiteral("if"), QStringLiteral("in"),
+        QStringLiteral("local"), QStringLiteral("nil"), QStringLiteral("not"),
+        QStringLiteral("or"), QStringLiteral("repeat"), QStringLiteral("return"),
+        QStringLiteral("then"), QStringLiteral("true"), QStringLiteral("until"),
+        QStringLiteral("while"), QStringLiteral("self"), QStringLiteral("dodoe"),
+        QStringLiteral("ScriptBehaviour"), QStringLiteral("Vector2"),
+        QStringLiteral("Vector3"), QStringLiteral("Vector4"), QStringLiteral("Color"),
+        QStringLiteral("Quaternion"), QStringLiteral("gameObject"),
+        QStringLiteral("getWorld"), QStringLiteral("getTimeSystem"),
+        QStringLiteral("getInputManager"), QStringLiteral("getResourceManager"),
+        QStringLiteral("logInfo"), QStringLiteral("logWarn"), QStringLiteral("logError"),
+        QStringLiteral("onStart"), QStringLiteral("onUpdate"),
+        QStringLiteral("onFixedUpdate"), QStringLiteral("onFinalize"),
+    };
+}
+
+QStringList pythonCompletionWords()
+{
+    return {
+        QStringLiteral("and"), QStringLiteral("as"), QStringLiteral("assert"),
+        QStringLiteral("async"), QStringLiteral("await"), QStringLiteral("break"),
+        QStringLiteral("class"), QStringLiteral("continue"), QStringLiteral("def"),
+        QStringLiteral("del"), QStringLiteral("elif"), QStringLiteral("else"),
+        QStringLiteral("except"), QStringLiteral("False"), QStringLiteral("finally"),
+        QStringLiteral("for"), QStringLiteral("from"), QStringLiteral("global"),
+        QStringLiteral("if"), QStringLiteral("import"), QStringLiteral("in"),
+        QStringLiteral("is"), QStringLiteral("lambda"), QStringLiteral("None"),
+        QStringLiteral("nonlocal"), QStringLiteral("not"), QStringLiteral("or"),
+        QStringLiteral("pass"), QStringLiteral("raise"), QStringLiteral("return"),
+        QStringLiteral("self"), QStringLiteral("True"), QStringLiteral("try"),
+        QStringLiteral("while"), QStringLiteral("with"), QStringLiteral("yield"),
+        QStringLiteral("dodoe"), QStringLiteral("ScriptBehaviour"),
+        QStringLiteral("Vector2f"), QStringLiteral("Vector3f"), QStringLiteral("Vector4f"),
+        QStringLiteral("Color"), QStringLiteral("Quaternion"), QStringLiteral("entity"),
+        QStringLiteral("onStart"), QStringLiteral("onUpdate"),
+        QStringLiteral("onFixedUpdate"), QStringLiteral("onFinalize"),
     };
 }
 
@@ -521,7 +567,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     m_emptyEditor = new QWidget(editorBody);
     auto* emptyEditorLayout = new QVBoxLayout(m_emptyEditor);
     emptyEditorLayout->addStretch();
-    auto* emptyEditorLabel = new QLabel(tr("Select a C# script from Explorer to open it here."),
+    auto* emptyEditorLabel = new QLabel(tr("Select a script from Explorer to open it here."),
                                         m_emptyEditor);
     emptyEditorLabel->setObjectName(QStringLiteral("scriptEmptyLabel"));
     emptyEditorLabel->setAlignment(Qt::AlignCenter);
@@ -752,7 +798,6 @@ void ScriptPanel::openFile(const QString& path)
                              m_codeFontPointSize, m_context.config().scriptFontWeight());
     page.editor->setPlainText(content);
     page.editor->document()->setModified(false);
-    page.highlighter = new CSharpHighlighter(page.editor->document());
 
     connect(page.editor, &QPlainTextEdit::textChanged, this, [this, editor = page.editor]() {
         if (editor == m_completer->widget()) updateCompletion();
@@ -775,6 +820,10 @@ void ScriptPanel::openFile(const QString& path)
             this, &ScriptPanel::setCodeFontPointSize);
 
     m_watcher->addPath(normalized);
+
+    const ScriptLanguage language = scriptLanguageForPath(normalized);
+    page.editor->setLanguage(language);
+    page.highlighter = new CSharpHighlighter(page.editor->document(), language);
 
     const QString name = QFileInfo(normalized).fileName();
     m_pages.push_back(page);
@@ -900,7 +949,9 @@ bool ScriptPanel::savePage(int index)
     scheduleIndexRebuild();
     updateStatus();
     checkScriptSources();
-    m_context.session().requestScriptReload();
+    if (QFileInfo(page.path).suffix().compare(QStringLiteral("cs"), Qt::CaseInsensitive) == 0) {
+        m_context.session().requestScriptReload();
+    }
     return true;
 }
 
@@ -1028,6 +1079,7 @@ void ScriptPanel::setCurrentTab(int index)
     page.editor->installEventFilter(this);
     updateTabText(index);
     selectWorkspaceFile(page.path);
+    rebuildCompletionModel();
     rebuildOutline();
     updateStatus();
     page.editor->setFocus();
@@ -1137,9 +1189,9 @@ void ScriptPanel::applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnos
     int errorCount = 0;
     int warningCount = 0;
     for (const ScriptDiagnostic& diagnostic : diagnostics) {
-        if (diagnostic.severity == 0) {
+        if (diagnostic.severity == ScriptDiagnosticSeverity::Error) {
             ++errorCount;
-        } else if (diagnostic.severity == 1) {
+        } else if (diagnostic.severity == ScriptDiagnosticSeverity::Warning) {
             ++warningCount;
         }
         const QString resolved = resolvePath(ToQString(diagnostic.file));
@@ -1157,12 +1209,12 @@ void ScriptPanel::applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnos
             text += ToQString(diagnostic.code) + QStringLiteral(": ");
         }
         text += ToQString(diagnostic.message);
-        const QString severity = diagnostic.severity == 0 ? tr("error")
-            : diagnostic.severity == 1 ? tr("warning") : tr("info");
+        const QString severity = diagnostic.severity == ScriptDiagnosticSeverity::Error ? tr("error")
+            : diagnostic.severity == ScriptDiagnosticSeverity::Warning ? tr("warning") : tr("info");
         auto* item = new QListWidgetItem(
             QStringLiteral("[%1] %2").arg(severity, text), m_diagnosticsList);
-        item->setForeground(diagnostic.severity == 0 ? QColor(QStringLiteral("#ff5555"))
-            : diagnostic.severity == 1 ? QColor(QStringLiteral("#f1fa8c"))
+        item->setForeground(diagnostic.severity == ScriptDiagnosticSeverity::Error ? QColor(QStringLiteral("#ff5555"))
+            : diagnostic.severity == ScriptDiagnosticSeverity::Warning ? QColor(QStringLiteral("#f1fa8c"))
                                        : QColor(QStringLiteral("#8be9fd")));
         item->setData(Qt::UserRole, resolved);
         item->setData(Qt::UserRole + 1, diagnostic.line);
@@ -1239,7 +1291,7 @@ void ScriptPanel::rebuildWorkspace()
     if (!hasScripts) {
         m_workspace->clear();
         auto* emptyItem = new QTreeWidgetItem(m_workspace);
-        emptyItem->setText(0, tr("No C# scripts in Assets"));
+        emptyItem->setText(0, tr("No scripts in Assets"));
         emptyItem->setFlags(emptyItem->flags() & ~Qt::ItemIsSelectable);
         if (m_workspaceWatcher) {
             const QStringList failed = m_workspaceWatcher->addPaths(watchedDirectories);
@@ -1291,27 +1343,35 @@ void ScriptPanel::checkScriptSources()
     QDirIterator files(root, QDir::Files | QDir::NoSymLinks, QDirIterator::Subdirectories);
     while (files.hasNext()) {
         const QString path = CSharpSymbolIndex::normalizePath(files.next());
-        if (QFileInfo(path).suffix().compare(QStringLiteral("cs"), Qt::CaseInsensitive) != 0) continue;
+        if (!isSupportedScriptPath(path)) continue;
         QFile file(path);
         if (!file.open(QIODevice::ReadOnly)) return;
         fingerprints.insert(path, QCryptographicHash::hash(file.readAll(), QCryptographicHash::Sha256));
     }
     const bool newProject = m_sourceRoot != root;
     const bool changed = !newProject && fingerprints != m_sourceFingerprints;
+    bool changedCSharp = false;
     const QStringList watched = m_workspaceWatcher->files();
     for (const QString& path : watched) {
         if (!fingerprints.contains(path)) m_workspaceWatcher->removePath(path);
     }
     for (auto it = fingerprints.cbegin(); it != fingerprints.cend(); ++it) {
         if (!watched.contains(it.key())) m_workspaceWatcher->addPath(it.key());
-        if (changed && m_sourceFingerprints.value(it.key()) != it.value()) onWatcherFileChanged(it.key());
+        if (changed && m_sourceFingerprints.value(it.key()) != it.value()) {
+            if (QFileInfo(it.key()).suffix().compare(QStringLiteral("cs"), Qt::CaseInsensitive) == 0) {
+                changedCSharp = true;
+            }
+            onWatcherFileChanged(it.key());
+        }
     }
     m_sourceRoot = root;
     m_sourceFingerprints = std::move(fingerprints);
     if (changed) {
         scheduleWorkspaceRefresh();
         scheduleIndexRebuild();
-        m_context.session().requestScriptReload();
+        if (changedCSharp) {
+            m_context.session().requestScriptReload();
+        }
     }
 }
 
@@ -1348,7 +1408,7 @@ bool ScriptPanel::addWorkspaceChildren(QTreeWidgetItem* parent, const QString& d
             }
             continue;
         }
-        if (!entry.isFile() || entry.suffix().compare(QStringLiteral("cs"), Qt::CaseInsensitive) != 0) {
+        if (!entry.isFile() || !isSupportedScriptPath(entry.absoluteFilePath())) {
             continue;
         }
         auto* item = new QTreeWidgetItem(parent);
@@ -1414,6 +1474,9 @@ void ScriptPanel::rebuildOutline()
     m_outline->clear();
     const EditorPage* page = currentPage();
     if (!page) {
+        return;
+    }
+    if (scriptLanguageForPath(page->path) != ScriptLanguage::CSharp) {
         return;
     }
     const QVector<CSharpSymbol> symbols = CSharpSymbolIndex::parseContent(
@@ -1622,8 +1685,18 @@ void ScriptPanel::insertCompletion(const QString& completion)
 
 void ScriptPanel::rebuildCompletionModel()
 {
-    QStringList words = engineApiWords();
-    words.append(m_index.completionWords(QString(), 0));
+    const EditorPage* page = currentPage();
+    const ScriptLanguage language = page
+        ? scriptLanguageForPath(page->path) : ScriptLanguage::CSharp;
+    QStringList words;
+    if (language == ScriptLanguage::Lua) {
+        words = luaCompletionWords();
+    } else if (language == ScriptLanguage::Python) {
+        words = pythonCompletionWords();
+    } else {
+        words = engineApiWords();
+        words.append(m_index.completionWords(QString(), 0));
+    }
     QSet<QString> unique(words.cbegin(), words.cend());
     QStringList list = unique.values();
     list.sort(Qt::CaseInsensitive);

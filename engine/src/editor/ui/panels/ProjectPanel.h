@@ -59,8 +59,8 @@ private:
     void openAssetMenu(const QStringList& paths, const QPoint& globalPos);
     void onNewScene();
     void onNewFolder();
-    void onCreateScript();
-    QString loadScriptTemplate() const;
+    void onCreateScript(const QString& language);
+    QString loadScriptTemplate(const QString& language) const;
     void onImportAsset();
     void handleAssetDrop(const QStringList& paths, const QStringList& externalFiles,
                          const QString& targetDir);

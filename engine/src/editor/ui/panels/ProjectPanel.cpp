@@ -462,7 +462,9 @@ ProjectPanel::ProjectPanel(EditorWorkspaceContext& context, QWidget* parent)
     auto* createMenu = new QMenu(createButton);
     createMenu->addAction(tr("Folder"), this, &ProjectPanel::onNewFolder);
     createMenu->addAction(tr("Scene"), this, &ProjectPanel::onNewScene);
-    createMenu->addAction(tr("C# Script"), this, &ProjectPanel::onCreateScript);
+    createMenu->addAction(tr("C# Script"), this, [this]() { onCreateScript(QStringLiteral("cs")); });
+    createMenu->addAction(tr("Lua Script"), this, [this]() { onCreateScript(QStringLiteral("lua")); });
+    createMenu->addAction(tr("Python Script"), this, [this]() { onCreateScript(QStringLiteral("py")); });
     createMenu->addSeparator();
     createMenu->addAction(tr("Import Asset..."), this, &ProjectPanel::onImportAsset);
     createButton->setMenu(createMenu);
@@ -926,6 +928,8 @@ void ProjectPanel::openAssetMenu(const QStringList& paths, const QPoint& globalP
     QAction* newSceneAction = createMenu->addAction(tr("Scene"));
     QAction* newFolderAction = createMenu->addAction(tr("Folder"));
     QAction* newScriptAction = createMenu->addAction(tr("C# Script"));
+    QAction* newLuaScriptAction = createMenu->addAction(tr("Lua Script"));
+    QAction* newPythonScriptAction = createMenu->addAction(tr("Python Script"));
     QAction* importAssetAction = menu.addAction(tr("Import Asset..."));
     menu.addSeparator();
     QAction* reimportAssetAction = nullptr;
@@ -974,7 +978,11 @@ void ProjectPanel::openAssetMenu(const QStringList& paths, const QPoint& globalP
     } else if (chosen == newFolderAction) {
         onNewFolder();
     } else if (chosen == newScriptAction) {
-        onCreateScript();
+        onCreateScript(QStringLiteral("cs"));
+    } else if (chosen == newLuaScriptAction) {
+        onCreateScript(QStringLiteral("lua"));
+    } else if (chosen == newPythonScriptAction) {
+        onCreateScript(QStringLiteral("py"));
     } else if (chosen == importAssetAction) {
         onImportAsset();
     } else if (chosen == reimportAssetAction) {
@@ -1036,7 +1044,8 @@ void ProjectPanel::openAssets(const QStringList& paths)
 bool ProjectPanel::openScriptIfNeeded(const QString& path)
 {
     const QString suffix = QFileInfo(path).suffix().toLower();
-    if (suffix == QLatin1String("cs")) {
+    if (suffix == QLatin1String("cs") || suffix == QLatin1String("lua")
+        || suffix == QLatin1String("py")) {
         emit scriptOpenRequested(path);
         return true;
     }
@@ -1285,7 +1294,7 @@ void ProjectPanel::onImportAsset()
     const QString source = QFileDialog::getOpenFileName(
         this, tr("Import Asset"), QString(),
         tr("Assets (*.png *.jpg *.jpeg *.bmp *.gif *.tga *.psd *.hdr *.obj *.fbx *.gltf *.glb "
-           "*.tmj *.tsx *.wav *.ogg *.mp3 *.flac *.shader *.cs *.prefab *.doui *.ui);;All Files (*)"));
+           "*.tmj *.tsx *.wav *.ogg *.mp3 *.flac *.shader *.cs *.lua *.py *.prefab *.doui *.ui);;All Files (*)"));
     if (source.isEmpty() || m_viewModel->root().empty()) {
         return;
     }
@@ -1544,12 +1553,17 @@ void ProjectPanel::onNewFolder()
     m_viewModel->createFolder(selectedDirectory(), ToDodoeString(name.trimmed()));
 }
 
-QString ProjectPanel::loadScriptTemplate() const
+QString ProjectPanel::loadScriptTemplate(const QString& language) const
 {
+    const QString templateName = language == QLatin1String("lua")
+        ? QStringLiteral("CakeBehaviour.lua.mustache")
+        : language == QLatin1String("py")
+            ? QStringLiteral("CakeBehaviour.py.mustache")
+            : QStringLiteral("CakeBehaviour.cs.mustache");
     const QDir appDir(QApplication::applicationDirPath());
     const QStringList candidates = {
-        appDir.filePath(QStringLiteral("resources/template/CakeBehaviour.cs.mustache")),
-        appDir.absoluteFilePath(QStringLiteral("../../engine/template/CakeBehaviour.cs.mustache")),
+        appDir.filePath(QStringLiteral("resources/template/") + templateName),
+        appDir.absoluteFilePath(QStringLiteral("../../engine/template/") + templateName),
     };
     for (const QString& candidate : candidates) {
         QFile file(candidate);
@@ -1560,7 +1574,7 @@ QString ProjectPanel::loadScriptTemplate() const
     return QString();
 }
 
-void ProjectPanel::onCreateScript()
+void ProjectPanel::onCreateScript(const QString& language)
 {
     bool ok = false;
     const QString name = requestEditorText(
@@ -1573,15 +1587,20 @@ void ProjectPanel::onCreateScript()
     if (dir.empty()) {
         dir = m_viewModel->root();
     }
-    const QString scriptTemplate = loadScriptTemplate();
+    QString scriptTemplate = loadScriptTemplate(language);
     if (scriptTemplate.isEmpty()) {
         QMessageBox::warning(this, tr("New Script"),
-                             tr("Could not load the script template CakeBehaviour.cs.mustache."));
+                             tr("Could not load the script template."));
         return;
     }
+    const QString extension = language == QLatin1String("lua")
+        ? QStringLiteral(".lua")
+        : language == QLatin1String("py")
+            ? QStringLiteral(".py")
+            : QStringLiteral(".cs");
     const String target = m_viewModel->writeScript(
-        dir, ToDodoeString(name + QStringLiteral(".cs")),
-        ToDodoeString(scriptTemplate.arg(name)));
+        dir, ToDodoeString(name + extension),
+        ToDodoeString(scriptTemplate.replace(QStringLiteral("{{className}}"), name)));
     if (target.empty()) {
         QMessageBox::warning(this, tr("New Script"), tr("Could not create the script file."));
         return;

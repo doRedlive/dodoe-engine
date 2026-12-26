@@ -36,6 +36,43 @@ const char* kLiteralList[] = {
     "true", "false", "null",
 };
 
+const char* kLuaKeywordList[] = {
+    "and", "break", "do", "else", "elseif", "end", "for", "function", "goto", "if",
+    "in", "local", "not", "or", "repeat", "return", "then", "until", "while",
+};
+
+const char* kLuaTypeList[] = {
+    "math", "string", "table", "io", "os", "coroutine", "utf8", "debug", "package",
+    "print", "pairs", "ipairs", "pcall", "xpcall", "error", "assert", "require",
+    "type", "tostring", "tonumber", "select", "next", "rawget", "rawset",
+    "setmetatable", "getmetatable", "load", "loadstring", "dofile", "collectgarbage",
+    "_G", "_VERSION",
+};
+
+const char* kLuaLiteralList[] = {
+    "true", "false", "nil",
+};
+
+const char* kPythonKeywordList[] = {
+    "and", "as", "assert", "async", "await", "break", "class", "continue", "def", "del",
+    "elif", "else", "except", "finally", "for", "from", "global", "if", "import", "in",
+    "is", "lambda", "nonlocal", "not", "or", "pass", "raise", "return", "try", "while",
+    "with", "yield", "match", "case",
+};
+
+const char* kPythonTypeList[] = {
+    "self", "cls", "int", "float", "complex", "bool", "str", "bytes", "list", "tuple",
+    "dict", "set", "frozenset", "range", "len", "print", "input", "open", "type",
+    "isinstance", "issubclass", "super", "enumerate", "zip", "map", "filter", "sum",
+    "min", "max", "abs", "round", "sorted", "reversed", "any", "all", "iter", "next",
+    "id", "hash", "repr", "format", "Exception", "ValueError", "TypeError", "KeyError",
+    "RuntimeError", "IndexError", "AttributeError", "ImportError", "StopIteration",
+};
+
+const char* kPythonLiteralList[] = {
+    "True", "False", "None",
+};
+
 QTextCharFormat makeFormat(const QColor& color, bool bold = false, bool italic = false)
 {
     QTextCharFormat format;
@@ -51,17 +88,40 @@ QTextCharFormat makeFormat(const QColor& color, bool bold = false, bool italic =
 
 } // namespace
 
-CSharpHighlighter::CSharpHighlighter(QTextDocument* document)
-    : QSyntaxHighlighter(document)
+CSharpHighlighter::CSharpHighlighter(QTextDocument* document, ScriptLanguage language)
+    : QSyntaxHighlighter(document),
+      m_language(language)
 {
-    for (const char* word : kKeywordList) {
-        m_keywords.insert(QString::fromLatin1(word), Token::Keyword);
-    }
-    for (const char* word : kTypeList) {
-        m_keywords.insert(QString::fromLatin1(word), Token::Type);
-    }
-    for (const char* word : kLiteralList) {
-        m_keywords.insert(QString::fromLatin1(word), Token::Literal);
+    if (language == ScriptLanguage::Lua) {
+        for (const char* word : kLuaKeywordList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Keyword);
+        }
+        for (const char* word : kLuaTypeList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Type);
+        }
+        for (const char* word : kLuaLiteralList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Literal);
+        }
+    } else if (language == ScriptLanguage::Python) {
+        for (const char* word : kPythonKeywordList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Keyword);
+        }
+        for (const char* word : kPythonTypeList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Type);
+        }
+        for (const char* word : kPythonLiteralList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Literal);
+        }
+    } else {
+        for (const char* word : kKeywordList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Keyword);
+        }
+        for (const char* word : kTypeList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Type);
+        }
+        for (const char* word : kLiteralList) {
+            m_keywords.insert(QString::fromLatin1(word), Token::Literal);
+        }
     }
 
     m_formats[int(Token::Comment)] = makeFormat(QColor("#6272a4"), false, true);
@@ -89,6 +149,17 @@ void CSharpHighlighter::formatRange(int start, int length, Token token)
 }
 
 void CSharpHighlighter::highlightBlock(const QString& text)
+{
+    if (m_language == ScriptLanguage::Lua) {
+        highlightLuaBlock(text);
+    } else if (m_language == ScriptLanguage::Python) {
+        highlightPythonBlock(text);
+    } else {
+        highlightCSharpBlock(text);
+    }
+}
+
+void CSharpHighlighter::highlightCSharpBlock(const QString& text)
 {
     const int length = text.length();
     const int previousState = previousBlockState();
@@ -291,6 +362,260 @@ void CSharpHighlighter::highlightBlock(const QString& text)
                 index += match.capturedLength();
                 continue;
             }
+        }
+
+        ++index;
+    }
+
+    setCurrentBlockState(state);
+}
+
+void CSharpHighlighter::highlightLuaBlock(const QString& text)
+{
+    const int length = text.length();
+    int state = previousBlockState();
+    if (state != StateBlockComment && state != StateVerbatimString) {
+        state = StateNormal;
+    }
+
+    int index = 0;
+    if (state == StateBlockComment) {
+        const int end = text.indexOf(QStringLiteral("]]"));
+        if (end < 0) {
+            formatRange(0, length, Token::Comment);
+            setCurrentBlockState(StateBlockComment);
+            return;
+        }
+        formatRange(0, end + 2, Token::Comment);
+        index = end + 2;
+        state = StateNormal;
+    } else if (state == StateVerbatimString) {
+        const int end = text.indexOf(QStringLiteral("]]"));
+        if (end < 0) {
+            formatRange(0, length, Token::String);
+            setCurrentBlockState(StateVerbatimString);
+            return;
+        }
+        formatRange(0, end + 2, Token::String);
+        index = end + 2;
+        state = StateNormal;
+    }
+
+    while (index < length) {
+        const QChar current = text.at(index);
+
+        if (current == QLatin1Char('-') && index + 1 < length
+            && text.at(index + 1) == QLatin1Char('-')) {
+            if (index + 3 < length && text.at(index + 2) == QLatin1Char('[')
+                && text.at(index + 3) == QLatin1Char('[')) {
+                const int close = text.indexOf(QStringLiteral("]]"), index + 4);
+                if (close < 0) {
+                    formatRange(index, length - index, Token::Comment);
+                    state = StateBlockComment;
+                    index = length;
+                    break;
+                }
+                formatRange(index, close + 2 - index, Token::Comment);
+                index = close + 2;
+                continue;
+            }
+            formatRange(index, length - index, Token::Comment);
+            break;
+        }
+
+        if (current == QLatin1Char('[') && index + 1 < length
+            && text.at(index + 1) == QLatin1Char('[')) {
+            const int close = text.indexOf(QStringLiteral("]]"), index + 2);
+            if (close < 0) {
+                formatRange(index, length - index, Token::String);
+                state = StateVerbatimString;
+                index = length;
+                break;
+            }
+            formatRange(index, close + 2 - index, Token::String);
+            index = close + 2;
+            continue;
+        }
+
+        if (current == QLatin1Char('"') || current == QLatin1Char('\'')) {
+            const QChar quote = current;
+            const int start = index;
+            int end = index + 1;
+            bool closed = false;
+            while (end < length) {
+                const QChar c = text.at(end);
+                if (c == QLatin1Char('\\')) {
+                    end += 2;
+                    continue;
+                }
+                if (c == quote) {
+                    closed = true;
+                    break;
+                }
+                ++end;
+            }
+            if (!closed) {
+                formatRange(start, length - start, Token::String);
+                index = length;
+                break;
+            }
+            formatRange(start, end + 1 - start, Token::String);
+            index = end + 1;
+            continue;
+        }
+
+        if (current.isDigit()) {
+            int end = index;
+            while (end < length && (text.at(end).isLetterOrNumber()
+                || text.at(end) == QLatin1Char('_') || text.at(end) == QLatin1Char('.'))) {
+                ++end;
+            }
+            formatRange(index, end - index, Token::Number);
+            index = end;
+            continue;
+        }
+
+        if (current.isLetter() || current == QLatin1Char('_')) {
+            int end = index;
+            while (end < length && (text.at(end).isLetterOrNumber()
+                || text.at(end) == QLatin1Char('_'))) {
+                ++end;
+            }
+            const QString word = text.mid(index, end - index);
+            const auto it = m_keywords.constFind(word);
+            int next = end;
+            while (next < length && text.at(next).isSpace()) ++next;
+            if (it != m_keywords.constEnd()) {
+                formatRange(index, end - index, it.value());
+            } else if (next < length && text.at(next) == QLatin1Char('(')) {
+                formatRange(index, end - index, Token::Function);
+            } else if (!word.isEmpty() && word.at(0).isUpper()) {
+                formatRange(index, end - index, Token::TypeName);
+            }
+            index = end;
+            continue;
+        }
+
+        ++index;
+    }
+
+    setCurrentBlockState(state);
+}
+
+void CSharpHighlighter::highlightPythonBlock(const QString& text)
+{
+    const int length = text.length();
+    int state = previousBlockState();
+    if (state != StateTripleSingle && state != StateTripleDouble) {
+        state = StateNormal;
+    }
+
+    int index = 0;
+    if (state == StateTripleSingle || state == StateTripleDouble) {
+        const QString delimiter = state == StateTripleSingle
+            ? QStringLiteral("'''") : QStringLiteral("\"\"\"");
+        const int end = text.indexOf(delimiter);
+        if (end < 0) {
+            formatRange(0, length, Token::String);
+            setCurrentBlockState(state);
+            return;
+        }
+        formatRange(0, end + 3, Token::String);
+        index = end + 3;
+        state = StateNormal;
+    }
+
+    while (index < length) {
+        const QChar current = text.at(index);
+
+        if (current == QLatin1Char('#')) {
+            formatRange(index, length - index, Token::Comment);
+            break;
+        }
+
+        if (current == QLatin1Char('\'') || current == QLatin1Char('"')) {
+            const QChar quote = current;
+            if (index + 2 < length && text.at(index + 1) == quote && text.at(index + 2) == quote) {
+                const QString delimiter = quote == QLatin1Char('\'')
+                    ? QStringLiteral("'''") : QStringLiteral("\"\"\"");
+                const int close = text.indexOf(delimiter, index + 3);
+                if (close < 0) {
+                    formatRange(index, length - index, Token::String);
+                    state = quote == QLatin1Char('\'') ? StateTripleSingle : StateTripleDouble;
+                    index = length;
+                    break;
+                }
+                formatRange(index, close + 3 - index, Token::String);
+                index = close + 3;
+                continue;
+            }
+            const int start = index;
+            int end = index + 1;
+            bool closed = false;
+            while (end < length) {
+                const QChar c = text.at(end);
+                if (c == QLatin1Char('\\')) {
+                    end += 2;
+                    continue;
+                }
+                if (c == quote) {
+                    closed = true;
+                    break;
+                }
+                ++end;
+            }
+            if (!closed) {
+                formatRange(start, length - start, Token::String);
+                index = length;
+                break;
+            }
+            formatRange(start, end + 1 - start, Token::String);
+            index = end + 1;
+            continue;
+        }
+
+        if (current == QLatin1Char('@') && index + 1 < length
+            && (text.at(index + 1).isLetter() || text.at(index + 1) == QLatin1Char('_'))) {
+            int end = index + 1;
+            while (end < length && (text.at(end).isLetterOrNumber()
+                || text.at(end) == QLatin1Char('_') || text.at(end) == QLatin1Char('.'))) {
+                ++end;
+            }
+            formatRange(index, end - index, Token::Attribute);
+            index = end;
+            continue;
+        }
+
+        if (current.isDigit()) {
+            int end = index;
+            while (end < length && (text.at(end).isLetterOrNumber()
+                || text.at(end) == QLatin1Char('_') || text.at(end) == QLatin1Char('.'))) {
+                ++end;
+            }
+            formatRange(index, end - index, Token::Number);
+            index = end;
+            continue;
+        }
+
+        if (current.isLetter() || current == QLatin1Char('_')) {
+            int end = index;
+            while (end < length && (text.at(end).isLetterOrNumber()
+                || text.at(end) == QLatin1Char('_'))) {
+                ++end;
+            }
+            const QString word = text.mid(index, end - index);
+            const auto it = m_keywords.constFind(word);
+            int next = end;
+            while (next < length && text.at(next).isSpace()) ++next;
+            if (it != m_keywords.constEnd()) {
+                formatRange(index, end - index, it.value());
+            } else if (next < length && text.at(next) == QLatin1Char('(')) {
+                formatRange(index, end - index, Token::Function);
+            } else if (!word.isEmpty() && word.at(0).isUpper()) {
+                formatRange(index, end - index, Token::TypeName);
+            }
+            index = end;
+            continue;
         }
 
         ++index;

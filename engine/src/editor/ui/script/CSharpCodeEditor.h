@@ -7,6 +7,8 @@
 #include <QString>
 #include <QWidget>
 
+#include "ui/script/ScriptLanguage.h"
+
 class QEvent;
 class QMouseEvent;
 class QResizeEvent;
@@ -30,6 +32,8 @@ public:
     void gotoLine(int line, int column = 0, int selectLength = 0);
     void setCodeFontPointSize(int pointSize);
     void setCodeFont(const QString& family, int pointSize, int weight);
+    void setLanguage(ScriptLanguage language);
+    ScriptLanguage language() const { return m_language; }
 
 signals:
     void navigateRequested(const QString& symbol);
@@ -53,6 +57,7 @@ private:
     QString m_codeFontFamily = QStringLiteral("Consolas");
     int m_codeFontPointSize = 11;
     int m_codeFontWeight = 400;
+    ScriptLanguage m_language = ScriptLanguage::CSharp;
 };
 
 } // namespace cakery

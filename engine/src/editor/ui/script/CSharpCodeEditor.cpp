@@ -60,6 +60,30 @@ bool blockEndsWithOpenBrace(const QString& trimmed)
     return trimmed.endsWith(QLatin1Char('{'));
 }
 
+bool luaLineOpensBlock(const QString& trimmed)
+{
+    return blockEndsWithOpenBrace(trimmed)
+        || trimmed.endsWith(QStringLiteral("then"))
+        || trimmed.endsWith(QStringLiteral("do"))
+        || trimmed == QStringLiteral("else")
+        || trimmed == QStringLiteral("repeat")
+        || trimmed.startsWith(QStringLiteral("function "))
+        || trimmed.startsWith(QStringLiteral("local function "))
+        || trimmed.contains(QStringLiteral("= function"));
+}
+
+bool pythonLineOpensBlock(const QString& trimmed)
+{
+    return trimmed.endsWith(QLatin1Char(':'));
+}
+
+bool lineOpensBlock(const QString& trimmed, ScriptLanguage language)
+{
+    if (language == ScriptLanguage::Lua) return luaLineOpensBlock(trimmed);
+    if (language == ScriptLanguage::Python) return pythonLineOpensBlock(trimmed);
+    return blockEndsWithOpenBrace(trimmed);
+}
+
 QChar matchingCloser(QChar character)
 {
     switch (character.unicode()) {
@@ -238,6 +262,11 @@ void CSharpCodeEditor::setCodeFont(const QString& family, int pointSize, int wei
     m_lineNumberArea->update();
 }
 
+void CSharpCodeEditor::setLanguage(ScriptLanguage language)
+{
+    m_language = language;
+}
+
 void CSharpCodeEditor::gotoLine(int line, int column, int selectLength)
 {
     line = qMax(0, line);
@@ -322,7 +351,7 @@ void CSharpCodeEditor::keyPressEvent(QKeyEvent* event)
         const QString before = blockText.left(cursor.positionInBlock());
         const QString after = blockText.mid(cursor.positionInBlock());
         const QString indent = leadingWhitespace(before);
-        const bool opensBrace = blockEndsWithOpenBrace(before.trimmed());
+        const bool opensBrace = lineOpensBlock(before.trimmed(), m_language);
         const QString extra = opensBrace ? QString(m_indentWidth, QLatin1Char(' ')) : QString();
         const bool splitPair = !cursor.hasSelection() && opensBrace
             && after.trimmed().startsWith(QLatin1Char('}'));
