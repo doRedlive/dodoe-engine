@@ -94,8 +94,8 @@ namespace dodoe {
 
         [[nodiscard]] static DODOE_API const char* assetTypeToString(AssetType type);
         [[nodiscard]] static AssetType assetTypeFromString(const String& str);
-        [[nodiscard]] static const char* assetTypeToExtension(AssetType type);
-        [[nodiscard]] static Bool assetTypeIsReadOnly(AssetType type);
+        [[nodiscard]] static DODOE_API const char* assetTypeToExtension(AssetType type);
+        [[nodiscard]] static DODOE_API Bool assetTypeIsReadOnly(AssetType type);
     };
 
 } // dodoe

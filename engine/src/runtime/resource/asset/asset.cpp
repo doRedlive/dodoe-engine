@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "asset.h"
+#include "runtime/resource/asset/asset_type_registry.h"
 #include "runtime/core/meta/serializer/serializer.h"
 
 namespace dodoe {
@@ -98,102 +99,30 @@ namespace dodoe {
     }
 
     const char* Asset::assetTypeToString(AssetType type) {
-        switch (type) {
-            case AssetType::Texture:        return "Texture";
-            case AssetType::Sprite:          return "Sprite";
-            case AssetType::Mesh:           return "Mesh";
-            case AssetType::Material:        return "Material";
-            case AssetType::Anim2DClip:      return "Anim2DClip";
-            case AssetType::AnimatorController: return "AnimatorController";
-            case AssetType::Scene:           return "Scene";
-            case AssetType::Shader:          return "Shader";
-            case AssetType::Script:          return "Script";
-            case AssetType::Tileset:         return "Tileset";
-            case AssetType::Prefab:          return "Prefab";
-            case AssetType::Audio:           return "Audio";
-            case AssetType::InputAction:     return "InputAction";
-            case AssetType::TiledMap:        return "TiledMap";
-            case AssetType::Cubemap:         return "Cubemap";
-            case AssetType::UIDocument:      return "UIDocument";
-            case AssetType::ParticleEffect:   return "ParticleEffect";
-            case AssetType::PhysicsMaterial:  return "PhysicsMaterial";
-            case AssetType::Unknown:
-            default:                         return "Unknown";
-        }
+        const AssetTypeDescriptor* descriptor = FindAssetTypeDescriptor(type);
+        return descriptor != nullptr ? descriptor->name : "Unknown";
     }
 
     AssetType Asset::assetTypeFromString(const String& str) {
-        if (str == "Texture")        return AssetType::Texture;
-        if (str == "Sprite")          return AssetType::Sprite;
-        if (str == "Mesh")           return AssetType::Mesh;
-        if (str == "Material")        return AssetType::Material;
-        if (str == "AnimationClip")   return AssetType::Anim2DClip;
-        if (str == "Anim2DClip")      return AssetType::Anim2DClip;
-        if (str == "AnimatorController") return AssetType::AnimatorController;
-        if (str == "Scene")           return AssetType::Scene;
-        if (str == "Shader")          return AssetType::Shader;
-        if (str == "Script")          return AssetType::Script;
-        if (str == "Tileset")         return AssetType::Tileset;
-        if (str == "Prefab")          return AssetType::Prefab;
-        if (str == "Audio")           return AssetType::Audio;
-        if (str == "InputAction")     return AssetType::InputAction;
-        if (str == "TiledMap")        return AssetType::TiledMap;
-        if (str == "Cubemap")         return AssetType::Cubemap;
-        if (str == "UIDocument")      return AssetType::UIDocument;
-        if (str == "ParticleEffect")   return AssetType::ParticleEffect;
-        if (str == "PhysicsMaterial") return AssetType::PhysicsMaterial;
+        if (str == "AnimationClip") {
+            return AssetType::Anim2DClip;
+        }
+        for (const auto& descriptor : kAssetTypeDescriptors) {
+            if (str == descriptor.name) {
+                return descriptor.type;
+            }
+        }
         return AssetType::Unknown;
     }
 
     const char* Asset::assetTypeToExtension(AssetType type) {
-        switch (type) {
-            case AssetType::Texture:
-            case AssetType::Sprite:          return ".png";
-            case AssetType::Mesh:           return ".obj";
-            case AssetType::Material:        return ".domat";
-            case AssetType::Anim2DClip:      return ".doaniclip";
-            case AssetType::AnimatorController: return ".doanim";
-            case AssetType::Scene:           return ".doscn";
-            case AssetType::Shader:          return ".shader";
-            case AssetType::Script:          return ".cs";
-            case AssetType::Tileset:         return ".tsx";
-            case AssetType::Prefab:          return ".prefab";
-            case AssetType::Audio:           return ".wav";
-            case AssetType::InputAction:     return ".doinput";
-            case AssetType::Cubemap:         return ".docubemap";
-            case AssetType::UIDocument:      return ".doui";
-            case AssetType::ParticleEffect:   return ".dopfx";
-            case AssetType::PhysicsMaterial:  return ".dopmat";
-            case AssetType::Unknown:
-            default:                         return ".asset";
-        }
+        const AssetTypeDescriptor* descriptor = FindAssetTypeDescriptor(type);
+        return descriptor != nullptr ? descriptor->extension : ".asset";
     }
 
     Bool Asset::assetTypeIsReadOnly(AssetType type) {
-        switch (type) {
-            case AssetType::Texture:
-            case AssetType::Sprite:
-            case AssetType::Mesh:
-            case AssetType::Shader:
-            case AssetType::Script:
-            case AssetType::Audio:
-            case AssetType::UIDocument:
-                return true;
-            case AssetType::Material:
-            case AssetType::Anim2DClip:
-            case AssetType::AnimatorController:
-            case AssetType::Scene:
-            case AssetType::Tileset:
-            case AssetType::Prefab:
-            case AssetType::InputAction:
-            case AssetType::Cubemap:
-            case AssetType::ParticleEffect:
-            case AssetType::PhysicsMaterial:
-                return false;
-            case AssetType::Unknown:
-            default:
-                return true;
-        }
+        const AssetTypeDescriptor* descriptor = FindAssetTypeDescriptor(type);
+        return descriptor != nullptr ? descriptor->read_only : true;
     }
 
 } // dodoe

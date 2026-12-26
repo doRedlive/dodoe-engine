@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "asset_manager.h"
+#include "asset_type_registry.h"
 
 #include "runtime/core/project/project.h"
 #include "runtime/core/utils/common.h"
@@ -73,17 +74,17 @@ namespace dodoe {
             ".wav", ".mp3", ".flac", ".ogg"
         };
 
-        const String kSceneExt = ".doscn";
-        const String kPrefabExt = ".prefab";
-        const String kParticleEffectExt = ".dopfx";
-        const String kMaterialExt = ".domat";
-        const String kPhysicsMaterialExt = ".dopmat";
-        const String kAnimClipExt = ".doaniclip";
-        const String kAnimatorControllerExt = ".doanim";
-        const String kTilesetExt = ".tsx";
-        const String kInputActionExt = ".doinput";
-        const String kCubemapExt = ".docubemap";
-        const String kUIDocumentExt = ".doui";
+        const String kSceneExt = Asset::assetTypeToExtension(AssetType::Scene);
+        const String kPrefabExt = Asset::assetTypeToExtension(AssetType::Prefab);
+        const String kParticleEffectExt = Asset::assetTypeToExtension(AssetType::ParticleEffect);
+        const String kMaterialExt = Asset::assetTypeToExtension(AssetType::Material);
+        const String kPhysicsMaterialExt = Asset::assetTypeToExtension(AssetType::PhysicsMaterial);
+        const String kAnimClipExt = Asset::assetTypeToExtension(AssetType::Anim2DClip);
+        const String kAnimatorControllerExt = Asset::assetTypeToExtension(AssetType::AnimatorController);
+        const String kTilesetExt = Asset::assetTypeToExtension(AssetType::Tileset);
+        const String kInputActionExt = Asset::assetTypeToExtension(AssetType::InputAction);
+        const String kCubemapExt = Asset::assetTypeToExtension(AssetType::Cubemap);
+        const String kUIDocumentExt = Asset::assetTypeToExtension(AssetType::UIDocument);
         const String kLegacyUIDocumentExt = ".ui";
     }
 
@@ -812,17 +813,14 @@ namespace dodoe {
         };
 
         const auto text_asset_type_for = [](const String& ext) -> AssetType {
-            if (ext == kSceneExt) return AssetType::Scene;
-            if (ext == kPrefabExt) return AssetType::Prefab;
-            if (ext == kParticleEffectExt) return AssetType::ParticleEffect;
-            if (ext == kMaterialExt) return AssetType::Material;
-            if (ext == kPhysicsMaterialExt) return AssetType::PhysicsMaterial;
-            if (ext == kAnimClipExt) return AssetType::Anim2DClip;
-            if (ext == kAnimatorControllerExt) return AssetType::AnimatorController;
-            if (ext == kTilesetExt) return AssetType::Tileset;
-            if (ext == kInputActionExt) return AssetType::InputAction;
-            if (ext == kCubemapExt) return AssetType::Cubemap;
-            return AssetType::Unknown;
+            const AssetTypeDescriptor* descriptor = FindAssetTypeDescriptorByExtension(ext);
+            if (descriptor == nullptr || descriptor->type == AssetType::UIDocument) {
+                return AssetType::Unknown;
+            }
+            if (descriptor->importer[0] == '\0') {
+                return AssetType::Unknown;
+            }
+            return descriptor->type;
         };
 
         std::size_t done = 0;
