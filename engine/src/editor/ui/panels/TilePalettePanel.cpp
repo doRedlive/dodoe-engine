@@ -548,7 +548,7 @@ TilePalettePanel::TilePalettePanel(EditorWorkspaceContext& context, QWidget* par
     });
 
     m_statusLabel = new QLabel(this);
-    m_statusLabel->setStyleSheet(QStringLiteral("color: #A0A0A0; padding: 4px;"));
+    m_statusLabel->setObjectName(QStringLiteral("tilePaletteStatus"));
     m_statusLabel->setWordWrap(true);
     layout->addWidget(m_statusLabel);
 
@@ -721,7 +721,7 @@ void TilePalettePanel::rebuildTilesets()
         auto* view = new TileTilesetView(pixmap, tileW, tileH, columns, firstGid, margin, spacing);
         view->setToolTip(ToQString(name));
         auto* label = new QLabel(ToQString(name), m_scroll);
-        label->setStyleSheet(QStringLiteral("color: #C8C8C8; font-weight: bold; padding-top: 4px;"));
+        label->setObjectName(QStringLiteral("tilePaletteTilesetLabel"));
         m_tilesetsLayout->insertWidget(m_tilesetsLayout->count() - 1, label);
         m_tilesetsLayout->insertWidget(m_tilesetsLayout->count() - 1, view);
         view->onBrushSelected = [this](int w, int h, DynamicArray<UInt32> gids) {

@@ -24,6 +24,17 @@ void EditorViewRegistry::registerView(const EditorViewDescriptor& descriptor)
     m_views.push_back(descriptor);
 }
 
+void EditorViewRegistry::unregisterView(const QString& viewId)
+{
+    const auto existing = std::find_if(m_views.begin(), m_views.end(),
+        [&viewId](const EditorViewDescriptor& entry) {
+            return entry.viewId == viewId;
+        });
+    if (existing != m_views.end()) {
+        m_views.erase(existing);
+    }
+}
+
 bool EditorViewRegistry::contains(const QString& viewId) const
 {
     return find(viewId) != nullptr;

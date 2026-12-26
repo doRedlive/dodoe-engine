@@ -8,9 +8,26 @@
 
 namespace cakery {
 
+namespace {
+EditorResourceLocator* g_active_locator = nullptr;
+}
+
 EditorResourceLocator::EditorResourceLocator(FsPath packagedRoot)
     : m_packagedRoot(std::move(packagedRoot))
 {
+    g_active_locator = this;
+}
+
+EditorResourceLocator::~EditorResourceLocator()
+{
+    if (g_active_locator == this) {
+        g_active_locator = nullptr;
+    }
+}
+
+const EditorResourceLocator* EditorResourceLocator::Active()
+{
+    return g_active_locator;
 }
 
 void EditorResourceLocator::setProjectRoot(FsPath projectRoot)

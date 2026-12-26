@@ -155,11 +155,15 @@ void ShellViewModel::setGizmoMode(GizmoMode mode)
 
 void ShellViewModel::setGizmoSnap(bool enabled)
 {
+    m_gizmoSnapEnabled = enabled;
     m_view.setGizmoSnap(enabled);
 }
 
 void ShellViewModel::setGizmoSnapStep(float translate, float rotate, float scale)
 {
+    m_snapTranslate = translate;
+    m_snapRotate = rotate;
+    m_snapScale = scale;
     m_view.setGizmoSnapStep(translate, rotate, scale);
 }
 

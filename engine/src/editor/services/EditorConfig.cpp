@@ -87,6 +87,49 @@ String EditorConfig::themePath() const
     return m_builtinDir + "/themes/" + themeName() + ".qss";
 }
 
+bool EditorConfig::gridSnapEnabled() const
+{
+    const dodoe::Json& settings = m_editor.contains("editor") && m_editor["editor"].is_object()
+        ? m_editor["editor"] : m_editor;
+    if (settings.contains("gridSnap") && settings["gridSnap"].is_boolean()) {
+        return settings["gridSnap"].get<bool>();
+    }
+    return false;
+}
+
+float EditorConfig::gridSize() const
+{
+    const dodoe::Json& settings = m_editor.contains("editor") && m_editor["editor"].is_object()
+        ? m_editor["editor"] : m_editor;
+    if (settings.contains("gridSize") && settings["gridSize"].is_number()) {
+        const float value = settings["gridSize"].get<float>();
+        if (value > 0.0f) {
+            return value;
+        }
+    }
+    return 0.25f;
+}
+
+bool EditorConfig::showGizmos() const
+{
+    const dodoe::Json& settings = m_editor.contains("editor") && m_editor["editor"].is_object()
+        ? m_editor["editor"] : m_editor;
+    if (settings.contains("showGizmos") && settings["showGizmos"].is_boolean()) {
+        return settings["showGizmos"].get<bool>();
+    }
+    return true;
+}
+
+int EditorConfig::autoSaveIntervalSec() const
+{
+    const dodoe::Json& settings = m_editor.contains("editor") && m_editor["editor"].is_object()
+        ? m_editor["editor"] : m_editor;
+    if (settings.contains("autoSaveIntervalSec") && settings["autoSaveIntervalSec"].is_number_integer()) {
+        return std::max(0, settings["autoSaveIntervalSec"].get<int>());
+    }
+    return 0;
+}
+
 String EditorConfig::shortcut(const String& action) const
 {
     if (m_editor.contains("shortcuts") && m_editor["shortcuts"].contains(action)) {

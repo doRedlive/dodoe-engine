@@ -212,7 +212,7 @@ private:
     QMenu* m_editorWindowsMenu = nullptr;
     QTimer* m_editorWindowTimer = nullptr;
     DynamicArray<Pair<QString, ads::CDockWidget*>> m_editorWindowDocks;
-    QAction* m_resetLayoutAction = nullptr;
+
     QAction* m_maximizeViewAction = nullptr;
     QTimer* m_layoutAutosaveTimer = nullptr;
     QTimer* m_draftAutosaveTimer = nullptr;
@@ -235,9 +235,7 @@ private:
     QAction* m_centerAction = nullptr;
     QAction* m_worldAction = nullptr;
     QAction* m_localAction = nullptr;
-    float m_snapTranslate = 0.25f;
-    float m_snapRotate = 15.0f;
-    float m_snapScale = 0.1f;
+
     QAction* m_runtimeMenuActions[3] = {nullptr, nullptr, nullptr};
     QAction* m_restartAction = nullptr;
     QAction* m_stepAction = nullptr;

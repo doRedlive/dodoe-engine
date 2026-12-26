@@ -6,6 +6,7 @@
 #include "backend/EditorCamera.h"
 #include "runtime/resource/file/file_system.h"
 #include "runtime/function/world/scene.h"
+#include "runtime/function/world/components/hierarchy_component.h"
 #include "runtime/function/world/components/transform_component.h"
 #include <algorithm>
 #include <cmath>

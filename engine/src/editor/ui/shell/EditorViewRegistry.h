@@ -10,7 +10,6 @@ namespace cakery {
 enum class EditorViewKind {
     Tool,
     Document,
-    Stage,
 };
 
 enum class WorkspaceLayoutMode {
@@ -23,19 +22,18 @@ struct EditorViewDescriptor {
     QString title;
     QString iconName;
     EditorViewKind kind = EditorViewKind::Tool;
-    bool singleton = true;
     bool closable = true;
     bool movable = true;
     bool floatable = true;
     bool pinnable = true;
     bool autoHideable = true;
     bool maximizable = true;
-    bool mainStackHome = false;
 };
 
 class EditorViewRegistry {
 public:
     void registerView(const EditorViewDescriptor& descriptor);
+    void unregisterView(const QString& viewId);
     bool contains(const QString& viewId) const;
     const EditorViewDescriptor* find(const QString& viewId) const;
     const std::vector<EditorViewDescriptor>& views() const { return m_views; }

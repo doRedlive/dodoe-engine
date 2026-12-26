@@ -35,6 +35,10 @@ public:
     GizmoMode gizmoMode() const { return m_gizmoMode; }
     bool isPivotCenter() const { return m_pivotCenter; }
     bool isLocalSpace() const { return m_localSpace; }
+    bool isGizmoSnapEnabled() const { return m_gizmoSnapEnabled; }
+    float gizmoSnapTranslate() const { return m_snapTranslate; }
+    float gizmoSnapRotate() const { return m_snapRotate; }
+    float gizmoSnapScale() const { return m_snapScale; }
     bool hasDocument() const { return m_hasDocument; }
     bool isDirty() const { return m_dirty; }
     bool playDocumentEdited() const;
@@ -107,6 +111,10 @@ private:
     GizmoMode m_gizmoMode = GizmoMode::Translate;
     bool m_pivotCenter = false;
     bool m_localSpace = false;
+    bool m_gizmoSnapEnabled = false;
+    float m_snapTranslate = 0.25f;
+    float m_snapRotate = 15.0f;
+    float m_snapScale = 0.1f;
     bool m_hasDocument = false;
     bool m_dirty = false;
     String m_sceneName;

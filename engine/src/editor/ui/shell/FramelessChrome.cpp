@@ -25,6 +25,7 @@
 #include <QEvent>
 #include <QFrame>
 #include <QGridLayout>
+#include <QHideEvent>
 #include <QHBoxLayout>
 #include <QIcon>
 #include <QLabel>
@@ -145,7 +146,6 @@ EditorDialog::EditorDialog(QWidget* parent, int preferredWidth)
     m_bodyLayout->setSpacing(14);
     scroll->setWidget(body);
     m_shellLayout->addWidget(scroll, 1);
-    qApp->installEventFilter(this);
 }
 
 EditorDialog::~EditorDialog()
@@ -175,7 +175,14 @@ void EditorDialog::showEvent(QShowEvent* event)
         move(avail.center() - QPoint(width() / 2, height() / 2));
     }
     QDialog::showEvent(event);
+    qApp->installEventFilter(this);
     applyWindowsFrameAttributes(this);
+}
+
+void EditorDialog::hideEvent(QHideEvent* event)
+{
+    qApp->removeEventFilter(this);
+    QDialog::hideEvent(event);
 }
 
 void EditorDialog::buildHead(const QString& title, const QString& desc)
@@ -396,6 +403,13 @@ UnsavedChangesDialog::UnsavedChangesDialog(QWidget* parent)
     addButton(tr("Cancel"), QMessageBox::Cancel, QStringLiteral("editorDialogSecondaryButton"));
     addButton(tr("Discard"), QMessageBox::Discard, QStringLiteral("editorDialogSecondaryButton"));
     addButton(tr("Save"), QMessageBox::Save, QStringLiteral("editorDialogPrimaryButton"));
+}
+
+void UnsavedChangesDialog::setMessage(const QString& message)
+{
+    if (auto* label = findChild<QLabel*>(QStringLiteral("unsavedChangesMessage"))) {
+        label->setText(message);
+    }
 }
 
 QMessageBox::StandardButton UnsavedChangesDialog::result() const

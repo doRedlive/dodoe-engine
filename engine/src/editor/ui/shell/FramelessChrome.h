@@ -54,6 +54,7 @@ public:
 
 protected:
     void showEvent(QShowEvent* event) override;
+    void hideEvent(QHideEvent* event) override;
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
@@ -70,6 +71,7 @@ class UnsavedChangesDialog final : public EditorDialog {
 public:
     explicit UnsavedChangesDialog(QWidget* parent);
 
+    void setMessage(const QString& message);
     QMessageBox::StandardButton result() const;
 
 private:

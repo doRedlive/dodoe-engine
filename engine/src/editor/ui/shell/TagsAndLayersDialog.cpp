@@ -78,14 +78,8 @@ namespace cakery {
 
         bodyLayout()->addWidget(sectionLabel(tr("Layers"), this));
 
-        auto* scroll = new QScrollArea(this);
-        scroll->setObjectName(QStringLiteral("pmDlgScroll"));
-        scroll->setWidgetResizable(true);
-        scroll->setFrameShape(QFrame::NoFrame);
-        scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
-        scroll->setMinimumHeight(220);
-        auto* container = new QWidget(scroll);
-        container->setObjectName(QStringLiteral("pmDlgBody"));
+        auto* container = new QWidget(this);
+        container->setObjectName(QStringLiteral("editorDialogBody"));
         auto* form = new QFormLayout(container);
         form->setContentsMargins(0, 0, 0, 0);
         form->setHorizontalSpacing(12);
@@ -99,8 +93,7 @@ namespace cakery {
             m_nameEdits[i] = edit;
         }
 
-        scroll->setWidget(container);
-        bodyLayout()->addWidget(scroll, 2);
+        bodyLayout()->addWidget(container, 2);
 
         auto* footLayout = buildFoot();
         auto* cancel = new QPushButton(tr("Cancel"), this);

@@ -19,20 +19,14 @@
 #include "GameViewPanel.h"
 #include "SceneSurface.h"
 #include "TagsAndLayersDialog.h"
+#include "PhysicsSettingsDialog.h"
 
-#include "presentation/assets/Anim2DClipViewModel.h"
-#include "presentation/assets/AnimatorControllerViewModel.h"
-#include "presentation/assets/MaterialViewModel.h"
-#include "presentation/assets/ParticleEffectViewModel.h"
 #include "presentation/shell/ShellViewModel.h"
 #include "ui/shell/EditorLayoutController.h"
 #include "ui/shell/EditorViewRegistry.h"
-#include "ui/assets/Anim2DClipEditor.h"
-#include "ui/assets/AnimatorControllerEditor.h"
+#include "ui/assets/AssetEditorFactories.h"
 #include "ui/assets/AssetEditorPanel.h"
 #include "ui/assets/AssetEditorRegistry.h"
-#include "ui/assets/MaterialEditor.h"
-#include "ui/assets/ParticleEffectEditor.h"
 #include "ui/common/DocumentRecovery.h"
 #include "ui/common/QtStringInterop.h"
 #include "core/document/EditorDocumentSerializer.h"
@@ -52,6 +46,7 @@
 #include "ui/inspector/EditorRemoteWidget.h"
 
 #include <algorithm>
+#include <functional>
 
 #include <DockAreaWidget.h>
 #include <DockAreaTitleBar.h>
@@ -230,6 +225,9 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     resize(1440, 900);
     setMinimumSize(900, 600);
 
+    m_shellViewModel->setGizmoSnap(m_context.config().gridSnapEnabled());
+    m_shellViewModel->setGizmoSnapStep(m_context.config().gridSize(), 15.0f, 0.1f);
+
     ads::CDockManager::setConfigFlag(ads::CDockManager::OpaqueSplitterResize, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DisableStylesheet, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::AlwaysShowTabs, true);
@@ -265,38 +263,7 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     qApp->installEventFilter(this);
 
     m_assetEditorRegistry = create_scope<AssetEditorRegistry>();
-    m_assetEditorRegistry->registerEditor(QStringLiteral("doanim"),
-        [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
-            return create_scope<AnimatorControllerViewModel>(path);
-        },
-        [](Scope<AssetEditorViewModel> viewModel, EditorWorkspaceContext& context,
-           QWidget* parent) -> AssetEditorPanel* {
-            return new AnimatorControllerEditor(std::move(viewModel), context, parent);
-        });
-    m_assetEditorRegistry->registerEditor(QStringLiteral("doaniclip"),
-        [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
-            return create_scope<Anim2DClipViewModel>(path);
-        },
-        [](Scope<AssetEditorViewModel> viewModel, EditorWorkspaceContext& context,
-           QWidget* parent) -> AssetEditorPanel* {
-            return new Anim2DClipEditor(std::move(viewModel), context, parent);
-        });
-    m_assetEditorRegistry->registerEditor(QStringLiteral("domat"),
-        [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
-            return create_scope<MaterialViewModel>(path);
-        },
-        [](Scope<AssetEditorViewModel> viewModel, EditorWorkspaceContext& context,
-           QWidget* parent) -> AssetEditorPanel* {
-            return new MaterialEditor(std::move(viewModel), context, parent);
-        });
-    m_assetEditorRegistry->registerEditor(QStringLiteral("dopfx"),
-        [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
-            return create_scope<ParticleEffectViewModel>(path);
-        },
-        [](Scope<AssetEditorViewModel> viewModel, EditorWorkspaceContext& context,
-           QWidget* parent) -> AssetEditorPanel* {
-            return new ParticleEffectEditor(std::move(viewModel), context, parent);
-        });
+    RegisterBuiltinAssetEditors(*m_assetEditorRegistry);
 
     createTitleBar();
     createMenus();
@@ -381,8 +348,8 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
                     message += ToQString(diagnostic.code) + QStringLiteral(": ");
                 }
                 message += ToQString(diagnostic.message);
-                m_console->append(diagnostic.severity == 0 ? ConsoleLogLevel::Error
-                                      : diagnostic.severity == 1 ? ConsoleLogLevel::Warning
+                m_console->append(diagnostic.severity == ScriptDiagnosticSeverity::Error ? ConsoleLogLevel::Error
+                                      : diagnostic.severity == ScriptDiagnosticSeverity::Warning ? ConsoleLogLevel::Warning
                                                                  : ConsoleLogLevel::Info,
                                   message, QStringLiteral("Scripts"));
             }
@@ -419,6 +386,10 @@ EditorWindow::~EditorWindow()
 
 void EditorWindow::createMenus()
 {
+    const auto configuredShortcut = [this](const char* key, const QKeySequence& fallback) {
+        const String configured = m_context.config().shortcut(String(key));
+        return configured.empty() ? fallback : QKeySequence(ToQString(configured));
+    };
     auto* file = m_menuBar->addMenu(tr("File"));
     auto* open = file->addAction(tr("Open Project..."));
     connect(open, &QAction::triggered, this, [this]() {
@@ -427,7 +398,7 @@ void EditorWindow::createMenus()
     });
 
     auto* save = file->addAction(tr("Save Scene"));
-    save->setShortcut(QKeySequence::Save);
+    save->setShortcut(configuredShortcut("scene.save", QKeySequence(QKeySequence::Save)));
     connect(save, &QAction::triggered, this, [this]() {
         if (!m_shellViewModel->hasDocument()) {
             return;
@@ -489,10 +460,10 @@ void EditorWindow::createMenus()
 
     auto* edit = m_menuBar->addMenu(tr("Edit"));
     m_undoAction = edit->addAction(tr("Undo"));
-    m_undoAction->setShortcut(QKeySequence::Undo);
+    m_undoAction->setShortcut(configuredShortcut("edit.undo", QKeySequence(QKeySequence::Undo)));
     connect(m_undoAction, &QAction::triggered, this, [this]() { m_shellViewModel->undo(); });
     m_redoAction = edit->addAction(tr("Redo"));
-    m_redoAction->setShortcut(QKeySequence::Redo);
+    m_redoAction->setShortcut(configuredShortcut("edit.redo", QKeySequence(QKeySequence::Redo)));
     connect(m_redoAction, &QAction::triggered, this, [this]() { m_shellViewModel->redo(); });
 
     auto* gameObject = m_menuBar->addMenu(tr("GameObject"));
@@ -554,6 +525,13 @@ void EditorWindow::createMenus()
     auto* tagsAndLayers = m_settingsMenu->addAction(tr("Tags and Layers..."));
     connect(tagsAndLayers, &QAction::triggered, this, [this]() {
         TagsAndLayersDialog dialog(this);
+        dialog.exec();
+        if (m_inspector) m_inspector->refresh();
+        if (m_hierarchy) m_hierarchy->refresh();
+    });
+    auto* physicsSettings = m_settingsMenu->addAction(tr("Physics..."));
+    connect(physicsSettings, &QAction::triggered, this, [this]() {
+        PhysicsSettingsDialog dialog(this);
         dialog.exec();
     });
     createToolsMenu();
@@ -819,7 +797,6 @@ void EditorWindow::registerViews()
     scene.pinnable = false;
     scene.autoHideable = false;
     scene.maximizable = true;
-    scene.mainStackHome = true;
     registerView(scene, m_sceneDock);
 
     if (m_gameDock) {
@@ -833,7 +810,6 @@ void EditorWindow::registerViews()
         game.pinnable = false;
         game.autoHideable = false;
         game.maximizable = true;
-        game.mainStackHome = true;
         registerView(game, m_gameDock);
     }
 
@@ -867,7 +843,6 @@ void EditorWindow::registerViews()
     script.pinnable = true;
     script.autoHideable = false;
     script.maximizable = true;
-    script.mainStackHome = true;
     registerView(script, m_scriptDock);
 }
 
@@ -1080,23 +1055,21 @@ bool EditorWindow::closeView(const QString& viewId)
     }
     if (AssetEditorPanel* editor = m_assetEditors.value(viewId, nullptr)) {
         if (editor->isDirty()) {
-            QMessageBox box(this);
-            box.setIcon(QMessageBox::Question);
-            box.setWindowTitle(tr("Close Asset Editor"));
-            box.setText(tr("\"%1\" has unsaved changes.")
-                            .arg(QFileInfo(editor->assetPath()).fileName()));
-            QPushButton* saveButton = box.addButton(tr("Save"), QMessageBox::AcceptRole);
-            QPushButton* discardButton = box.addButton(tr("Discard"), QMessageBox::DestructiveRole);
-            box.addButton(tr("Cancel"), QMessageBox::RejectRole);
-            box.setDefaultButton(saveButton);
-            box.exec();
-            if (box.clickedButton() == saveButton) {
+            UnsavedChangesDialog dialog(this);
+            dialog.setWindowTitle(tr("Close Asset Editor"));
+            dialog.setMessage(tr("\"%1\" has unsaved changes.")
+                                  .arg(QFileInfo(editor->assetPath()).fileName()));
+            dialog.adjustSize();
+            dialog.move(frameGeometry().center() - dialog.rect().center());
+            dialog.exec();
+            const auto choice = dialog.result();
+            if (choice == QMessageBox::Save) {
                 if (!editor->save()) {
                     QMessageBox::warning(this, tr("Save Asset"),
                         tr("Could not save \"%1\".").arg(editor->assetPath()));
                     return false;
                 }
-            } else if (box.clickedButton() != discardButton) {
+            } else if (choice != QMessageBox::Discard) {
                 return false;
             }
         }
@@ -1104,7 +1077,16 @@ bool EditorWindow::closeView(const QString& viewId)
     if (m_maximizedViewId == viewId) {
         restoreMaximizedView();
     }
+    const bool isAssetEditor = m_assetEditors.contains(viewId);
     dock->closeDockWidget();
+    if (isAssetEditor) {
+        m_assetEditors.remove(viewId);
+        m_viewDocks.remove(viewId);
+        if (m_viewRegistry) {
+            m_viewRegistry->unregisterView(viewId);
+        }
+        dock->deleteDockWidget();
+    }
     QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
     return true;
 }
@@ -1236,7 +1218,7 @@ void EditorWindow::applyLayoutModeCapabilities()
             if (!button) {
                 continue;
             }
-            const bool topLevel = container->topLevelDockArea() == area;
+            const bool topLevel = area->isTopLevelArea();
             const bool show = collapsible && (area->isAutoHide() || !(topLevel && containerFloating));
             button->setVisible(show);
         }
@@ -1456,7 +1438,6 @@ ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QSt
     descriptor.pinnable = true;
     descriptor.autoHideable = false;
     descriptor.maximizable = true;
-    descriptor.mainStackHome = true;
     registerView(descriptor, dock);
 
     m_dockManager->addDockWidgetTabToArea(dock, m_sceneDock->dockAreaWidget());
@@ -1502,8 +1483,8 @@ void EditorWindow::populateLayoutMenu(QMenu* menu)
 
     auto* defaultLayoutAction = menu->addAction(tr("Default Layout"));
     connect(defaultLayoutAction, &QAction::triggered, this, [this]() {
+        setLayoutMode(WorkspaceLayoutMode::Classic);
         m_currentPresetName.clear();
-        m_layoutMode = WorkspaceLayoutMode::Classic;
         resetLayout();
     });
 
@@ -1540,9 +1521,6 @@ void EditorWindow::populateLayoutMenu(QMenu* menu)
     connect(saveAsAction, &QAction::triggered, this, &EditorWindow::saveLayoutPresetAs);
 
     auto* resetAction = menu->addAction(tr("Reset Layout"));
-    if (menu == m_layoutMenu) {
-        m_resetLayoutAction = resetAction;
-    }
     connect(resetAction, &QAction::triggered, this, [this]() {
         m_currentPresetName.clear();
         resetLayout();
@@ -1992,14 +1970,15 @@ void EditorWindow::buildSnapMenu()
     menu->clear();
     auto* enabled = menu->addAction(tr("Snap Enabled"));
     enabled->setCheckable(true);
-    enabled->setChecked(m_gridSnapAction && m_gridSnapAction->isChecked());
+    enabled->setChecked(m_shellViewModel->isGizmoSnapEnabled());
     connect(enabled, &QAction::triggered, this, [this](bool checked) {
         if (m_gridSnapAction) m_gridSnapAction->setChecked(checked);
         m_shellViewModel->setGizmoSnap(checked);
     });
     menu->addSeparator();
     const auto addStepSubmenu = [this, menu](const QString& title, const QList<float>& values,
-                                             float current, float& field, const QString& suffix) {
+                                             float current, const QString& suffix,
+                                             const std::function<void(float)>& apply) {
         auto* submenu = menu->addMenu(title);
         auto* group = new QActionGroup(submenu);
         group->setExclusive(true);
@@ -2010,17 +1989,34 @@ void EditorWindow::buildSnapMenu()
             action->setCheckable(true);
             action->setChecked(std::abs(current - value) < 1e-4f);
             group->addAction(action);
-            connect(action, &QAction::triggered, this, [this, fieldPtr = &field, value]() {
-                *fieldPtr = value;
-                m_shellViewModel->setGizmoSnapStep(m_snapTranslate, m_snapRotate, m_snapScale);
+            connect(action, &QAction::triggered, this, [this, value, apply]() {
+                if (apply) {
+                    apply(value);
+                } else {
+                    m_shellViewModel->setGizmoSnapStep(
+                        value, m_shellViewModel->gizmoSnapRotate(), m_shellViewModel->gizmoSnapScale());
+                }
             });
         }
     };
-    addStepSubmenu(tr("Move Step"), {0.1f, 0.25f, 0.5f, 1.0f, 2.0f}, m_snapTranslate, m_snapTranslate,
-                   QString());
-    addStepSubmenu(tr("Rotate Step"), {5.0f, 15.0f, 30.0f, 45.0f, 90.0f}, m_snapRotate, m_snapRotate,
-                   QStringLiteral("\u00b0"));
-    addStepSubmenu(tr("Scale Step"), {0.05f, 0.1f, 0.25f, 0.5f}, m_snapScale, m_snapScale, QString());
+    addStepSubmenu(tr("Move Step"), {0.1f, 0.25f, 0.5f, 1.0f, 2.0f},
+                   m_shellViewModel->gizmoSnapTranslate(), QString(),
+                   [this](float value) {
+                       m_shellViewModel->setGizmoSnapStep(
+                           value, m_shellViewModel->gizmoSnapRotate(), m_shellViewModel->gizmoSnapScale());
+                   });
+    addStepSubmenu(tr("Rotate Step"), {5.0f, 15.0f, 30.0f, 45.0f, 90.0f},
+                   m_shellViewModel->gizmoSnapRotate(), QStringLiteral("\u00b0"),
+                   [this](float value) {
+                       m_shellViewModel->setGizmoSnapStep(
+                           m_shellViewModel->gizmoSnapTranslate(), value, m_shellViewModel->gizmoSnapScale());
+                   });
+    addStepSubmenu(tr("Scale Step"), {0.05f, 0.1f, 0.25f, 0.5f},
+                   m_shellViewModel->gizmoSnapScale(), QString(),
+                   [this](float value) {
+                       m_shellViewModel->setGizmoSnapStep(
+                           m_shellViewModel->gizmoSnapTranslate(), m_shellViewModel->gizmoSnapRotate(), value);
+                   });
 }
 
 void EditorWindow::updateGizmoHandleActions()
@@ -2122,6 +2118,7 @@ void EditorWindow::createToolbar()
     auto* snapGroup = makeToolbarGroup(m_editorToolbar);
     m_gridSnapAction = new QAction(editorThemedIcon(QStringLiteral("magnet.svg")), tr("Snap"), this);
     m_gridSnapAction->setCheckable(true);
+    m_gridSnapAction->setChecked(m_shellViewModel->isGizmoSnapEnabled());
     m_gridSnapAction->setToolTip(tr("Toggle snapping (hold Ctrl while dragging to snap temporarily)"));
     connect(m_gridSnapAction, &QAction::triggered, this, [this](bool checked) {
         m_shellViewModel->setGizmoSnap(checked);
@@ -2233,6 +2230,13 @@ void EditorWindow::createToolbar()
     auto* tagsAndLayersEntry = m_toolbarSettingsMenu->addAction(tr("Tags and Layers..."));
     connect(tagsAndLayersEntry, &QAction::triggered, this, [this]() {
         TagsAndLayersDialog dialog(this);
+        dialog.exec();
+        if (m_inspector) m_inspector->refresh();
+        if (m_hierarchy) m_hierarchy->refresh();
+    });
+    auto* physicsSettingsEntry = m_toolbarSettingsMenu->addAction(tr("Physics..."));
+    connect(physicsSettingsEntry, &QAction::triggered, this, [this]() {
+        PhysicsSettingsDialog dialog(this);
         dialog.exec();
     });
     QToolButton* settingsButton = makeMenuButton(m_editorToolbar, QStringLiteral("settings.svg"),

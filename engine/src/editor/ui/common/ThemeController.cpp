@@ -66,6 +66,10 @@ void ThemeController::apply(const String& themeName)
     }
 
     QString styleSheet = QString::fromUtf8(baseFile.readAll());
+    QFile workspaceFile(ToQString(m_resources.resolve("editor://themes/cakery-workspace.qss").string()));
+    if (workspaceFile.open(QFile::ReadOnly | QFile::Text)) {
+        styleSheet += QStringLiteral("\n") + QString::fromUtf8(workspaceFile.readAll());
+    }
     if (normalized != QStringLiteral("cakery-dark")) {
         const auto overridePath = m_resources.resolve(
             (String("editor://themes/") + ToDodoeString(normalized) + ".qss").c_str());
@@ -74,17 +78,15 @@ void ThemeController::apply(const String& themeName)
             styleSheet += QStringLiteral("\n") + QString::fromUtf8(overrideFile.readAll());
         }
     }
-    if (normalized == QStringLiteral("cakery-dark") || normalized == QStringLiteral("cakery-color")) {
-        QFile workspaceFile(ToQString(m_resources.resolve("editor://themes/cakery-workspace.qss").string()));
-        if (workspaceFile.open(QFile::ReadOnly | QFile::Text)) {
-            styleSheet += QStringLiteral("\n") + QString::fromUtf8(workspaceFile.readAll());
-        }
-    }
     QFile commonFile(ToQString(m_resources.resolve("editor://themes/cakery-common.qss").string()));
     if (commonFile.open(QFile::ReadOnly | QFile::Text)) {
         QString commonStyle = QString::fromUtf8(commonFile.readAll());
-        const QString chevronPath = QDir::fromNativeSeparators(
-            QDir(QApplication::applicationDirPath()).filePath("resources/pictures/Icons/chevron-down.svg"));
+        FsPath chevronResource = m_resources.resolve("editor://icons/chevron-down.svg");
+        QString chevronPath = QDir::fromNativeSeparators(ToQString(chevronResource.string()));
+        if (chevronResource.empty()) {
+            chevronPath = QDir::fromNativeSeparators(
+                QDir(QApplication::applicationDirPath()).filePath("resources/pictures/Icons/chevron-down.svg"));
+        }
         commonStyle.replace(QStringLiteral("@CHEVRON_DOWN@"), chevronPath);
         styleSheet += QStringLiteral("\n") + commonStyle;
     }

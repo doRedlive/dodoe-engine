@@ -26,6 +26,10 @@ public:
     int scriptFontWeight() const;
     String defaultLayoutName() const;
     String themePath() const;
+    bool gridSnapEnabled() const;
+    float gridSize() const;
+    bool showGizmos() const;
+    int autoSaveIntervalSec() const;
     String builtinDir() const { return m_builtinDir; }
 
     String shortcut(const String& action) const;

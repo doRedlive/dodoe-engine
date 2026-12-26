@@ -13,6 +13,9 @@
 #include <QSize>
 #include <QStringList>
 
+#include "services/EditorResourceLocator.h"
+#include "ui/common/QtStringInterop.h"
+
 namespace cakery {
 
 inline QIcon editorIcon(const QString& fileName)
@@ -20,8 +23,18 @@ inline QIcon editorIcon(const QString& fileName)
     static QHash<QString, QIcon> cache;
     const auto cached = cache.constFind(fileName);
     if (cached != cache.constEnd()) return cached.value();
-    const QString path = QDir(QApplication::applicationDirPath())
-        .filePath(QStringLiteral("resources/pictures/Icons/") + fileName);
+    QString path;
+    if (const EditorResourceLocator* locator = EditorResourceLocator::Active()) {
+        const FsPath resolved = locator->resolve(
+            String("editor://icons/") + ToDodoeString(fileName));
+        if (!resolved.empty()) {
+            path = ToQString(resolved.string());
+        }
+    }
+    if (path.isEmpty()) {
+        path = QDir(QApplication::applicationDirPath())
+            .filePath(QStringLiteral("resources/pictures/Icons/") + fileName);
+    }
     const QIcon icon(path);
     cache.insert(fileName, icon);
     return icon;
@@ -112,7 +125,8 @@ inline QIcon editorAssetIcon(const QString& type, const QString& path, bool dire
 {
     if (directory) return editorThemedIcon(QStringLiteral("folder.svg"));
     const QString ext = QFileInfo(path).suffix().toLower();
-    if (ext == QStringLiteral("cs")) return editorThemedIcon(QStringLiteral("code.svg"));
+    if (ext == QStringLiteral("cs") || ext == QStringLiteral("lua") || ext == QStringLiteral("py"))
+        return editorThemedIcon(QStringLiteral("code.svg"));
     if (type == QStringLiteral("Texture") || type == QStringLiteral("Sprite")
         || QStringList{"png", "jpg", "jpeg", "bmp", "tga", "psd", "hdr"}.contains(ext))
         return editorThemedIcon(QStringLiteral("image.svg"));

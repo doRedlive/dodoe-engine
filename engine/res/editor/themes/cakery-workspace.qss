@@ -428,3 +428,23 @@ QWidget[editorWorkspace="true"] ads--CAutoHideTab[activeTab="true"] { background
 QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer,
 QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer #autoHideDockArea,
 QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer ads--CDockWidget { background: #21222c; border-color: #44475a; }
+
+/* Shared editor content surfaces (asset editors, game view, inspector arrays). */
+QWidget#assetEditorPanel, QWidget#gameViewPanel { background: palette(window); color: palette(window-text); }
+QLabel#assetEditorTitle { font-weight: 600; }
+QLabel#assetEditorHint { color: palette(placeholder-text); }
+QWidget#assetEditorSection { background: palette(base); border: 1px solid palette(mid); border-radius: 6px; }
+QSplitter#assetEditorSplitter::handle { background: palette(mid); }
+QWidget#inspectorArrayField { background: transparent; }
+QWidget#inspectorArrayRow { background: transparent; }
+QLabel#inspectorArrayIndex { color: palette(placeholder-text); }
+QLabel#inspectorMutedLabel { color: palette(placeholder-text); }
+QLabel#inspectorRemoteHelp[level="error"] { color: #ff5555; }
+QLabel#inspectorRemoteHelp[level="warning"] { color: #f1fa8c; }
+QLabel#inspectorRemoteHelp[level="info"] { color: #50fa7b; }
+QLabel#tilePaletteStatus { color: palette(placeholder-text); padding: 4px; }
+QLabel#tilePaletteTilesetLabel { color: palette(text); font-weight: bold; padding-top: 4px; }
+QWidget#gameViewportHost { background: #191a21; }
+QWidget#gameViewportHost[playState="playing"] { border: 2px solid #50fa7b; }
+QWidget#gameViewportHost[playState="paused"] { border: 2px solid #f1fa8c; }
+QWidget#gameViewportHost[playState="edit"] { border: 0; }
