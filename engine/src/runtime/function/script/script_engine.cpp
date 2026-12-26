@@ -204,6 +204,11 @@ namespace dodoe {
         }
     }
 
+    String ScriptEngine::lastBuildOutput() const {
+        std::lock_guard<std::mutex> lock(m_build_output_mutex);
+        return m_last_build_output;
+    }
+
     Bool ScriptEngine::buildAppAssembly() {
         DO_PROFILE_SCOPE_CATEGORY("ScriptEngine::buildAppAssembly", "script");
         const auto active_project = Project::ActiveProject();
@@ -214,11 +219,16 @@ namespace dodoe {
         std::error_code cacheError;
         fs::remove(ScriptFingerprintCachePath(), cacheError);
 #endif
-        if (PlatformTool::BuildCSharpAssembly(Project::AssetDirectory(), Project::BinariesDirectory(), active_project->config().name)) {
-            m_last_build_output = PlatformTool::LastBuildOutput();
+        String output;
+        const Bool built = PlatformTool::BuildCSharpAssembly(
+            Project::AssetDirectory(), Project::BinariesDirectory(), active_project->config().name, &output);
+        {
+            std::lock_guard<std::mutex> lock(m_build_output_mutex);
+            m_last_build_output = output;
+        }
+        if (built) {
             return true;
         }
-        m_last_build_output = PlatformTool::LastBuildOutput();
         DO_ERROR("ScriptEngine build script assembly failed!");
         return false;
     }

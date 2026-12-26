@@ -226,18 +226,6 @@
     X(native_DecalRendererComponent_edge_fade_set, void, (uint64_t e, float v), e, v) \
     X(native_DecalRendererComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_DecalRendererComponent_enabled_set, void, (uint64_t e, bool v), e, v) \
-    X(native_FoliageRendererInstance_position_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_FoliageRendererInstance_position_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_FoliageRendererInstance_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_FoliageRendererInstance_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_FoliageRendererInstance_scale_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_FoliageRendererInstance_scale_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_FoliageRendererInstance_color_tint_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
-    X(native_FoliageRendererInstance_color_tint_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
-    X(native_FoliageRendererInstance_wind_phase_get, float, (uint64_t e), e) \
-    X(native_FoliageRendererInstance_wind_phase_set, void, (uint64_t e, float v), e, v) \
-    X(native_FoliageRendererInstance_variation_get, float, (uint64_t e), e) \
-    X(native_FoliageRendererInstance_variation_set, void, (uint64_t e, float v), e, v) \
     X(native_FoliageRendererComponent_mesh_get, int, (uint64_t e), e) \
     X(native_FoliageRendererComponent_mesh_set, void, (uint64_t e, int v), e, v) \
     X(native_FoliageRendererComponent_visible_get, bool, (uint64_t e), e) \
@@ -250,14 +238,6 @@
     X(native_HierarchyComponent_parent_uuid_set, void, (uint64_t e, uint64_t v), e, v) \
     X(native_HierarchyComponent_child_count_get, int, (uint64_t e), e) \
     X(native_HierarchyComponent_child_count_set, void, (uint64_t e, int v), e, v) \
-    X(native_InstancedMeshRendererInstance_position_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_position_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_rotation_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_rotation_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_scale_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_scale_set, void, (uint64_t e, float x, float y, float z), e, x, y, z) \
-    X(native_InstancedMeshRendererInstance_color_tint_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
-    X(native_InstancedMeshRendererInstance_color_tint_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
     X(native_InstancedMeshRendererComponent_mesh_get, int, (uint64_t e), e) \
     X(native_InstancedMeshRendererComponent_mesh_set, void, (uint64_t e, int v), e, v) \
     X(native_InstancedMeshRendererComponent_section_index_get, int, (uint64_t e), e) \

@@ -19,7 +19,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<AnimationDriveModeComponent>("AnimationDriveModeComponent");
     }
     {
@@ -33,7 +32,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<AnimatorComponent>("AnimatorComponent");
     }
     {
@@ -53,7 +51,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<AudioSourceComponent>("AudioSourceComponent");
     }
     {
@@ -68,7 +65,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<BoneAttachmentComponent>("BoneAttachmentComponent");
     }
     {
@@ -96,7 +92,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<BoxColliderComponent>("BoxColliderComponent");
     }
     {
@@ -117,7 +112,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CameraComponent>("CameraComponent");
     }
     {
@@ -147,7 +141,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CapsuleColliderComponent>("CapsuleColliderComponent");
     }
     {
@@ -164,7 +157,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CircleRendererComponent>("CircleRendererComponent");
     }
     {
@@ -191,7 +183,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<BoxCollider2DComponent>("BoxCollider2DComponent");
     }
     {
@@ -218,7 +209,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CircleCollider2DComponent>("CircleCollider2DComponent");
     }
     {
@@ -247,7 +237,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CapsuleCollider2DComponent>("CapsuleCollider2DComponent");
     }
     {
@@ -268,7 +257,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<EdgeCollider2DComponent>("EdgeCollider2DComponent");
     }
     {
@@ -293,7 +281,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<PolygonCollider2DComponent>("PolygonCollider2DComponent");
     }
     {
@@ -319,7 +306,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<ConvexHullColliderComponent>("ConvexHullColliderComponent");
     }
     {
@@ -349,7 +335,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<CylinderColliderComponent>("CylinderColliderComponent");
     }
     {
@@ -371,7 +356,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<DecalRendererComponent>("DecalRendererComponent");
     }
     {
@@ -393,7 +377,6 @@ void RegisterGeneratedComponents(py::module_& m) {
 
     CustomizeComponentBinding(cls);
 
-    RegisterComponentType<FoliageRendererInstance>("FoliageRendererInstance");
     }
     {
     py::class_<FoliageRendererComponent> cls(m, "FoliageRendererComponent");
@@ -408,7 +391,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<FoliageRendererComponent>("FoliageRendererComponent");
     }
     {
@@ -420,7 +402,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<HierarchyComponent>("HierarchyComponent");
     }
     {
@@ -438,7 +419,6 @@ void RegisterGeneratedComponents(py::module_& m) {
 
     CustomizeComponentBinding(cls);
 
-    RegisterComponentType<InstancedMeshRendererInstance>("InstancedMeshRendererInstance");
     }
     {
     py::class_<InstancedMeshRendererComponent> cls(m, "InstancedMeshRendererComponent");
@@ -453,7 +433,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<InstancedMeshRendererComponent>("InstancedMeshRendererComponent");
     }
     {
@@ -473,7 +452,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<DistanceJoint2DComponent>("DistanceJoint2DComponent");
     }
     {
@@ -491,7 +469,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<FixedJoint2DComponent>("FixedJoint2DComponent");
     }
     {
@@ -517,7 +494,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<RevoluteJoint2DComponent>("RevoluteJoint2DComponent");
     }
     {
@@ -545,7 +521,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<SliderJoint2DComponent>("SliderJoint2DComponent");
     }
     {
@@ -577,7 +552,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<WheelJoint2DComponent>("WheelJoint2DComponent");
     }
     {
@@ -621,7 +595,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<Joint3DComponent>("Joint3DComponent");
     }
     {
@@ -634,7 +607,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<DirectionalLightComponent>("DirectionalLightComponent");
     }
     {
@@ -651,7 +623,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<PointLightComponent>("PointLightComponent");
     }
     {
@@ -672,7 +643,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<SpotLightComponent>("SpotLightComponent");
     }
     {
@@ -689,7 +659,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<LineRendererComponent>("LineRendererComponent");
     }
     {
@@ -718,7 +687,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<MeshColliderComponent>("MeshColliderComponent");
     }
     {
@@ -734,7 +702,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<MeshRendererComponent>("MeshRendererComponent");
     }
     {
@@ -752,7 +719,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<ParticleEmitterComponent>("ParticleEmitterComponent");
     }
     {
@@ -770,7 +736,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<PrefabInstanceComponent>("PrefabInstanceComponent");
     }
     {
@@ -783,7 +748,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<PythonScriptComponent>("PythonScriptComponent");
     }
     {
@@ -798,7 +762,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<RectRendererComponent>("RectRendererComponent");
     }
     {
@@ -815,7 +778,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<Rigidbody2DComponent>("Rigidbody2DComponent");
     }
     {
@@ -842,7 +804,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<RigidbodyComponent>("RigidbodyComponent");
     }
     {
@@ -854,7 +815,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<SkyLightComponent>("SkyLightComponent");
     }
     {
@@ -882,7 +842,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<SphereColliderComponent>("SphereColliderComponent");
     }
     {
@@ -904,7 +863,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<SpriteRendererComponent>("SpriteRendererComponent");
     }
     {
@@ -915,7 +873,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<TagComponent>("TagComponent");
     }
     {
@@ -942,7 +899,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<TileLayerComponent>("TileLayerComponent");
     }
     {
@@ -961,7 +917,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<TilemapComponent>("TilemapComponent");
     }
     {
@@ -976,7 +931,6 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
     RegisterComponentType<TransformComponent>("TransformComponent");
     }
 }

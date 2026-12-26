@@ -1145,66 +1145,6 @@ internal static unsafe partial class NativeCalls
         b->native_DecalRendererComponent_enabled_set(entityId, v);
     }
 
-    internal static Vector3f FoliageRendererInstance_Position_Get(ulong entityId)
-    {
-        float x, y, z; b->native_FoliageRendererInstance_position_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void FoliageRendererInstance_Position_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_FoliageRendererInstance_position_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Vector3f FoliageRendererInstance_Rotation_Get(ulong entityId)
-    {
-        float x, y, z; b->native_FoliageRendererInstance_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void FoliageRendererInstance_Rotation_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_FoliageRendererInstance_rotation_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Vector3f FoliageRendererInstance_Scale_Get(ulong entityId)
-    {
-        float x, y, z; b->native_FoliageRendererInstance_scale_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void FoliageRendererInstance_Scale_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_FoliageRendererInstance_scale_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Color FoliageRendererInstance_ColorTint_Get(ulong entityId)
-    {
-        float r, g, bl, a; b->native_FoliageRendererInstance_color_tint_get(entityId, &r, &g, &bl, &a); return new Color(r, g, bl, a);
-    }
-
-    internal static void FoliageRendererInstance_ColorTint_Set(ulong entityId, ref Color v)
-    {
-        b->native_FoliageRendererInstance_color_tint_set(entityId, v.r, v.g, v.b, v.a);
-    }
-
-    internal static float FoliageRendererInstance_WindPhase_Get(ulong entityId)
-    {
-        return b->native_FoliageRendererInstance_wind_phase_get(entityId);
-    }
-
-    internal static void FoliageRendererInstance_WindPhase_Set(ulong entityId, float v)
-    {
-        b->native_FoliageRendererInstance_wind_phase_set(entityId, v);
-    }
-
-    internal static float FoliageRendererInstance_Variation_Get(ulong entityId)
-    {
-        return b->native_FoliageRendererInstance_variation_get(entityId);
-    }
-
-    internal static void FoliageRendererInstance_Variation_Set(ulong entityId, float v)
-    {
-        b->native_FoliageRendererInstance_variation_set(entityId, v);
-    }
-
     internal static int FoliageRendererComponent_Mesh_Get(ulong entityId)
     {
         return b->native_FoliageRendererComponent_mesh_get(entityId);
@@ -1263,46 +1203,6 @@ internal static unsafe partial class NativeCalls
     internal static void HierarchyComponent_ChildCount_Set(ulong entityId, int v)
     {
         b->native_HierarchyComponent_child_count_set(entityId, v);
-    }
-
-    internal static Vector3f InstancedMeshRendererInstance_Position_Get(ulong entityId)
-    {
-        float x, y, z; b->native_InstancedMeshRendererInstance_position_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void InstancedMeshRendererInstance_Position_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_InstancedMeshRendererInstance_position_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Vector3f InstancedMeshRendererInstance_Rotation_Get(ulong entityId)
-    {
-        float x, y, z; b->native_InstancedMeshRendererInstance_rotation_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void InstancedMeshRendererInstance_Rotation_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_InstancedMeshRendererInstance_rotation_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Vector3f InstancedMeshRendererInstance_Scale_Get(ulong entityId)
-    {
-        float x, y, z; b->native_InstancedMeshRendererInstance_scale_get(entityId, &x, &y, &z); return new Vector3f(x, y, z);
-    }
-
-    internal static void InstancedMeshRendererInstance_Scale_Set(ulong entityId, ref Vector3f v)
-    {
-        b->native_InstancedMeshRendererInstance_scale_set(entityId, v.x, v.y, v.z);
-    }
-
-    internal static Color InstancedMeshRendererInstance_ColorTint_Get(ulong entityId)
-    {
-        float r, g, bl, a; b->native_InstancedMeshRendererInstance_color_tint_get(entityId, &r, &g, &bl, &a); return new Color(r, g, bl, a);
-    }
-
-    internal static void InstancedMeshRendererInstance_ColorTint_Set(ulong entityId, ref Color v)
-    {
-        b->native_InstancedMeshRendererInstance_color_tint_set(entityId, v.r, v.g, v.b, v.a);
     }
 
     internal static int InstancedMeshRendererComponent_Mesh_Get(ulong entityId)

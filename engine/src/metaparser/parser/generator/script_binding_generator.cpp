@@ -121,6 +121,13 @@ namespace Generator
 
         static bool isObjectType(const std::string& t) { return t.find("PPtr<") == 0; }
 
+        static bool isComponentClass(const std::string& name)
+        {
+            const std::string suffix = "Component";
+            return name.size() > suffix.size() &&
+                   name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
+        }
+
         static bool isPyBindable(const std::string& t)
         {
             return !isObjectType(t) && t != "UUID";
@@ -609,6 +616,7 @@ namespace Generator
             Mustache::data cpp_field_list(Mustache::data::type::list);
             Mustache::data lua_field_list(Mustache::data::type::list);
             int count = 0;
+            const bool is_component = isComponentClass(class_temp->getClassName());
 
             for (auto field : class_temp->m_fields)
             {
@@ -645,88 +653,87 @@ namespace Generator
                     lua_field_list.push_back(lua_field);
                 }
 
-                // NativeCalls.generated.cs — one wrapper method pair per field
-                Mustache::data nc;
-                nc.set("class_name", class_temp->getClassName());
-                nc.set("field_name_cs", info.field_name_cs);
-                nc.set("field_type_cs", info.field_type_cs);
-                nc.set("nc_ret_type", info.cs_nc_ret_type);
-                nc.set("nc_setter_param", info.cs_nc_setter_param);
-                nc.set("nc_getter_body", info.cs_nc_method_get);
-                nc.set("nc_setter_body", info.cs_nc_method_set);
-                m_cs_nativecalls_defines.push_back(nc);
+                if (is_component) {
+                    // NativeCalls.generated.cs — one wrapper method pair per field
+                    Mustache::data nc;
+                    nc.set("class_name", class_temp->getClassName());
+                    nc.set("field_name_cs", info.field_name_cs);
+                    nc.set("field_type_cs", info.field_type_cs);
+                    nc.set("nc_ret_type", info.cs_nc_ret_type);
+                    nc.set("nc_setter_param", info.cs_nc_setter_param);
+                    nc.set("nc_getter_body", info.cs_nc_method_get);
+                    nc.set("nc_setter_body", info.cs_nc_method_set);
+                    m_cs_nativecalls_defines.push_back(nc);
 
-                // script_glue.generated.cpp
-                Mustache::data cpp;
-                cpp.set("class_name", class_temp->getClassName());
-                cpp.set("field_name", info.field_name);
-                cpp.set("cpp_ret_type", info.cpp_ret_type);
-                cpp.set("cpp_func_get", info.cpp_func_get);
-                cpp.set("cpp_func_set", info.cpp_func_set);
-                cpp.set("cpp_get_params", info.cpp_get_params);
-                cpp.set("cpp_set_params", info.cpp_set_params);
-                cpp.set("has_get_params", !info.cpp_get_params.empty());
-                cpp.set("has_set_params", !info.cpp_set_params.empty());
-                cpp.set("getter_body", info.cpp_getter_body);
-                cpp.set("setter_body", info.cpp_setter_body);
-                cpp_field_list.push_back(cpp);
+                    // script_glue.generated.cpp
+                    Mustache::data cpp;
+                    cpp.set("class_name", class_temp->getClassName());
+                    cpp.set("field_name", info.field_name);
+                    cpp.set("cpp_ret_type", info.cpp_ret_type);
+                    cpp.set("cpp_func_get", info.cpp_func_get);
+                    cpp.set("cpp_func_set", info.cpp_func_set);
+                    cpp.set("cpp_get_params", info.cpp_get_params);
+                    cpp.set("cpp_set_params", info.cpp_set_params);
+                    cpp.set("has_get_params", !info.cpp_get_params.empty());
+                    cpp.set("has_set_params", !info.cpp_set_params.empty());
+                    cpp.set("getter_body", info.cpp_getter_body);
+                    cpp.set("setter_body", info.cpp_setter_body);
+                    cpp_field_list.push_back(cpp);
 
-                // C++ FOR_EACH_NATIVE_BINDING entry (getter)
-                Mustache::data bg;
-                bg.set("bind_name", info.cpp_bind_get_name);
-                bg.set("bind_ret", info.cpp_bind_get_ret);
-                bg.set("bind_sig", info.cpp_bind_get_sig);
-                bg.set("bind_invoke", info.cpp_bind_get_invoke);
-                m_native_bindings_cpp.push_back(bg);
+                    // C++ FOR_EACH_NATIVE_BINDING entry (getter)
+                    Mustache::data bg;
+                    bg.set("bind_name", info.cpp_bind_get_name);
+                    bg.set("bind_ret", info.cpp_bind_get_ret);
+                    bg.set("bind_sig", info.cpp_bind_get_sig);
+                    bg.set("bind_invoke", info.cpp_bind_get_invoke);
+                    m_native_bindings_cpp.push_back(bg);
 
-                // C++ FOR_EACH_NATIVE_BINDING entry (setter)
-                Mustache::data bs;
-                bs.set("bind_name", info.cpp_bind_set_name);
-                bs.set("bind_ret", info.cpp_bind_set_ret);
-                bs.set("bind_sig", info.cpp_bind_set_sig);
-                bs.set("bind_invoke", info.cpp_bind_set_invoke);
-                m_native_bindings_cpp.push_back(bs);
+                    // C++ FOR_EACH_NATIVE_BINDING entry (setter)
+                    Mustache::data bs;
+                    bs.set("bind_name", info.cpp_bind_set_name);
+                    bs.set("bind_ret", info.cpp_bind_set_ret);
+                    bs.set("bind_sig", info.cpp_bind_set_sig);
+                    bs.set("bind_invoke", info.cpp_bind_set_invoke);
+                    m_native_bindings_cpp.push_back(bs);
 
-                // C# NativeBindings struct field (getter)
-                Mustache::data csbg;
-                csbg.set("bind_type", info.cs_bind_get_type);
-                csbg.set("bind_name", info.cpp_bind_get_name);
-                m_native_bindings_cs.push_back(csbg);
+                    // C# NativeBindings struct field (getter)
+                    Mustache::data csbg;
+                    csbg.set("bind_type", info.cs_bind_get_type);
+                    csbg.set("bind_name", info.cpp_bind_get_name);
+                    m_native_bindings_cs.push_back(csbg);
 
-                // C# NativeBindings struct field (setter)
-                Mustache::data csbs;
-                csbs.set("bind_type", info.cs_bind_set_type);
-                csbs.set("bind_name", info.cpp_bind_set_name);
-                m_native_bindings_cs.push_back(csbs);
+                    // C# NativeBindings struct field (setter)
+                    Mustache::data csbs;
+                    csbs.set("bind_type", info.cs_bind_set_type);
+                    csbs.set("bind_name", info.cpp_bind_set_name);
+                    m_native_bindings_cs.push_back(csbs);
+                }
             }
 
             if (count == 0) continue;
 
-            Mustache::data class_entry;
-            class_entry.set("class_name", class_temp->getClassName());
-            class_entry.set("field_defines", field_list);
-            m_cs_component_defines.push_back(class_entry);
+            if (is_component) {
+                Mustache::data class_entry;
+                class_entry.set("class_name", class_temp->getClassName());
+                class_entry.set("field_defines", field_list);
+                m_cs_component_defines.push_back(class_entry);
 
-            Mustache::data cpp_class;
-            cpp_class.set("class_name", class_temp->getClassName());
-            cpp_class.set("field_defines", cpp_field_list);
-            m_cpp_glue_defines.push_back(cpp_class);
+                Mustache::data cpp_class;
+                cpp_class.set("class_name", class_temp->getClassName());
+                cpp_class.set("field_defines", cpp_field_list);
+                m_cpp_glue_defines.push_back(cpp_class);
+            }
 
             Mustache::data py_class;
             py_class.set("class_name", class_temp->getClassName());
+            py_class.set("is_component", is_component);
             py_class.set("is_transform", class_temp->getClassName() == "TransformComponent");
             py_class.set("field_defines", field_list);
             m_pybind_defines.push_back(py_class);
 
             if (!lua_field_list.list_value().empty()) {
-                const std::string class_name = class_temp->getClassName();
-                const std::string component_suffix = "Component";
-                const bool is_component = class_name.size() > component_suffix.size() &&
-                                          class_name.compare(class_name.size() - component_suffix.size(),
-                                                             component_suffix.size(),
-                                                             component_suffix) == 0;
                 Mustache::data lua_class;
-                lua_class.set("class_name", class_name);
+                lua_class.set("class_name", class_temp->getClassName());
                 lua_class.set("is_component", is_component);
                 lua_class.set("field_defines", lua_field_list);
                 m_lua_component_defines.push_back(lua_class);

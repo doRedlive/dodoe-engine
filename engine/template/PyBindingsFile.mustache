@@ -24,8 +24,9 @@ void RegisterGeneratedComponents(py::module_& m) {
         ;
 
     CustomizeComponentBinding(cls);
-
+{{#is_component}}
     RegisterComponentType<{{class_name}}>("{{class_name}}");
+{{/is_component}}
     }
 {{/class_defines}}
 }

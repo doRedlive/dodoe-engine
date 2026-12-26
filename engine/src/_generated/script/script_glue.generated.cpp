@@ -993,54 +993,6 @@ static void native_DecalRendererComponent_enabled_set(uint64_t uuid, bool v) {
     if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_enabled_set(uuid, v); })) {}
 }
 
-static void native_FoliageRendererInstance_position_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) { auto v = c->position; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_FoliageRendererInstance_position_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->position = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_FoliageRendererInstance_position_set(uuid, x, y, z); })) {}
-}
-
-static void native_FoliageRendererInstance_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_FoliageRendererInstance_rotation_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_FoliageRendererInstance_rotation_set(uuid, x, y, z); })) {}
-}
-
-static void native_FoliageRendererInstance_scale_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) { auto v = c->scale; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_FoliageRendererInstance_scale_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->scale = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_FoliageRendererInstance_scale_set(uuid, x, y, z); })) {}
-}
-
-static void native_FoliageRendererInstance_color_tint_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
-    if (r) *r = 1; if (g) *g = 1; if (b) *b = 1; if (a) *a = 1; if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) { auto v = c->color_tint; if (r) *r = v.r; if (g) *g = v.g; if (b) *b = v.b; if (a) *a = v.a; }
-}
-
-static void native_FoliageRendererInstance_color_tint_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->color_tint = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_FoliageRendererInstance_color_tint_set(uuid, r, g, b, a); })) {}
-}
-
-static float native_FoliageRendererInstance_wind_phase_get(uint64_t uuid) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) return c->wind_phase; return {};
-}
-
-static void native_FoliageRendererInstance_wind_phase_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->wind_phase = v; else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererInstance_wind_phase_set(uuid, v); })) {}
-}
-
-static float native_FoliageRendererInstance_variation_get(uint64_t uuid) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) return c->variation; return {};
-}
-
-static void native_FoliageRendererInstance_variation_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<FoliageRendererInstance>(uuid)) c->variation = v; else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererInstance_variation_set(uuid, v); })) {}
-}
-
 static int native_FoliageRendererComponent_mesh_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) { if (auto* obj = c->mesh.get()) return (int)obj->getInstanceID(); } return 0;
 }
@@ -1101,38 +1053,6 @@ static int native_HierarchyComponent_child_count_get(uint64_t uuid) {
 
 static void native_HierarchyComponent_child_count_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) c->child_count = v; else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_child_count_set(uuid, v); })) {}
-}
-
-static void native_InstancedMeshRendererInstance_position_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->position; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_InstancedMeshRendererInstance_position_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->position = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_position_set(uuid, x, y, z); })) {}
-}
-
-static void native_InstancedMeshRendererInstance_rotation_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->rotation; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_InstancedMeshRendererInstance_rotation_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->rotation = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_rotation_set(uuid, x, y, z); })) {}
-}
-
-static void native_InstancedMeshRendererInstance_scale_get(uint64_t uuid, float* x, float* y, float* z) {
-    if (x) *x = 0; if (y) *y = 0; if (z) *z = 0; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->scale; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; }
-}
-
-static void native_InstancedMeshRendererInstance_scale_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->scale = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_InstancedMeshRendererInstance_scale_set(uuid, x, y, z); })) {}
-}
-
-static void native_InstancedMeshRendererInstance_color_tint_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
-    if (r) *r = 1; if (g) *g = 1; if (b) *b = 1; if (a) *a = 1; if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) { auto v = c->color_tint; if (r) *r = v.r; if (g) *g = v.g; if (b) *b = v.b; if (a) *a = v.a; }
-}
-
-static void native_InstancedMeshRendererInstance_color_tint_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererInstance>(uuid)) c->color_tint = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_InstancedMeshRendererInstance_color_tint_set(uuid, r, g, b, a); })) {}
 }
 
 static int native_InstancedMeshRendererComponent_mesh_get(uint64_t uuid) {

@@ -72,6 +72,7 @@ Source/
  Base/
   Color.cs
   FilePath.cs
+  InstancedMeshRendererInstance.cs
   Quaternion.cs
   Vector2.cs
   Vector3.cs
@@ -99,6 +100,7 @@ Source/
   ContactFilter2D.cs
   LayerMask.cs
   Physics2D.cs
+  PhysicsMaterial.cs
   PhysicsStructs.cs
  Plugin/
   FlowerSea/FlowerSea.cs
@@ -128,6 +130,7 @@ Source/
   AnimatorController.cs
   Material.cs
   Mesh.cs
+  ParticleEffect.cs
   Sprite.cs
   Texture.cs
   Texture2D.cs

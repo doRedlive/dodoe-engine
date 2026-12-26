@@ -12,7 +12,9 @@ namespace dodoe {
         static String OpenDirectoryDialog(const String& initial_directory = {});
         static bool BuildCSharpAssembly(const FsPath& asset_directory,
             const FsPath& output_directory,
-            const String& assembly_name);
+            const String& assembly_name,
+            String* out_output = nullptr,
+            UInt32 timeout_ms = 300000);
         static String LastBuildOutput();
     };
 
