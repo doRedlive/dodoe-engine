@@ -103,11 +103,12 @@ function voxel.raycast(blocks, ox, oy, oz, dx, dy, dz, max_distance)
     local nx, ny, nz = 0, 0, 0
     local t = 0.0
     while t <= max_distance do
-        if voxel.inBounds(cx, cy, cz) then
-            local block = blocks[voxel.key(cx, cy, cz)]
-            if block ~= nil and config.solid_blocks[block] then
-                return { x = cx, y = cy, z = cz, nx = nx, ny = ny, nz = nz, block = block }
+        if voxel.isSolid(blocks, cx, cy, cz) then
+            if not voxel.inBounds(cx, cy, cz) then
+                return nil
             end
+            local block = blocks[voxel.key(cx, cy, cz)]
+            return { x = cx, y = cy, z = cz, nx = nx, ny = ny, nz = nz, block = block }
         end
         if t_max_x <= t_max_y and t_max_x <= t_max_z then
             if t_max_x > max_distance then break end
