@@ -22,6 +22,7 @@ class HierarchyPanel : public QWidget {
 public:
     explicit HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent = nullptr);
     ~HierarchyPanel() override;
+    void refresh();
 
 signals:
     void newTilemapRequested();
@@ -29,7 +30,6 @@ signals:
     void inspectSelectionRequested();
 
 private:
-    void refresh();
     void refreshSelection();
     void applyFilter();
     bool filterItem(QTreeWidgetItem* item, const QString& needle);

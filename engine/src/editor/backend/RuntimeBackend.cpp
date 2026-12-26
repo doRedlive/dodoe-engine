@@ -345,6 +345,11 @@ bool RuntimeBackend::inspectComponent(
         if (isAssetReference) {
             field.kind = InspectorFieldKind::AssetHandle;
         }
+        if (field.name == "target_entity" || field.name == "parent_uuid") {
+            field.kind = InspectorFieldKind::EntityReference;
+        } else if (field.name == "layer" || field.name == "mask") {
+            field.kind = InspectorFieldKind::LayerMask;
+        }
 
         EnumValueList enumValues;
         if (reflected.enumValues(enumValues)) {

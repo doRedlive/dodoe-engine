@@ -2,6 +2,7 @@
 #pragma once
 #include "dopch.h"
 
+#include <QImage>
 #include <QWidget>
 
 #include "core/bridge/EditorTypes.h"
@@ -21,13 +22,15 @@ class EditorJsonWidget : public QWidget {
 public:
     explicit EditorJsonWidget(const Json& value, QWidget* parent = nullptr,
                               DynamicArray<String> mixedFields = {},
-                              std::shared_ptr<const DynamicArray<EditorEntityRef>> entities = {});
+                              std::shared_ptr<const DynamicArray<EditorEntityRef>> entities = {},
+                              std::function<QImage(const QString&, int)> thumbnailProvider = {});
     EditorJsonWidget(const Json& value,
                      DynamicArray<InspectorFieldMetadata> fields,
                      std::shared_ptr<const DynamicArray<AssetBrowserEntry>> assets,
                      QWidget* parent = nullptr,
                      DynamicArray<String> mixedFields = {},
-                     std::shared_ptr<const DynamicArray<EditorEntityRef>> entities = {});
+                     std::shared_ptr<const DynamicArray<EditorEntityRef>> entities = {},
+                     std::function<QImage(const QString&, int)> thumbnailProvider = {});
 
     void setValue(const Json& value);
     const Json& value() const { return m_value; }
@@ -70,6 +73,7 @@ private:
     DynamicArray<InspectorFieldMetadata> m_fields;
     std::shared_ptr<const DynamicArray<AssetBrowserEntry>> m_assets;
     std::shared_ptr<const DynamicArray<EditorEntityRef>> m_entities;
+    std::function<QImage(const QString&, int)> m_thumbnailProvider;
     UnorderedSet<String> m_mixedFields;
     UnorderedMap<String, std::function<void(const Json&)>> m_valueRefreshers;
 };

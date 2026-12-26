@@ -156,13 +156,30 @@ void InspectorViewModel::commitComponentValue(Size_t index, bool managed, const 
     if (uuid == 0) {
         return;
     }
+    const DynamicArray<InspectorComponentModel>& models =
+        managed ? m_entity.managedComponents : m_entity.nativeComponents;
+    const String modelType = index < models.size() ? models[index].typeName : String();
     const EditorEntity* primary = m_documents.documentModel().findEntity(uuid);
+    Size_t primaryIndex = index;
+    if (primary && !modelType.empty()) {
+        const DynamicArray<EditorComponent>& components =
+            managed ? primary->managedComponents : primary->nativeComponents;
+        if (index >= components.size() || components[index].typeName != modelType) {
+            primaryIndex = components.size();
+            for (Size_t i = 0; i < components.size(); ++i) {
+                if (components[i].typeName == modelType) {
+                    primaryIndex = i;
+                    break;
+                }
+            }
+        }
+    }
     if (m_selection.selectedAll().size() > 1 && primary) {
         const DynamicArray<EditorComponent>& components =
             managed ? primary->managedComponents : primary->nativeComponents;
-        const String typeName = index < components.size()
-            ? components[index].typeName
-            : String();
+        const String typeName = !modelType.empty()
+            ? modelType
+            : (primaryIndex < components.size() ? components[primaryIndex].typeName : String());
         if (!fieldPath.empty()) {
             m_documents.updateComponentFieldOnEntities(
                 m_selection.selectedAll(), typeName, fieldPath, value, managed);
@@ -170,10 +187,12 @@ void InspectorViewModel::commitComponentValue(Size_t index, bool managed, const 
             m_documents.updateComponentOnEntities(
                 m_selection.selectedAll(), typeName, value, managed);
         }
-    } else if (managed) {
-        m_documents.updateManagedComponent(uuid, index, value);
-    } else {
-        m_documents.updateComponent(uuid, index, value);
+    } else if (primary && primaryIndex < (managed ? primary->managedComponents.size() : primary->nativeComponents.size())) {
+        if (managed) {
+            m_documents.updateManagedComponent(uuid, primaryIndex, value);
+        } else {
+            m_documents.updateComponent(uuid, primaryIndex, value);
+        }
     }
 }
 
@@ -313,7 +332,35 @@ void InspectorViewModel::rebuildEntity()
         collectCommonTypes(entity->managedComponents, true, m_entity.commonManagedTypes);
     }
 
-    const auto buildComponents = [this, &model](const DynamicArray<EditorComponent>& source, bool managed,
+    const auto collectMixedPaths = [](const auto& self, const Json& primary, const Json& other,
+                                      const String& prefix, DynamicArray<String>& out) -> void {
+        if (primary == other) {
+            return;
+        }
+        const String key = prefix;
+        if (primary.is_object() && other.is_object()) {
+            for (auto it = primary.begin(); it != primary.end(); ++it) {
+                const String child = key.empty() ? String(it.key()) : key + "." + String(it.key());
+                if (!other.contains(it.key())) {
+                    out.push_back(child);
+                } else {
+                    self(self, it.value(), other.at(it.key()), child, out);
+                }
+            }
+            return;
+        }
+        if (primary.is_array() && other.is_array() && primary.size() == other.size()) {
+            for (Size_t i = 0; i < primary.size(); ++i) {
+                const String child = key + "." + ToString(static_cast<long long>(i));
+                self(self, primary[i], other[i], child, out);
+            }
+            return;
+        }
+        if (!key.empty()) {
+            out.push_back(key);
+        }
+    };
+    const auto buildComponents = [this, &model, &collectMixedPaths](const DynamicArray<EditorComponent>& source, bool managed,
                                                 DynamicArray<InspectorComponentModel>& target) {
         target.reserve(source.size());
         for (const EditorComponent& component : source) {
@@ -322,39 +369,48 @@ void InspectorViewModel::rebuildEntity()
             entry.value = component.value;
             entry.managed = managed;
             if (!m_entity.multiSelection.empty() && component.value.is_object()) {
-                const auto differsOnOther = [&](const String& key) {
-                    for (const UInt64 otherUuid : m_entity.multiSelection) {
-                        const EditorEntity* other = model.findEntity(otherUuid);
-                        if (!other) {
-                            return true;
+                for (const UInt64 otherUuid : m_entity.multiSelection) {
+                    const EditorEntity* other = model.findEntity(otherUuid);
+                    if (!other) {
+                        for (auto it = component.value.begin(); it != component.value.end(); ++it) {
+                            collectMixedPaths(collectMixedPaths, it.value(), Json(), String(it.key()), entry.mixedFields);
                         }
-                        const DynamicArray<EditorComponent>& otherComponents =
-                            managed ? other->managedComponents : other->nativeComponents;
-                        bool found = false;
-                        for (const EditorComponent& otherComponent : otherComponents) {
-                            if (otherComponent.typeName != component.typeName) {
-                                continue;
-                            }
-                            found = true;
-                            if (!otherComponent.value.is_object()
-                                || !otherComponent.value.contains(key)
-                                || otherComponent.value.at(key) != component.value.at(key)) {
-                                return true;
-                            }
-                            break;
-                        }
-                        if (!found) {
-                            return true;
-                        }
+                        continue;
                     }
-                    return false;
-                };
-                for (auto it = component.value.begin(); it != component.value.end(); ++it) {
-                    const String key(it.key());
-                    if (differsOnOther(key)) {
-                        entry.mixedFields.push_back(key);
+                    const DynamicArray<EditorComponent>& otherComponents =
+                        managed ? other->managedComponents : other->nativeComponents;
+                    bool found = false;
+                    for (const EditorComponent& otherComponent : otherComponents) {
+                        if (otherComponent.typeName != component.typeName) {
+                            continue;
+                        }
+                        found = true;
+                        if (otherComponent.value.is_object()) {
+                            for (auto it = component.value.begin(); it != component.value.end(); ++it) {
+                                if (!otherComponent.value.contains(it.key())) {
+                                    collectMixedPaths(collectMixedPaths, it.value(), Json(), String(it.key()), entry.mixedFields);
+                                } else {
+                                    collectMixedPaths(collectMixedPaths, it.value(), otherComponent.value.at(it.key()),
+                                                      String(it.key()), entry.mixedFields);
+                                }
+                            }
+                        } else {
+                            for (auto it = component.value.begin(); it != component.value.end(); ++it) {
+                                entry.mixedFields.push_back(String(it.key()));
+                            }
+                        }
+                        break;
+                    }
+                    if (!found) {
+                        for (auto it = component.value.begin(); it != component.value.end(); ++it) {
+                            collectMixedPaths(collectMixedPaths, it.value(), Json(), String(it.key()), entry.mixedFields);
+                        }
                     }
                 }
+                std::sort(entry.mixedFields.begin(), entry.mixedFields.end());
+                entry.mixedFields.erase(
+                    std::unique(entry.mixedFields.begin(), entry.mixedFields.end()),
+                    entry.mixedFields.end());
             }
             const auto fieldIt = m_fieldMetadataCache.find(component.typeName);
             if (fieldIt == m_fieldMetadataCache.end()) {

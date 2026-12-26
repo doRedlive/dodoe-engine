@@ -56,6 +56,7 @@
 #include <QVBoxLayout>
 #include <QWheelEvent>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstddef>
 #include <cstdlib>
@@ -232,8 +233,10 @@ class AssetPickerPopup final : public QFrame {
 public:
     AssetPickerPopup(const DynamicArray<AssetBrowserEntry>& assets,
                      const QString& targetType,
-                     std::function<void(UInt64, const QString&)> selected)
-        : QFrame(nullptr), m_selected(std::move(selected))
+                     std::function<void(UInt64, const QString&)> selected,
+                     std::function<QImage(const QString&, int)> thumbnailProvider)
+        : QFrame(nullptr), m_selected(std::move(selected)),
+          m_thumbnailProvider(std::move(thumbnailProvider))
     {
         setObjectName(QStringLiteral("inspectorAssetPicker"));
         setProperty("editorWorkspace", true);
@@ -309,7 +312,8 @@ private:
             return;
         }
         QPointer<AssetPickerPopup> owner = this;
-        std::thread([owner, paths = std::move(paths)]() {
+        const auto provider = m_thumbnailProvider;
+        std::thread([owner, paths = std::move(paths), provider]() {
             for (const QString& path : paths) {
                 QImage thumb;
                 {
@@ -320,12 +324,18 @@ private:
                     }
                 }
                 if (thumb.isNull()) {
-                    QImage image(path);
+                    QImage image = provider ? provider(path, 56) : QImage();
+                    if (image.isNull()) {
+                        image = QImage(path);
+                    }
                     if (image.isNull()) {
                         continue;
                     }
                     thumb = image.scaled(QSize(56, 56), Qt::KeepAspectRatio, Qt::SmoothTransformation);
                     std::lock_guard<std::mutex> lock(gThumbnailMutex);
+                    if (gThumbnailCache.size() >= 256) {
+                        gThumbnailCache.clear();
+                    }
                     gThumbnailCache[path] = thumb;
                 }
                 if (!owner) {
@@ -352,6 +362,7 @@ private:
     QLineEdit* m_filter = nullptr;
     QListWidget* m_grid = nullptr;
     std::function<void(UInt64, const QString&)> m_selected;
+    std::function<QImage(const QString&, int)> m_thumbnailProvider;
 };
 
 class NumericScrubFilter final : public QObject {
@@ -480,7 +491,7 @@ QDoubleSpinBox* MakeDoubleSpinBox(double value) {
 
 QLabel* MakeNonEditableLabel(const String& text) {
     auto* label = new QLabel(ToQString(text));
-    label->setStyleSheet(QStringLiteral("color: #A0A0A0;"));
+    label->setObjectName(QStringLiteral("inspectorMutedLabel"));
     return label;
 }
 
@@ -560,8 +571,10 @@ const Json* FindJsonNode(const Json& root, const String& path) {
 
 EditorJsonWidget::EditorJsonWidget(const Json& value, QWidget* parent,
                                    DynamicArray<String> mixedFields,
-                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities)
-    : QWidget(parent), m_value(value), m_entities(std::move(entities))
+                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities,
+                                   std::function<QImage(const QString&, int)> thumbnailProvider)
+    : QWidget(parent), m_value(value), m_entities(std::move(entities)),
+      m_thumbnailProvider(std::move(thumbnailProvider))
 {
     for (const String& field : mixedFields) {
         m_mixedFields.insert(field);
@@ -577,9 +590,10 @@ EditorJsonWidget::EditorJsonWidget(const Json& value,
                                    std::shared_ptr<const DynamicArray<AssetBrowserEntry>> assets,
                                    QWidget* parent,
                                    DynamicArray<String> mixedFields,
-                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities)
+                                   std::shared_ptr<const DynamicArray<EditorEntityRef>> entities,
+                                   std::function<QImage(const QString&, int)> thumbnailProvider)
     : QWidget(parent), m_value(value), m_fields(std::move(fields)), m_assets(std::move(assets)),
-      m_entities(std::move(entities))
+      m_entities(std::move(entities)), m_thumbnailProvider(std::move(thumbnailProvider))
 {
     for (const String& field : mixedFields) {
         m_mixedFields.insert(field);
@@ -831,18 +845,23 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
         auto* combo = new ScrubComboBox();
         int current = value.get<int>();
         int currentIndex = -1;
+        if (mixed) {
+            combo->addItem(QStringLiteral("\u2014"), QVariant());
+        }
         for (const auto& option : metadata->enumValues) {
             combo->addItem(ToQString(option.name), option.value);
             if (option.value == current) {
                 currentIndex = combo->count() - 1;
             }
         }
-        if (currentIndex >= 0) {
+        if (mixed) {
+            combo->setCurrentIndex(0);
+        } else if (currentIndex >= 0) {
             combo->setCurrentIndex(currentIndex);
         }
         combo->setEnabled(!metadata->readOnly);
-        connect(combo, &QComboBox::currentIndexChanged, this, [this, path, combo](int index) {
-            if (index < 0) return;
+        connect(combo, &QComboBox::currentIndexChanged, this, [this, path, combo, mixed](int index) {
+            if (index < 0 || (mixed && !combo->itemData(index).isValid())) return;
             valueAt(path) = combo->itemData(index).toInt();
             emit valueChanged();
             emit fieldChanged(ToQString(path));
@@ -865,13 +884,17 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
     const bool floatingField = metadata && (metadata->kind == InspectorFieldKind::Float
         || metadata->kind == InspectorFieldKind::Double);
     if ((value.is_number_integer() || value.is_number_unsigned()) && !floatingField) {
-        if (key == "target_entity" || key == "parent_uuid") {
+        const bool entityReference = (metadata && metadata->kind == InspectorFieldKind::EntityReference)
+            || key == "target_entity" || key == "parent_uuid";
+        if (entityReference) {
             auto* ref = buildEntityReferenceField(path, value);
             if (metadata && metadata->readOnly) ref->setEnabled(false);
             form->addRow(label, ref);
             return;
         }
-        if (key == "layer" || key == "mask") {
+        const bool layerMask = (metadata && metadata->kind == InspectorFieldKind::LayerMask)
+            || key == "layer" || key == "mask";
+        if (layerMask) {
             auto* layer = buildLayerField(key, path, value);
             if (metadata && metadata->readOnly) layer->setEnabled(false);
             form->addRow(label, layer);
@@ -895,13 +918,19 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
             }
             auto* spin = new ScrubIntSpinBox();
             spin->setRange(std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
-            spin->setValue(static_cast<int>(number));
             if (metadata && metadata->hasRange) {
                 spin->setRange(static_cast<int>(metadata->rangeMin), static_cast<int>(metadata->rangeMax));
             }
+            if (mixed) {
+                spin->setSpecialValueText(QStringLiteral("\u2014"));
+                spin->setValue(std::numeric_limits<int>::min());
+            } else {
+                spin->setValue(static_cast<int>(number));
+            }
             if (metadata && metadata->readOnly) spin->setReadOnly(true);
             if (!metadata || !metadata->readOnly) InstallNumericScrub(label, spin, this);
-            connect(spin, &QSpinBox::editingFinished, this, [this, path, spin]() {
+            connect(spin, &QSpinBox::editingFinished, this, [this, path, spin, mixed]() {
+                if (mixed && spin->value() == std::numeric_limits<int>::min()) return;
                 if (valueAt(path) == spin->value()) return;
                 valueAt(path) = spin->value();
                 emit valueChanged();
@@ -922,13 +951,19 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
         if (number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max()) {
             auto* spin = new ScrubIntSpinBox();
             spin->setRange(std::numeric_limits<int>::min(), std::numeric_limits<int>::max());
-            spin->setValue(static_cast<int>(number));
             if (metadata && metadata->hasRange) {
                 spin->setRange(static_cast<int>(metadata->rangeMin), static_cast<int>(metadata->rangeMax));
             }
+            if (mixed) {
+                spin->setSpecialValueText(QStringLiteral("\u2014"));
+                spin->setValue(std::numeric_limits<int>::min());
+            } else {
+                spin->setValue(static_cast<int>(number));
+            }
             if (metadata && metadata->readOnly) spin->setReadOnly(true);
             if (!metadata || !metadata->readOnly) InstallNumericScrub(label, spin, this);
-            connect(spin, &QSpinBox::editingFinished, this, [this, path, spin]() {
+            connect(spin, &QSpinBox::editingFinished, this, [this, path, spin, mixed]() {
+                if (mixed && spin->value() == std::numeric_limits<int>::min()) return;
                 if (valueAt(path) == spin->value()) return;
                 valueAt(path) = spin->value();
                 emit valueChanged();
@@ -951,9 +986,16 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
         if (metadata && metadata->hasRange) {
             spin->setRange(metadata->rangeMin, metadata->rangeMax);
         }
+        constexpr double kMixedSentinel = -1.0e12;
+        if (mixed) {
+            spin->setRange(std::min(spin->minimum(), kMixedSentinel), spin->maximum());
+            spin->setSpecialValueText(QStringLiteral("\u2014"));
+            spin->setValue(std::min(spin->minimum(), kMixedSentinel));
+        }
         if (metadata && metadata->readOnly) spin->setReadOnly(true);
         if (!metadata || !metadata->readOnly) InstallNumericScrub(label, spin, this);
-        connect(spin, &QDoubleSpinBox::editingFinished, this, [this, path, spin]() {
+        connect(spin, &QDoubleSpinBox::editingFinished, this, [this, path, spin, mixed, kMixedSentinel]() {
+            if (mixed && spin->value() <= kMixedSentinel) return;
             if (valueAt(path) == spin->value()) return;
             valueAt(path) = spin->value();
             emit valueChanged();
@@ -970,6 +1012,13 @@ void EditorJsonWidget::buildField(QFormLayout* form, const String& key, const St
 
     if (value.is_boolean()) {
         auto* check = buildBoolField(path, value);
+        if (mixed) {
+            if (auto* box = check->findChild<QCheckBox*>()) {
+                box->setTristate(true);
+                box->setCheckState(Qt::PartiallyChecked);
+                box->setText(QStringLiteral("\u2014"));
+            }
+        }
         if (metadata && metadata->readOnly) check->setEnabled(false);
         form->addRow(label, check);
         return;
@@ -1236,13 +1285,36 @@ QWidget* EditorJsonWidget::buildArrayField(const String& path, const Json& value
         add->setText(tr("+ Element"));
         add->setAutoRaise(true);
         add->setCursor(Qt::PointingHandCursor);
-        connect(add, &QToolButton::clicked, this, [this, path]() {
+        const InspectorFieldKind kind = metadata ? metadata->kind : InspectorFieldKind::Unknown;
+        connect(add, &QToolButton::clicked, this, [this, path, kind]() {
             Json& array = valueAt(path);
             if (!array.is_array()) return;
             if (!array.empty()) {
                 array.push_back(array.back());
             } else {
-                array.push_back(0.0);
+                switch (kind) {
+                case InspectorFieldKind::Bool:
+                    array.push_back(false);
+                    break;
+                case InspectorFieldKind::Integer:
+                case InspectorFieldKind::UnsignedInteger:
+                    array.push_back(0);
+                    break;
+                case InspectorFieldKind::String:
+                case InspectorFieldKind::Enum:
+                    array.push_back("");
+                    break;
+                case InspectorFieldKind::Vector:
+                case InspectorFieldKind::Color:
+                    array.push_back(Json::array({0.0, 0.0, 0.0}));
+                    break;
+                case InspectorFieldKind::Struct:
+                    array.push_back(Json::object());
+                    break;
+                default:
+                    array.push_back(0.0);
+                    break;
+                }
             }
             emit valueChanged();
             emit fieldChanged(ToQString(path));
@@ -1295,7 +1367,7 @@ QWidget* EditorJsonWidget::buildAssetReferenceField(const String& path,
         }
     }
     const bool hasStoredReference = guid != 0 || !storedPath.isEmpty();
-    const auto setPresentation = [field, clear](const AssetBrowserEntry* asset, bool hasReference) {
+    const auto setPresentation = [this, field, clear](const AssetBrowserEntry* asset, bool hasReference) {
         clear->setVisible(asset != nullptr || hasReference);
         if (!asset) {
             field->setIcon(QIcon());
@@ -1312,7 +1384,15 @@ QWidget* EditorJsonWidget::buildAssetReferenceField(const String& path,
         field->setText(ToQString(asset->name));
         field->setToolTip(QStringLiteral("%1\n%2").arg(ToQString(asset->path),
                                                           ToQString(asset->type)));
-        const QPixmap pixmap = CachedAssetIcon(ToQString(asset->path), 24);
+        const QString assetPath = ToQString(asset->path);
+        QImage thumbnail = m_thumbnailProvider ? m_thumbnailProvider(assetPath, 24) : QImage();
+        if (thumbnail.isNull()) {
+            thumbnail = QImage(assetPath);
+        }
+        const QPixmap pixmap = thumbnail.isNull()
+            ? QPixmap()
+            : QPixmap::fromImage(thumbnail.scaled(QSize(24, 24), Qt::KeepAspectRatio,
+                                                  Qt::SmoothTransformation));
         field->setIcon(pixmap.isNull() ? QIcon() : QIcon(pixmap));
     };
     setPresentation(selected, hasStoredReference);
@@ -1346,7 +1426,7 @@ QWidget* EditorJsonWidget::buildAssetReferenceField(const String& path,
     };
     connect(clear, &QToolButton::clicked, this, [assign]() { assign(0, QString()); });
     connect(field, &QToolButton::clicked, this, [this, field, targetType, assign]() {
-        auto* picker = new AssetPickerPopup(assets(), targetType, assign);
+        auto* picker = new AssetPickerPopup(assets(), targetType, assign, m_thumbnailProvider);
         QPoint position = field->mapToGlobal(QPoint(0, field->height()));
         if (const auto* screen = field->screen()) {
             const QRect available = screen->availableGeometry().adjusted(8, 8, -8, -8);
@@ -1626,9 +1706,17 @@ Json& EditorJsonWidget::valueAt(const String& path) {
         const Size_t end = dot == String::npos ? path.size() : dot;
         const String segment = path.substr(start, end - start);
         if (node->is_array()) {
-            const Size_t index = static_cast<Size_t>(std::strtoull(segment.c_str(), nullptr, 10));
+            char* parseEnd = nullptr;
+            const unsigned long long parsed = std::strtoull(segment.c_str(), &parseEnd, 10);
+            const Size_t index = parseEnd != segment.c_str() ? static_cast<Size_t>(parsed) : 0;
+            if (index >= node->size()) {
+                node->get_ref<Json::array_t&>().resize(index + 1);
+            }
             node = &(*node)[index];
+        } else if (node->is_object()) {
+            node = &(*node)[segment];
         } else {
+            *node = Json::object();
             node = &(*node)[segment];
         }
         start = end + 1;

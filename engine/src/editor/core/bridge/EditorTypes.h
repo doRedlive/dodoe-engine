@@ -95,7 +95,9 @@ enum class InspectorFieldKind {
     Struct,
     Array,
     AssetHandle,
-    UUID
+    UUID,
+    EntityReference,
+    LayerMask
 };
 
 struct InspectorEnumValue {

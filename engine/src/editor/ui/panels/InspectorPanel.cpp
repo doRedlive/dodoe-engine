@@ -5,6 +5,7 @@
 #include "InspectorPanel.h"
 
 #include "presentation/inspector/InspectorViewModel.h"
+#include "ui/common/AssetThumbnail.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/EditorIcons.h"
 #include "ui/common/QtStringInterop.h"
@@ -583,11 +584,15 @@ void InspectorPanel::refresh()
                 section->body());
             bodyLayout->addWidget(remote);
         } else {
+            const auto thumbnailProvider = [this](const QString& path, int size) {
+                return QueryAssetThumbnailImage(m_context.assets(), path, size);
+            };
             auto* editor = component.reflectedFields.empty()
                 ? new EditorJsonWidget(component.value, section->body(), component.mixedFields,
-                                       entity.entities)
+                                       entity.entities, thumbnailProvider)
                 : new EditorJsonWidget(component.value, component.reflectedFields, entity.assets,
-                                       section->body(), component.mixedFields, entity.entities);
+                                       section->body(), component.mixedFields, entity.entities,
+                                       thumbnailProvider);
             connect(editor, &EditorJsonWidget::interactiveEditStarted, this,
                 [this]() { m_viewModel->beginInteractiveEdit(); });
             connect(editor, &EditorJsonWidget::interactiveEditFinished, this,

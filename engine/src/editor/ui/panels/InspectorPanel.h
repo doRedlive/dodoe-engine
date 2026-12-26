@@ -30,9 +30,9 @@ public:
     explicit InspectorPanel(EditorWorkspaceContext& context, QWidget* parent = nullptr);
     ~InspectorPanel() override;
     void inspectPath(const QString& path);
+    void refresh();
 
 private:
-    void refresh();
     void onViewModelChanged();
     void onRenameEntity(const QString& name);
     void commitComponentValue(Size_t index, bool managed, const Json& value,

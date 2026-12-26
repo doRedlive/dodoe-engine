@@ -205,13 +205,8 @@ void EditorRemoteWidget::buildNode(QBoxLayout* layout, const Json& node)
         auto* label = new QLabel(ToQString(node.value("text", String())), this);
         label->setWordWrap(true);
         const String level = node.value("level", String("info"));
-        if (level == "error") {
-            label->setStyleSheet(QStringLiteral("color:#E06C75;"));
-        } else if (level == "warning") {
-            label->setStyleSheet(QStringLiteral("color:#E5C07B;"));
-        } else {
-            label->setStyleSheet(QStringLiteral("color:#98C379;"));
-        }
+        label->setObjectName(QStringLiteral("inspectorRemoteHelp"));
+        label->setProperty("level", ToQString(level));
         layout->addWidget(label);
         return;
     }
@@ -381,7 +376,7 @@ void EditorRemoteWidget::buildPropertyNode(QBoxLayout* layout, const Json& node)
         m_property.value.is_null() ? nullptr : JsonAtPath(m_property.value, name);
     if (value == nullptr) {
         auto* missing = new QLabel(tr("(unbound)"), row);
-        missing->setStyleSheet(QStringLiteral("color:#A0A0A0;"));
+        missing->setObjectName(QStringLiteral("inspectorMutedLabel"));
         rowLayout->addWidget(missing, 1);
         layout->addWidget(row);
         return;
@@ -536,7 +531,7 @@ void EditorRemoteWidget::buildPropertyNode(QBoxLayout* layout, const Json& node)
         control = container;
     } else {
         auto* text = new QLabel(ToQString(value->dump()), row);
-        text->setStyleSheet(QStringLiteral("color:#A0A0A0;"));
+        text->setObjectName(QStringLiteral("inspectorMutedLabel"));
         control = text;
     }
 
