@@ -1,0 +1,31 @@
+{
+    "base_color_texture": {
+        "asset_id": 7824371576657773034,
+        "sub_object_id": 0
+    },
+    "color": [
+        1.0,
+        1.0,
+        1.0,
+        1.0
+    ],
+    "emissive": [
+        0.0,
+        0.0,
+        0.0
+    ],
+    "emissive_texture": {
+        "asset_id": 0,
+        "sub_object_id": 0
+    },
+    "metallic": 0.0,
+    "metallic_roughness_texture": {
+        "asset_id": 12854487989428288659,
+        "sub_object_id": 0
+    },
+    "normal_texture": {
+        "asset_id": 13661114387864033540,
+        "sub_object_id": 0
+    },
+    "roughness": 1.0
+}

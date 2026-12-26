@@ -1,0 +1,11 @@
+{
+    "Physics": {
+        "fixed_dt": 0.0166666675,
+        "gravity": -9.80000019,
+        "max_sub_steps_2d": 4,
+        "max_sub_steps_3d": 4,
+        "sub_step_count_2d": 4,
+        "sub_step_count_3d": 1,
+        "worker_threads": 0
+    }
+}
