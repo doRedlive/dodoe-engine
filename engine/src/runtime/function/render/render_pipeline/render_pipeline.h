@@ -22,6 +22,7 @@ namespace dodoe {
 
     public:
         Bool switchRenderer(RenderingPipelineType type);
+        void installManagedSrpFeatures();
         void onResize(UInt32 width, UInt32 height);
         void render(RenderViewFamily& view_family, RenderScene& scene,
                     const UInt32 swapchain_image_index, DrawCommandList& out_commands,

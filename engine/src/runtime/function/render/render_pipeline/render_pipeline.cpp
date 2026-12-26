@@ -63,6 +63,12 @@ namespace dodoe {
         m_active_type = RenderingPipelineType::None;
     }
 
+    void RenderPipeline::installManagedSrpFeatures() {
+        if (m_active_renderer) {
+            m_active_renderer->installManagedSrpFeatures();
+        }
+    }
+
     void RenderPipeline::onResize(UInt32 width, UInt32 height) {
         if (m_active_renderer) {
             m_active_renderer->onResize(width, height);

@@ -219,6 +219,9 @@ namespace dodoe {
         Memory::ResetFrame();
         RenderFrameCounters::Self().reset();
         applyRenderPathCommand(packet.render_path);
+        if (m_render_pipeline) {
+            m_render_pipeline->installManagedSrpFeatures();
+        }
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
         struct ActiveImGuiPacketScope {
             explicit ActiveImGuiPacketScope(const ImGuiRenderPacket& imgui) {

@@ -44,9 +44,6 @@ namespace dodoe {
     void SrpBridge::setScriptCall(const ScriptCallFn call) {
         m_call = call;
         m_pipeline_created = false;
-        if (m_renderer) {
-            m_renderer->installManagedSrpFeatures();
-        }
     }
 
     void SrpBridge::attachRenderer(BaseRenderer* renderer) {
