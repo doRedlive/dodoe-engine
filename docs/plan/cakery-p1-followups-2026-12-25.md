@@ -1,6 +1,6 @@
 # Cakery / Runtime P1 后续项整理（2026-12-25）
 
-状态：待排期（仅记录，不含实现）
+状态：2026-12-25 已完成大部分 P1 项（详见文末「完成情况」）；剩余缺口见文末列表
 来源：2026-12-25 对工作区未提交改动（编辑器层 + 运行时物理/脚本/平台层 + VoxelWorld 示例）的静态代码审查
 范围：`engine/src/editor/`、`engine/src/runtime/`、`engine/res/editor/`、`tests/Projects/Showcase/Assets/Scripts/VoxelWorld/`
 
@@ -185,3 +185,22 @@
 4. **E3 + E4**（`EditorWindow` 声明式描述符与主题收敛）；
 5. **E5 + E6 + E7 + E8**（复用既有服务、Inspector 字段/mixed、历史合并与 Play 保护、VM 工具收口）；
 6. **R4 + R5** 与测试缺口随各模块改动一并补齐。
+
+---
+
+## 五、完成情况（2026-12-25 本轮）
+
+- **R1**：物理精度改为 `ProjectSettings::getSection("Physics")` 配置（`gravity/fixed_dt/worker_threads/sub_step_count_2d|3d/max_sub_steps_2d|3d`），`PhysicsSystemCreateInfo` 按 2D/3D 分别携带 `PhysicsWorldPrecision`，默认对齐内部值（2D 4/4，3D 1/4），删除系统层 2/4 双真源。**缺**：2D 堆叠 / 3D 关节稳定性场景与单测。
+- **R2**：`MeshColliderAllowed` 允许 Static/Kinematic（仅拒绝 Dynamic）；`createMeshShape` 记录失败/加载中状态与失败快照，非法组合与无效网格只告警一次，pending load 不刷屏；`DeserializeNativeComponents` 保证先反序列化 `RigidbodyComponent` 再处理碰撞体。**缺**：组合矩阵单测。
+- **R3**：`BuildCSharpAssembly(..., String* out_output, timeout_ms)` 返回值式输出；构建串行化；`CreateProcessW` + UTF-8/ACP/OEMCP 解码；Job Object + 超时终止进程树；禁用 MSBuild node reuse / shared compilation；所有早退路径写入明确输出；`ScriptEngine::lastBuildOutput()` 加锁返回值。**缺**：捕获路径（失败/早退/大输出/非 ASCII/并发）单测。
+- **R4**：`voxel.lua` 统一 `isSolid` 与 `raycast` 边界语义（边界墙/地板在射线中截断，不再穿透）。**缺**：静态碰撞体 API 的真实脚本调用方与回归用例。
+- **R5**：`PhysicsStats` 增加静态碰撞体计数；删除旧 `entt::entity` 版 `activeInHierarchy`、静态重载补 `DODOE_API`、成员版补环检测；`WarmupComponentsPools` 补 Fixed/Slider/Wheel Joint2D。**缺**：`QueryBodyFilter` 缓存优化与 `Registry` 全面封装 entt。
+- **E1**：新增 `runtime/resource/asset/asset_type_registry.h`（类型/扩展名/导入器/只读/可导入单一来源），`Asset`、`AssetManager`、`ProjectViewModel`、`ParticleEffectEditor` 改为复用。**缺**：VM 校验规则与运行时校验仍双写。
+- **E2**：`AssetEditorFactories` 移出 `EditorWindow` 构造器；支持多后缀注册与重复后缀告警；`viewIdForPath` Windows 路径归一化；关闭资产编辑器时销毁 dock 并释放 map/描述符；移除 `singleton/mainStackHome/Stage` 死字段。**缺**：`EditorViewRegistry` 与 `AssetEditorRegistry` 完全合一。
+- **E3**：`EditorConfig` 的 `shortcuts`、`gridSnap/gridSize/showGizmos/autoSaveIntervalSec` 接入；Default Layout 走 `setLayoutMode`；删除 `m_resetLayoutAction` 死字段；snap 状态收敛到 `ShellViewModel`（去 UI 三份）。**缺**：声明式 `PanelDescriptor`、`menus.json/panels.json` 接管菜单与面板注册、collapsible 能力统一门控。
+- **E4**：light 主题改为「dark 基础 → workspace → light 覆盖」；`@CHEVRON_DOWN@` 走 `EditorResourceLocator`；图标统一从 `editor://icons/` 解析（已复制图标到 `res/editor/icons/`）；新增 `assetEditor*/gameView*/inspectorArray*` 等 QSS，清理多处静态内联颜色。**缺**：颜色 token 化仍由多文件维护。
+- **E5**：材质/粒子颜色选择改用 `selectEditorColor`；关闭资产编辑器改用 `UnsavedChangesDialog`；缩略图统一走 `AssetController::queryThumbnail`（新增图片资产缩略图分支与 256 上限缓存）；`EditorDialog` 全局 eventFilter 改为 show/hide 按需安装；`TagsAndLayersDialog` 去掉嵌套滚动区并在保存后刷新 Inspector/Hierarchy。**缺**：部分动态颜色内联样式与 `pictures/Icons` 旧目录清理。
+- **E6**：mixed 递归到嵌套字段路径；数值/浮点/布尔/枚举控件级 `—` 占位；`valueAt` 补数组边界；空数组添加按字段类型生成默认值；元数据新增 `EntityReference/LayerMask` 并在反射侧标注；多选提交按显示组件类型名定位文档组件。**缺**：组件分类仍为字符串启发、`UUID` 类型未用。
+- **E7**：`EditorHistory` 合并改引用计数支持嵌套；`updateComponent*` 以 revision 判断无变化语义；Play 期间阻止资产/脚本/瓦片/场景导入导出等写命令与 `AssetController` 文件写操作。**缺**：面板级 Play 禁用态、Stop Keep/Discard 来源复核。
+- **E8**：新增 `AssetJsonHelpers.h` 统一解析/精度/扩展名判断并接入四个资产 VM；`ScriptDiagnostic.severity` 改枚举；参数重命名/删除同步过渡条件引用；`Anim2DClip` 越界 assign 与空时长 `frameIndexAt` 修正；`refreshClipCombo` 扩展名回退；`AssetEditorPanel` 上提公共标题/状态/Save 按钮。**缺**：`ParticleEffectViewModel` 仍为裸 Json 代理。
+- **测试**：新增 `test_asset_editor_registry.cpp`，更新 `test_anim2d_clip_view_model.cpp`（越界/空时长）与 `test_animator_controller_view_model.cpp`（参数引用同步）；运行时 P1 回归测试仍缺。
