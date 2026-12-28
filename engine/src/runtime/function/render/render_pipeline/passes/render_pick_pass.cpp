@@ -185,10 +185,7 @@ namespace dodoe {
     }
 
     void EditorPickPass::publishResult(UInt64 sequence, UInt64 entity_uuid) {
-        auto& channel = GetPickChannel().get<PickChannelData>();
-        channel.result.sequence = sequence;
-        channel.result.entity_uuid = entity_uuid;
-        channel.result.handled = true;
+        GetPickChannel().get<PickChannelData>().publishResult({sequence, entity_uuid, true});
     }
 
     void EditorPickPass::build(RenderGraphBuilder& graph,
@@ -205,8 +202,9 @@ namespace dodoe {
             }
         }
 
-        auto& channel = GetPickChannel().get<PickChannelData>();
-        const auto& request = channel.request;
+        // The staging texture and ID table still belong to the previous request.
+        if (m_copy_in_flight) return;
+        const auto& request = context.view.getEditorData().pick;
         if (request.sequence == 0 || request.sequence == m_consumed_sequence) {
             return;
         }

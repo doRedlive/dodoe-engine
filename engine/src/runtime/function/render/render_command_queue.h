@@ -5,6 +5,7 @@
 #include "dopch.h"
 
 #include "runtime/function/graphics/gfx.h"
+#include "runtime/core/object/object_id.h"
 #include "render_scene/render_scene.h"
 #include "render_scene/light_scene_info.h"
 #include "render_view/render_view.h"
@@ -39,6 +40,9 @@ namespace dodoe {
     class DODOE_API RenderResourceQueue {
     public:
         RenderResourceQueue() = delete;
+
+        // Registers a page on first use and snapshots the whole mask into this frame's packet.
+        static ObjectHandle UploadMask(const ObjectHandle& previous, UInt32 edge, const std::vector<UInt8>& pixels);
 
         static GfxBufferHandle CreateBuffer(const GfxBufferDesc& desc, const void* data = nullptr, Size_t data_size = 0);
     };

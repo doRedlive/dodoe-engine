@@ -477,11 +477,11 @@ namespace dodoe {
             if (!fout.is_open()) {
                 return {};
             }
-            const auto& collector = scheduler.getTelemetry();
-            const Size_t count = collector.getCount();
+            const auto frames = scheduler.getTelemetry().snapshot();
+            const Size_t count = frames.size();
             fout << "[";
             for (Size_t i = 0; i < count; ++i) {
-                fout << collector.previous(static_cast<UInt32>(i)).toJSON();
+                fout << frames[count - 1 - i].toJSON();
                 if (i + 1 < count) fout << ",";
             }
             fout << "]";
@@ -552,23 +552,23 @@ namespace dodoe {
                 ImGui::TextDisabled("No frame scheduler");
             }
             else {
-                const auto& collector = scheduler->getTelemetry();
-                if (collector.getCount() == 0) {
+                const auto frames = scheduler->getTelemetry().snapshot();
+                if (frames.empty()) {
                     ImGui::TextDisabled("No samples (perf counters disabled?)");
                 }
                 else {
                     Float sum = 0.0f;
                     Float max_ms = 0.0f;
-                    for (Size_t i = 0; i < collector.getCount(); ++i) {
-                        const Float ms = collector.previous(static_cast<UInt32>(i)).render_thread_ms;
+                    for (const auto& frame : frames) {
+                        const Float ms = frame.render_thread_ms;
                         sum += ms;
                         if (ms > max_ms) max_ms = ms;
                     }
-                    const FrameTelemetry& cur = collector.current();
-                    const Float avg = sum / static_cast<Float>(collector.getCount());
+                    const FrameTelemetry& cur = frames.back();
+                    const Float avg = sum / static_cast<Float>(frames.size());
                     ImGui::Text("Render ms: %.3f (avg %.3f / max %.3f, %d frames)",
                         cur.render_thread_ms, avg, max_ms,
-                        static_cast<int>(collector.getCount()));
+                        static_cast<int>(frames.size()));
                     ImGui::Text("Draw Calls: %u (indirect %u)  Dispatches: %u",
                         cur.draw_call_count, cur.indirect_draw_call_count, cur.dispatch_count);
                     ImGui::Text("Barriers: %u  Drawn Instances: %llu",

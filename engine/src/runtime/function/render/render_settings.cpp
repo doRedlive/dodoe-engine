@@ -53,6 +53,10 @@ namespace dodoe {
 
     }
 
+    Bool RenderSettings::IsSingleThread() {
+        return m_enable_single_thread;
+    }
+
     bool RenderSettings::Initialize(const RenderSettingsInitInfo& info) {
         if (info.api == RenderBackendApiType::None) return false;
         if (info.pipeline == RenderingPipelineType::None) return false;

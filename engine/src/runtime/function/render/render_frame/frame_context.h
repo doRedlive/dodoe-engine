@@ -20,6 +20,7 @@ namespace dodoe {
         FrameStagingAllocator* staging{nullptr};
         RenderGraphTransientPool* transient_resource_pool{nullptr};
         Bool valid{false};
+        Float gpu_wait_ms{0.0f};
     };
 
 } // namespace dodoe

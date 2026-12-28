@@ -33,6 +33,7 @@ namespace dodoe {
         Vector4f camera_world{0.0f, 0.0f, 0.0f, 1.0f};
         Vector4f plane{0.0f, 1.0f, 0.0f, 0.0f};
         Vector4f params{1.0f, 10.0f, 40.0f, 300.0f};
+        Vector4f visibility{1.0f, 1.0f, 0.0f, 0.0f};
     };
 
     struct GizmoPassParameters {
@@ -42,12 +43,13 @@ namespace dodoe {
         RenderGraphBufferHandle index_buffer{};
         RenderGraphBufferHandle grid_buffer{};
         RenderGraphTextureHandle grid_depth{};
-        GizmoChannelData gizmo_data{};
+        Ref<const GizmoChannelData> gizmo_data;
     };
 
     void GizmoPass::build(RenderGraphBuilder& graph,
                            const RenderPassBuildContext& context) {
         if (!context.view.hasViewFlag(RenderView::kShowEditorPrimitives)) return;
+        if (!context.view.getEditorData().gizmos) return;
 
         if (context.shared_render_service) {
             auto* binding_layout_cache = context.shared_render_service->getBindingResourceCache();
@@ -67,8 +69,7 @@ namespace dodoe {
             "GizmoPass",
             RenderGraphPassFlags::Raster | RenderGraphPassFlags::NeverCull,
             [&context](RenderGraphPassBuilder& pass_builder, GizmoPassParameters& parameters) {
-                const auto& channel_data = GetGizmoChannel().get<GizmoChannelData>();
-                parameters.gizmo_data = channel_data;
+                parameters.gizmo_data = context.view.getEditorData().gizmos;
                 const auto* scene_color = pass_builder.blackboard().get<SceneColorKey>();
                 RenderGraphAttachmentInfo color_attachment{};
                 color_attachment.load_op = LoadOp::Load;
@@ -90,27 +91,27 @@ namespace dodoe {
 
                 RenderGraphBufferDesc vb_desc{};
                 vb_desc.desc = GfxBufferDesc()
-                    .setByteSize(std::max<Size_t>(parameters.gizmo_data.vertices.size(), 1) * sizeof(GizmoVertex))
+                    .setByteSize(std::max<Size_t>(parameters.gizmo_data->vertices.size(), 1) * sizeof(GizmoVertex))
                     .setIsVertexBuffer(true)
                     .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
                     .setDebugName("RDG GizmoVB");
                 parameters.vertex_buffer = pass_builder.createTransientBuffer(vb_desc, "GizmoVertexBuffer");
-                if (!parameters.gizmo_data.vertices.empty()) {
-                    pass_builder.uploadBuffer(parameters.vertex_buffer, parameters.gizmo_data.vertices.data(),
-                        parameters.gizmo_data.vertices.size() * sizeof(GizmoVertex));
+                if (!parameters.gizmo_data->vertices.empty()) {
+                    pass_builder.uploadBuffer(parameters.vertex_buffer, parameters.gizmo_data->vertices.data(),
+                        parameters.gizmo_data->vertices.size() * sizeof(GizmoVertex));
                     pass_builder.readBuffer(parameters.vertex_buffer, RenderGraphBufferUsage::Vertex);
                 }
 
                 RenderGraphBufferDesc ib_desc{};
                 ib_desc.desc = GfxBufferDesc()
-                    .setByteSize(std::max<Size_t>(parameters.gizmo_data.indices.size(), 1) * sizeof(UInt32))
+                    .setByteSize(std::max<Size_t>(parameters.gizmo_data->indices.size(), 1) * sizeof(UInt32))
                     .setIsIndexBuffer(true)
                     .enableAutomaticStateTracking(GfxResourceStates::CopyDest)
                     .setDebugName("RDG GizmoIB");
                 parameters.index_buffer = pass_builder.createTransientBuffer(ib_desc, "GizmoIndexBuffer");
-                if (!parameters.gizmo_data.indices.empty()) {
-                    pass_builder.uploadBuffer(parameters.index_buffer, parameters.gizmo_data.indices.data(),
-                        parameters.gizmo_data.indices.size() * sizeof(UInt32));
+                if (!parameters.gizmo_data->indices.empty()) {
+                    pass_builder.uploadBuffer(parameters.index_buffer, parameters.gizmo_data->indices.data(),
+                        parameters.gizmo_data->indices.size() * sizeof(UInt32));
                     pass_builder.readBuffer(parameters.index_buffer, RenderGraphBufferUsage::Index);
                 }
                 const auto* fallback = context.shared_render_service->getTextureManager()->getFallbackTexture2D();
@@ -123,14 +124,16 @@ namespace dodoe {
                 grid_constants.camera_world = Vector4f(
                     rendering_pipeline_utils::ExtractCameraPosition(context.view),
                     parameters.depth.isValid() ? 1.0f : 0.0f);
-                grid_constants.plane = parameters.gizmo_data.grid.ortho2d
+                grid_constants.plane = parameters.gizmo_data->grid.ortho2d
                     ? Vector4f(0.0f, 0.0f, 1.0f, 0.0f)
                     : Vector4f(0.0f, 1.0f, 0.0f, 0.0f);
+                grid_constants.visibility = Vector4f(parameters.gizmo_data->grid.lines ? 1.0f : 0.0f,
+                    parameters.gizmo_data->grid.axes ? 1.0f : 0.0f, 0.0f, 0.0f);
                 grid_constants.params = Vector4f(
-                    parameters.gizmo_data.grid.minor_spacing,
-                    parameters.gizmo_data.grid.major_spacing,
-                    parameters.gizmo_data.grid.fade_begin,
-                    parameters.gizmo_data.grid.fade_end);
+                    parameters.gizmo_data->grid.minor_spacing,
+                    parameters.gizmo_data->grid.major_spacing,
+                    parameters.gizmo_data->grid.fade_begin,
+                    parameters.gizmo_data->grid.fade_end);
 
                 RenderGraphBufferDesc grid_desc{};
                 grid_desc.desc.setByteSize(sizeof(EditorGridConstants)).setIsConstantBuffer(true)
@@ -153,9 +156,9 @@ namespace dodoe {
                 const auto vs = shader_library->getGizmoVertexShader();
                 const auto ps = shader_library->getGizmoPixelShader();
 
-                const auto& gizmo_data = parameters.gizmo_data;
+                const auto& gizmo_data = *parameters.gizmo_data;
 
-                if (m_grid_binding_layout) {
+                if (m_grid_binding_layout && (gizmo_data.grid.lines || gizmo_data.grid.axes)) {
                     const auto grid_vs = shader_library->getFullscreenVertexShader();
                     const auto grid_ps = shader_library->getEditorGridPixelShader();
                     const auto depth_binding = ctx.resolveTexture(parameters.grid_depth);

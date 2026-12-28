@@ -38,6 +38,7 @@ namespace dodoe {
         Scope<RenderViewManager> m_view_manager{nullptr};
         Scope<SharedRenderService> m_shared_render_service{nullptr};
         Scope<RenderThread> m_render_thread{nullptr};
+        UInt32 m_deferred_ticks{0};
         Bool m_context_acquired{false};
 
         WindowManager* m_window_manager{nullptr};
@@ -76,7 +77,8 @@ namespace dodoe {
         void applyRenderPathCommand(RenderPathCommand& cmd);
         void applySceneCommand(RenderScene& scene, SceneCommand& cmd);
         void retireCommandList(DrawCommandList&& list);
-        void submitFrame();
+        [[nodiscard]] DODOE_API Bool canStartEditorFrame();
+        void submitFrame(UInt64 game_start_us = 0);
 
     private:
         Bool initialize(const RenderSystemCreateInfo& info);
@@ -88,14 +90,14 @@ namespace dodoe {
         void renderFrameOnRenderThread(RenderFramePacket&& packet);
         void renderFrame(RenderFramePacket& packet);
         void releaseCompletedCommandLists();
-        Bool prepareRenderTargets(const RenderFramePacket& packet, Vector2i window_size, Vector2i pixel_size);
+        Bool prepareRenderTargets(Vector2i pixel_size);
         Bool applyFrameCommands(Bool& uploads_ready);
         FrameContext beginFrameSubmission(UInt32 image_index, Bool defer_uploads);
         void flushSceneUpdates(RenderScene& scene, FrameContext& frame_ctx);
         void renderViews(RenderFramePacket& packet, RenderScene& scene, FrameContext& frame_ctx);
         void submitFrameCommands(FrameContext& frame_ctx, Bool defer_uploads);
         void presentFrame(FrameContext& frame_ctx);
-        void recordFrameTelemetry(const FrameContext& frame_ctx, Float frame_delta, UInt64 frame_start_us);
+        void recordFrameTelemetry(const FrameContext& frame_ctx, const FrameCommand& frame, UInt64 frame_start_us);
         void renderViewportOverlays(RenderFramePacket& packet);
     };
 

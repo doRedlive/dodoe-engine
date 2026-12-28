@@ -5,6 +5,7 @@
 #include "dopch.h"
 
 #include <atomic>
+#include <mutex>
 
 namespace dodoe {
 
@@ -13,7 +14,11 @@ namespace dodoe {
         Float delta_time_ms{0.0f};
 
         Float game_thread_ms{0.0f};
+        Float ecs_wait_ms{0.0f};
+        Float queue_ms{0.0f};
+        UInt32 deferred_ticks{0};
         Float render_thread_ms{0.0f};
+        Float gpu_wait_ms{0.0f};
 
         Float gpu_frame_ms{0.0f};
 
@@ -24,6 +29,7 @@ namespace dodoe {
         Float frame_arena_used_mb{0.0f};
         Float frame_arena_peak_mb{0.0f};
 
+        Bool draw_counters_available{false};
         UInt32 draw_call_count{0};
         UInt32 indirect_draw_call_count{0};
         UInt32 dispatch_count{0};
@@ -73,17 +79,20 @@ namespace dodoe {
 
     class FrameTelemetryCollector {
         static constexpr Size_t kHistorySize = 256;
+        mutable std::mutex m_mutex;
         FrameTelemetry m_history[kHistorySize]{};
         Size_t m_write_index{0};
         Size_t m_count{0};
 
     public:
-        void record(const FrameTelemetry& telemetry);
+        DODOE_API void record(const FrameTelemetry& telemetry);
 
-        [[nodiscard]] DODOE_API const FrameTelemetry& current() const;
-        [[nodiscard]] DODOE_API const FrameTelemetry& previous(UInt32 frames_ago = 1) const;
+        [[nodiscard]] DODOE_API FrameTelemetry current() const;
+        [[nodiscard]] DODOE_API FrameTelemetry previous(UInt32 frames_ago = 1) const;
+        // Oldest to newest. Never expose references into the live ring to readers.
+        [[nodiscard]] DODOE_API DynamicArray<FrameTelemetry> snapshot() const;
 
-        [[nodiscard]] Size_t getCount() const { return m_count; }
+        [[nodiscard]] Size_t getCount() const { std::lock_guard lock(m_mutex); return m_count; }
         [[nodiscard]] Size_t getCapacity() const { return kHistorySize; }
     };
 

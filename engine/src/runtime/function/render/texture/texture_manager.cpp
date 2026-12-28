@@ -30,6 +30,22 @@ namespace dodoe {
         cmd.texture_uploads.push_back({mip_level, array_slice, row_pitch, data_offset, data_size});
     }
 
+    Texture2D* TextureManager::allocateMaskPage(UInt32 edge) {
+        if (!edge || (RenderSettings::IsBindlessActive() && m_next_texture_slot >= 1024)) {
+            DO_ERROR("TextureManager: no available UI mask slot");
+            return nullptr;
+        }
+        auto page = create_scope<Texture2D>(ObjectID{UUID::Generate(), 0});
+        auto* texture = page.get();
+        texture->setName("UI glyph atlas");
+        texture->setDimensions(static_cast<Int32>(edge), static_cast<Int32>(edge));
+        texture->setGpuTextureManager(m_gpu_texture_manager);
+        texture->setSlot(m_next_texture_slot++);
+        texture->setDescriptorIndex(static_cast<DescriptorIndex>(texture->getSlot()));
+        m_texture2d_cache.emplace(texture->getInstanceID(), std::move(page));
+        return texture;
+    }
+
     Texture2D* TextureManager::createTexture2D(const ObjectID& id, const TextureAsset& asset) {
         DO_PROFILE_SCOPE_CATEGORY("TextureManager::createTexture2D", "asset");
         const TextureCookedPayload& payload = asset.getCookedPayload();

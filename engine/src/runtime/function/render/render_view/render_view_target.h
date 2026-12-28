@@ -28,6 +28,7 @@ namespace dodoe {
         void setCamera(ICameraProvider* camera)       { m_camera = camera; }
 
         [[nodiscard]] const RenderViewport& getViewport() const { return m_viewport; }
+        [[nodiscard]] RenderViewport takeFrameSnapshot() { return m_viewport.takeFrameSnapshot(); }
         [[nodiscard]] ICameraProvider* getCamera() const        { return m_camera; }
         [[nodiscard]] Bool isGeometryDirty() const              { return m_viewport.isGeometryDirty(); }
         void clearGeometryDirty()                               { m_viewport.clearGeometryDirty(); }

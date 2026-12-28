@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "render_frame_scheduler.h"
+#include "runtime/function/time/time_system.h"
 
 #include <limits>
 
@@ -33,10 +34,17 @@ namespace dodoe {
     FrameContext RenderFrameScheduler::beginFrame(UInt32 swapchain_image_index) {
         DO_PROFILE_SCOPE_CATEGORY("RenderFrameScheduler::beginFrame", "frame");
         FrameSlot& slot = m_slots[m_current_index];
+        FrameContext ctx;
 
         if (slot.in_flight && slot.completion_query) {
             DO_PROFILE_SCOPE_CATEGORY("RenderFrameScheduler::waitForFrameComplete", "synchronization");
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
+            const auto start_us = TimeSystem::GetSteadyTimeUs();
+#endif
             m_device->waitEventQuery(slot.completion_query);
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
+            ctx.gpu_wait_ms = static_cast<Float>(TimeSystem::GetSteadyTimeUs() - start_us) / 1000.0f;
+#endif
             m_device->resetEventQuery(slot.completion_query);
             slot.in_flight = false;
             m_completed_frame = slot.frame_number;
@@ -52,7 +60,6 @@ namespace dodoe {
 
         m_current_index = (m_current_index + 1) % kMaxFramesInFlight;
 
-        FrameContext ctx;
         ctx.command_list = &slot.command_list;
         ctx.frame_number = slot.frame_number;
         ctx.swapchain_image_index = slot.swapchain_image_index;

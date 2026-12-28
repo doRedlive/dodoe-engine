@@ -448,12 +448,14 @@ namespace dodoe {
                 continue;
             }
             DynamicArray<DrawCommandList> lists(level.size());
-            WaitGroup group(static_cast<Int32>(level.size()));
+            WaitGroup group(level.size());
             for (Size_t i = 0; i < level.size(); ++i) {
                 lists[i].setDevice(context.gfx_context->getDevice());
                 pool.enqueue([&, i] {
-                    ResourceCommandRecordingScope resource_scope(lists[i]);
-                    recordPass(m_passes[level[i]], attachments[i], lists[i]);
+                    {
+                        ResourceCommandRecordingScope resource_scope(lists[i]);
+                        recordPass(m_passes[level[i]], attachments[i], lists[i]);
+                    }
                     group.done();
                 });
             }

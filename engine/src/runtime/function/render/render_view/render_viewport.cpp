@@ -59,7 +59,16 @@ namespace dodoe {
         if (m_geometry_dirty) {
             const auto metrics = computeLetterboxMetrics(m_pixel_size, m_logical_size);
             m_viewport = metrics.viewport;
+            m_viewport_size = m_viewport.size;
         }
+    }
+
+    RenderViewport RenderViewport::takeFrameSnapshot() {
+        // Each packet keeps its own geometry and TAA phase, including during a resize.
+        const RenderViewport snapshot = *this;
+        m_jitter_sequence = RenderSettings::IsTaaEnabled() ? (m_jitter_sequence + 1) % kTaaJitterPhaseCount : 0;
+        clearGeometryDirty();
+        return snapshot;
     }
 
     void RenderViewport::setLogicalSize(const Vector2f& logical) {
@@ -164,15 +173,13 @@ namespace dodoe {
             unjittered_proj = baseline::MakeReversedZProjection(unjittered_proj);
         }
         if (RenderSettings::IsTaaEnabled() && m_viewport_size.x > 0.0f && m_viewport_size.y > 0.0f) {
-            const UInt32 sample = (m_jitter_sequence++ % kTaaJitterPhaseCount) + 1;
+            const UInt32 sample = m_jitter_sequence + 1;
             const Float jitter_x = HaltonSequence(sample, 2) - 0.5f;
             const Float jitter_y = HaltonSequence(sample, 3) - 0.5f;
             jitter_ndc = Vector2f(2.0f * jitter_x / m_viewport_size.x,
                                   -2.0f * jitter_y / m_viewport_size.y);
             jittered_proj[2][0] += jitter_ndc.x;
             jittered_proj[2][1] += jitter_ndc.y;
-        } else {
-            m_jitter_sequence = 0;
         }
 
         auto& view = family.createView(MakeIdentifier("main_view"));

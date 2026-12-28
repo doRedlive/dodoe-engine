@@ -137,7 +137,7 @@ namespace dodoe {
         [[nodiscard]] static RenderBackendApiType GetRenderBackendApiType() { return m_api; }
         [[nodiscard]] static DODOE_API String GetRenderBackendApiTypeStr();
         [[nodiscard]] static RenderingPipelineType GetRenderingPipelineType() { return m_pipeline.load(std::memory_order_relaxed); }
-        [[nodiscard]] static Bool IsSingleThread() { return m_enable_single_thread; }
+        [[nodiscard]] static DODOE_API Bool IsSingleThread();
         [[nodiscard]] static PresentMode GetPresentMode() { return m_present_mode; }
         [[nodiscard]] static Bool IsWindowless() { return m_windowless; }
         [[nodiscard]] static Bool IsCreateDefaultViewTarget() { return m_create_default_view_target; }

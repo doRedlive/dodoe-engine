@@ -16,6 +16,7 @@ layout(location = 7) in vec4 i_ClipRect;   // clip_rect (unused in VS)
 layout(location = 0) out vec2 v_UV;
 layout(location = 1) out vec4 v_Color;
 layout(location = 2) flat out uint v_TexIndex;
+layout(location = 3) flat out uint v_Flags;
 
 layout(set = DOE_SET_VIEW, binding = DOE_VIEW_BINDING_CONSTANTS) uniform UIVP
 {
@@ -48,5 +49,6 @@ void main()
                 mix(uv_min.y, uv_max.y, a_UV.y));
     v_Color = unpackRGBA8(packedColor);
     v_TexIndex = texIndex;
+    v_Flags = floatBitsToUint(i_ColorDepth.w);
     gl_Position = u_ViewProjection * vec4(worldPos, depth, 1.0);
 }

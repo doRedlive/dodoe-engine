@@ -2,6 +2,7 @@
 // Knight!
 
 #include "render_system.h"
+#include <utility>
 
 #include "render_settings.h"
 #include "runtime/core/memory/memory.h"
@@ -118,7 +119,14 @@ namespace dodoe {
         m_gfx->releaseOpenGLContext();
     }
 
-    void RenderSystem::submitFrame() {
+    Bool RenderSystem::canStartEditorFrame() {
+        // Only the main thread produces frames. Check before consuming input or commands.
+        if (m_render_thread && m_render_thread->canSubmitFrame()) return true;
+        ++m_deferred_ticks;
+        return false;
+    }
+
+    void RenderSystem::submitFrame(const UInt64 game_start_us) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::submitFrame", "frame");
         if (!m_render_thread) return;
         const bool baseline = m_command_recorder.requestedRenderPath().baseline;
@@ -140,7 +148,8 @@ namespace dodoe {
         for (auto& target : m_view_manager->getTargets()) {
             auto* cam = target->getCamera();
             FrameCommandTargetView entry{};
-            entry.target = target.get();
+            target->resize(frame_command.window_size, frame_command.pixel_size);
+            entry.viewport = target->takeFrameSnapshot();
             entry.view = cam ? cam->getView() : Matrix4f(1.0f);
             entry.proj = cam ? cam->getProj() : Matrix4f(1.0f);
             entry.background = cam ? cam->getBackground() : Vector4f(0.0f, 0.0f, 0.0f, 1.0f);
@@ -152,6 +161,15 @@ namespace dodoe {
 
         RenderFramePacket packet{};
         packet.frame = std::move(frame_command);
+#ifdef DODOE_EDITOR_ENABLED
+        for (const auto& entry : packet.frame.targets) {
+            if (!entry.show_editor) continue;
+            auto& gizmos = GetGizmoChannel().get<GizmoChannelData>();
+            packet.editor.gizmos = create_ref<const GizmoChannelData>(std::exchange(gizmos, GizmoChannelData{}));
+            packet.editor.pick = GetPickChannel().get<PickChannelData>().request;
+            break;
+        }
+#endif
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
         packet.imgui = ImGuiBuilder::TakeRenderPacket();
         if (!baseline) {
@@ -159,6 +177,16 @@ namespace dodoe {
         }
 #endif
         m_command_recorder.collectInto(packet);
+        packet.frame.deferred_ticks = std::exchange(m_deferred_ticks, 0u);
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
+        packet.frame.submit_us = TimeSystem::GetSteadyTimeUs();
+        if (game_start_us) {
+            packet.frame.game_thread_ms = static_cast<Float>(packet.frame.submit_us - game_start_us) / 1000.0f;
+        }
+        if (const auto* world = GetWorld()) {
+            packet.frame.ecs_wait_ms = static_cast<Float>(world->systemWaitUs()) / 1000.0f;
+        }
+#endif
         const Bool single_thread = RenderSettings::IsSingleThread();
         Ref<RenderFramePacket> frame_packet = create_ref<RenderFramePacket>(std::move(packet));
         if (!m_render_thread->submitFrame(RenderFrameTask([this, single_thread, frame_packet]() mutable {
@@ -213,6 +241,7 @@ namespace dodoe {
 
     void RenderSystem::renderFrame(RenderFramePacket& packet) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::renderFrame", "frame");
+        const UInt64 frame_start_us = TimeSystem::GetSteadyTimeUs();
         GfxRenderScope render_scope;
         ResourceCommandRecordingScope resource_scope(m_resource_commands);
         releaseCompletedCommandLists();
@@ -243,10 +272,9 @@ namespace dodoe {
             }
         }
 
-        const Vector2i window_size = packet.frame.window_size;
         const Vector2i pixel_size  = packet.frame.pixel_size;
         if (pixel_size.x <= 0 || pixel_size.y <= 0) return;
-        if (!prepareRenderTargets(packet, window_size, pixel_size)) return;
+        if (!prepareRenderTargets(pixel_size)) return;
 
         Bool uploads_ready = true;
         const Bool defer_uploads = applyFrameCommands(uploads_ready);
@@ -257,7 +285,6 @@ namespace dodoe {
             return;
         }
         DO_PROFILE_MARK("RenderSystem::renderFrame.swapchainAcquired", "swapchain");
-        const UInt64 frame_start_us = TimeSystem::GetSteadyTimeUs();
 
         auto frame_ctx = beginFrameSubmission(image_index, defer_uploads);
         {
@@ -269,21 +296,12 @@ namespace dodoe {
 
         submitFrameCommands(frame_ctx, defer_uploads);
         presentFrame(frame_ctx);
-        recordFrameTelemetry(frame_ctx, packet.frame.frame_delta, frame_start_us);
         renderViewportOverlays(packet);
+        recordFrameTelemetry(frame_ctx, packet.frame, frame_start_us);
     }
 
-    Bool RenderSystem::prepareRenderTargets(const RenderFramePacket& packet,
-                                            const Vector2i window_size, const Vector2i pixel_size) {
+    Bool RenderSystem::prepareRenderTargets(const Vector2i pixel_size) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::prepareRenderTargets", "frame");
-        for (const auto& entry : packet.frame.targets) {
-            auto* target = entry.target;
-            const auto& vp = target->getViewport();
-            if (vp.getWindowSize().x != window_size.x || vp.getWindowSize().y != window_size.y ||
-                vp.getPixelSize().x != pixel_size.x || vp.getPixelSize().y != pixel_size.y) {
-                target->resize(window_size, pixel_size);
-            }
-        }
 
         const auto swapchain_extent = m_gfx->getSwapchainExtent2D();
         if (swapchain_extent.x != pixel_size.x || swapchain_extent.y != pixel_size.y) {
@@ -303,9 +321,6 @@ namespace dodoe {
             m_gfx->clearGarbage();
         }
 
-        for (const auto& entry : packet.frame.targets) {
-            entry.target->clearGeometryDirty();
-        }
         return true;
     }
 
@@ -382,8 +397,7 @@ namespace dodoe {
                 return;
             }
             for (const auto& entry : packet.frame.targets) {
-                auto* target = entry.target;
-                auto family = target->getViewport().buildViewFamily(scene, frame_time, frame_delta,
+                auto family = entry.viewport.buildViewFamily(scene, frame_time, frame_delta,
                     entry.view, entry.proj, false, entry.background);
                 family.buildVisiblePrimitives(scene);
                 m_baseline_renderer_hook(*m_gfx, frame_ctx.swapchain_image_index, family, scene);
@@ -392,9 +406,13 @@ namespace dodoe {
         }
 
         for (const auto& entry : packet.frame.targets) {
-            auto* target = entry.target;
-            auto family = target->getViewport().buildViewFamily(scene, frame_time, frame_delta,
+            auto family = entry.viewport.buildViewFamily(scene, frame_time, frame_delta,
                 entry.view, entry.proj, entry.show_editor, entry.background);
+#ifdef DODOE_EDITOR_ENABLED
+            if (entry.show_editor) {
+                for (auto& view : family.getViews()) view.setEditorData(packet.editor);
+            }
+#endif
             m_render_pipeline->render(family, scene, frame_ctx.swapchain_image_index,
                 *frame_ctx.command_list, frame_ctx.staging, frame_ctx.transient_resource_pool);
         }
@@ -464,29 +482,36 @@ namespace dodoe {
         m_gfx->clearGarbage();
     }
 
-    void RenderSystem::recordFrameTelemetry(const FrameContext& frame_ctx, const Float frame_delta,
+    void RenderSystem::recordFrameTelemetry(const FrameContext& frame_ctx, const FrameCommand& frame,
                                             const UInt64 frame_start_us) {
-#ifdef DODOE_PERF_ENABLED
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
         const UInt64 frame_end_us = TimeSystem::GetSteadyTimeUs();
-        const auto& counters = RenderFrameCounters::Self();
         FrameTelemetry telemetry{};
         telemetry.frame_number = frame_ctx.frame_number;
-        telemetry.delta_time_ms = frame_delta * 1000.0f;
+        telemetry.delta_time_ms = frame.frame_delta * 1000.0f;
+        telemetry.game_thread_ms = frame.game_thread_ms;
+        telemetry.ecs_wait_ms = frame.ecs_wait_ms;
+        telemetry.deferred_ticks = frame.deferred_ticks;
+        telemetry.queue_ms = frame.submit_us ? static_cast<Float>(frame_start_us - frame.submit_us) / 1000.0f : 0.0f;
+        telemetry.gpu_wait_ms = frame_ctx.gpu_wait_ms;
         telemetry.render_thread_ms =
             static_cast<Float>(frame_end_us - frame_start_us) / 1000.0f;
+#ifdef DODOE_PERF_ENABLED
+        const auto& counters = RenderFrameCounters::Self();
+        telemetry.draw_counters_available = true;
         telemetry.draw_call_count = static_cast<UInt32>(counters.getDrawCalls());
         telemetry.indirect_draw_call_count = static_cast<UInt32>(counters.getIndirectDrawCalls());
         telemetry.dispatch_count = static_cast<UInt32>(counters.getDispatches());
         telemetry.barrier_count = static_cast<UInt32>(counters.getBarriers());
         telemetry.drawn_instance_count = counters.getDrawnInstances();
-        telemetry.pending_deletion_count = 0;
+#endif
         telemetry.gpu_frame_ms = m_last_gpu_frame_ms;
         m_frame_scheduler->recordTelemetry(telemetry);
 #else
         (void)frame_ctx;
-        (void)frame_delta;
+        (void)frame;
         (void)frame_start_us;
-#endif//DODOE_PERF_ENABLED
+#endif
     }
 
     void RenderSystem::renderViewportOverlays(RenderFramePacket& packet) {
@@ -506,6 +531,7 @@ namespace dodoe {
     void RenderSystem::stageResourceCommand(ResourceCommand& cmd) {
         switch (cmd.type) {
         case ResourceCommandType::CreateTexture:
+        case ResourceCommandType::UploadMask:
             if (auto* gpu_texture_manager = m_shared_render_service->getGfxTextureManager()) {
                 (void)gpu_texture_manager->stageTexture(cmd);
             }

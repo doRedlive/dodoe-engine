@@ -5,10 +5,21 @@
 #include "dopch.h"
 
 #include "view_extension.h"
+#ifdef DODOE_EDITOR_ENABLED
+#include "runtime/core/channel/gizmo_channel.h"
+#include "runtime/core/channel/pick_channel.h"
+#endif
 
 namespace dodoe {
 
     class RenderScene;
+
+#ifdef DODOE_EDITOR_ENABLED
+    struct EditorViewData {
+        Ref<const GizmoChannelData> gizmos;
+        EditorPickRequest pick;
+    };
+#endif
 
     struct ViewInfo {
         Matrix4f view{1.0f};
@@ -29,6 +40,9 @@ namespace dodoe {
         Vector4f m_background{0.0f, 0.0f, 0.0f, 1.0f};
         ViewExtensionContainer m_extensions{};
         UInt8 m_view_flags{0};
+#ifdef DODOE_EDITOR_ENABLED
+        EditorViewData m_editor_data{};
+#endif
 
     public:
         RenderView() = default;
@@ -44,6 +58,10 @@ namespace dodoe {
         void buildVisibleSprites(const RenderScene& scene);
 
         static constexpr UInt8 kShowEditorPrimitives = 1 << 0;
+#ifdef DODOE_EDITOR_ENABLED
+        void setEditorData(const EditorViewData& data) { m_editor_data = data; }
+        [[nodiscard]] const EditorViewData& getEditorData() const { return m_editor_data; }
+#endif
 
         void setViewFlags(UInt8 flags) { m_view_flags = flags; }
         void enableViewFlag(UInt8 flag) { m_view_flags |= flag; }

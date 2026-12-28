@@ -41,6 +41,31 @@ namespace dodoe {
         return buffer;
     }
 
+    ObjectHandle RenderResourceQueue::UploadMask(const ObjectHandle& previous, UInt32 edge,
+                                                  const std::vector<UInt8>& pixels) {
+        auto* render = RequireRenderSystem();
+        auto* service = render ? render->getSharedRenderService() : nullptr;
+        auto* manager = service ? service->getTextureManager() : nullptr;
+        if (!manager || !edge || pixels.size() != static_cast<Size_t>(edge) * edge) return {};
+        auto* texture = previous.getAs<Texture2D>();
+        if (!texture) texture = manager->allocateMaskPage(edge);
+        if (!texture) return {};
+        ResourceCommand cmd;
+        cmd.type = ResourceCommandType::UploadMask;
+        cmd.texture_id = texture->getInstanceID();
+        cmd.texture_slot = texture->getSlot();
+        cmd.texture_desc = GfxTextureDesc()
+            .setDimension(GfxTextureDimension::Texture2D)
+            .setWidth(edge).setHeight(edge).setMipLevels(1)
+            .setFormat(GfxFormat::R8_UNORM)
+            .enableAutomaticStateTracking(GfxResourceStates::ShaderResource)
+            .setDebugName("UI glyph atlas");
+        cmd.resource_data.assign(pixels.begin(), pixels.end());
+        cmd.texture_uploads.push_back({0, 0, edge, 0, pixels.size()});
+        EnqueueResourceCommand(std::move(cmd));
+        return texture->getHandle();
+    }
+
     void RenderCommandQueue::AddPrimitive(Scope<PrimitiveRenderObject> primitive) {
         SceneCommand cmd;
         cmd.type = SceneCommandType::AddPrimitive;

@@ -43,6 +43,7 @@ namespace dodoe {
         [[nodiscard]] TextureCubemap* createTextureCubemap(const ObjectID& id, const CubemapAsset& asset);
 
     public:
+        [[nodiscard]] Texture2D* allocateMaskPage(UInt32 edge);
         [[nodiscard]] UInt32 resolveAtlasIndex(const Texture2D* texture) const;
         [[nodiscard]] Texture2D* getFallbackTexture2D() const;
         [[nodiscard]] TextureCubemap* getFallbackCubemap() const;

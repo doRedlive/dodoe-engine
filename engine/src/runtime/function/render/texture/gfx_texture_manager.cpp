@@ -76,7 +76,16 @@ namespace dodoe {
             DO_ERROR("GfxTextureManager::stageTexture: bindless descriptor table is unavailable");
             return false;
         }
-        auto handle = m_resource_service->createTexture(cmd.texture_desc);
+        // Atlas updates reuse the texture and descriptor. The first packet also creates the page.
+        auto handle = cmd.type == ResourceCommandType::UploadMask ? resolveTexture(cmd.texture_id) : GfxTextureHandle{};
+        const bool updating = handle != nullptr;
+        if (updating && (handle->getDesc().format != cmd.texture_desc.format ||
+                         handle->getDesc().width != cmd.texture_desc.width ||
+                         handle->getDesc().height != cmd.texture_desc.height)) {
+            DO_ERROR("GfxTextureManager: mask dimensions or format changed (id={})", cmd.texture_id);
+            return false;
+        }
+        if (!updating) handle = m_resource_service->createTexture(cmd.texture_desc);
         if (!handle) {
             DO_ERROR("GfxTextureManager::stageTexture: texture creation failed (id={})", cmd.texture_id);
             return false;
@@ -98,6 +107,7 @@ namespace dodoe {
             }
         }
 
+        if (updating) return true;
         if (!cmd.texture_is_cubemap && m_bindless) {
             const DescriptorIndex desc_idx = m_descriptor_table->createDescriptor(
                 GetRenderResourceCommands(), handle, cmd.texture_slot);

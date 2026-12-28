@@ -12,6 +12,7 @@
 #include "render_scene/decal_render_object.h"
 #include "render_scene/light_scene_info.h"
 #include "render_scene/ui_scene_info.h"
+#include "render_view/render_viewport.h"
 
 #include <limits>
 
@@ -20,8 +21,6 @@
 #endif
 
 namespace dodoe {
-
-    class RenderViewTarget;
 
     enum class SceneCommandType : UInt8 {
         None = 0,
@@ -58,6 +57,7 @@ namespace dodoe {
         None = 0,
         CreateTexture,
         CreateBuffer,
+        UploadMask,
     };
 
     struct TextureSubresourceUpload {
@@ -87,7 +87,7 @@ namespace dodoe {
     };
 
     struct FrameCommandTargetView {
-        RenderViewTarget* target{nullptr};
+        RenderViewport viewport{};
         Matrix4f view{1.0f};
         Matrix4f proj{1.0f};
         Vector4f background{0.0f, 0.0f, 0.0f, 1.0f};
@@ -100,10 +100,17 @@ namespace dodoe {
         Vector2i window_size{1, 1};
         Vector2i pixel_size{1, 1};
         DynamicArray<FrameCommandTargetView> targets{};
+        UInt64 submit_us{0};
+        Float game_thread_ms{0.0f};
+        Float ecs_wait_ms{0.0f};
+        UInt32 deferred_ticks{0};
     };
 
     struct RenderFramePacket {
         FrameCommand frame{};
+#ifdef DODOE_EDITOR_ENABLED
+        EditorViewData editor{};
+#endif
         RenderPathCommand render_path{};
         DynamicArray<ResourceCommand> resource_commands{};
         DynamicArray<SceneCommand> scene_commands{};

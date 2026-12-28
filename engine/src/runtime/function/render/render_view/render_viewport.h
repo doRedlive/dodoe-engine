@@ -27,6 +27,7 @@ namespace dodoe {
         RenderViewport(Vector2f logical, Vector2i window, Vector2i pixel);
 
         void resize(Vector2i window_size, Vector2i pixel_size);
+        [[nodiscard]] RenderViewport takeFrameSnapshot();
         void clearGeometryDirty() { m_geometry_dirty = false; }
 
         void setViewportRect(const Rect& viewport_rect);
@@ -49,7 +50,7 @@ namespace dodoe {
     private:
         LetterboxMetrics computeLetterboxMetrics(const Vector2i& pixel_size, const Vector2f& logical_size);
 
-        mutable UInt32 m_jitter_sequence{0};
+        UInt32 m_jitter_sequence{0};
     };
 
 } // namespace dodoe

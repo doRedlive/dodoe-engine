@@ -12,6 +12,10 @@ namespace dodoe {
         ss << "\"frame\":" << frame_number << ",";
         ss << "\"delta_ms\":" << delta_time_ms << ",";
         ss << "\"game_ms\":" << game_thread_ms << ",";
+        ss << "\"ecs_wait_ms\":" << ecs_wait_ms << ",";
+        ss << "\"queue_ms\":" << queue_ms << ",";
+        ss << "\"deferred_ticks\":" << deferred_ticks << ",";
+        ss << "\"gpu_wait_ms\":" << gpu_wait_ms << ",";
         ss << "\"render_ms\":" << render_thread_ms << ",";
         ss << "\"gpu_ms\":" << gpu_frame_ms << ",";
         ss << "\"upload_bytes\":" << upload_bytes << ",";
@@ -19,6 +23,7 @@ namespace dodoe {
         ss << "\"upload_overflow\":" << upload_overflow_count << ",";
         ss << "\"arena_mb\":" << frame_arena_used_mb << ",";
         ss << "\"arena_peak_mb\":" << frame_arena_peak_mb << ",";
+        ss << "\"draw_counters_available\":" << (draw_counters_available ? "true" : "false") << ",";
         ss << "\"draw_calls\":" << draw_call_count << ",";
         ss << "\"indirect_draws\":" << indirect_draw_call_count << ",";
         ss << "\"dispatches\":" << dispatch_count << ",";
@@ -67,6 +72,7 @@ namespace dodoe {
 #endif
 
     void FrameTelemetryCollector::record(const FrameTelemetry& telemetry) {
+        std::lock_guard lock(m_mutex);
         m_history[m_write_index] = telemetry;
         m_write_index = (m_write_index + 1) % kHistorySize;
         if (m_count < kHistorySize) {
@@ -74,22 +80,26 @@ namespace dodoe {
         }
     }
 
-    const FrameTelemetry& FrameTelemetryCollector::current() const {
-        if (m_count == 0) {
-            static const FrameTelemetry k_empty{};
-            return k_empty;
-        }
-        Size_t idx = (m_write_index == 0) ? kHistorySize - 1 : m_write_index - 1;
+    FrameTelemetry FrameTelemetryCollector::current() const {
+        return previous(0);
+    }
+
+    FrameTelemetry FrameTelemetryCollector::previous(UInt32 frames_ago) const {
+        std::lock_guard lock(m_mutex);
+        if (frames_ago >= m_count) return {};
+        Size_t idx = (m_write_index + kHistorySize - 1 - frames_ago) % kHistorySize;
         return m_history[idx];
     }
 
-    const FrameTelemetry& FrameTelemetryCollector::previous(UInt32 frames_ago) const {
-        if (frames_ago >= m_count) {
-            static const FrameTelemetry k_empty{};
-            return k_empty;
+    DynamicArray<FrameTelemetry> FrameTelemetryCollector::snapshot() const {
+        DynamicArray<FrameTelemetry> result;
+        result.reserve(kHistorySize);
+        std::lock_guard lock(m_mutex);
+        const Size_t first = (m_write_index + kHistorySize - m_count) % kHistorySize;
+        for (Size_t i = 0; i < m_count; ++i) {
+            result.push_back(m_history[(first + i) % kHistorySize]);
         }
-        Size_t idx = (m_write_index + kHistorySize - 1 - frames_ago) % kHistorySize;
-        return m_history[idx];
+        return result;
     }
 
 } // namespace dodoe
