@@ -36,6 +36,11 @@ namespace dodoe {
         DO_INFO("Stopped.");
     }
 
+    Bool RenderThread::canSubmitFrame() {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return m_running && (!m_spawn_thread || m_in_flight_frames < kMaxFramesInFlight);
+    }
+
     Bool RenderThread::submitFrame(RenderFrameTask task) {
         DO_PROFILE_SCOPE_CATEGORY("RenderThread::submitFrame", "frame");
         std::unique_lock<std::mutex> lock(m_mutex);

@@ -2,6 +2,7 @@
 
 #include "task_graph.h"
 #include "task_scheduler.h"
+#include "runtime/core/thread/wait_group.h"
 
 namespace dodoe {
 
@@ -98,8 +99,7 @@ namespace dodoe {
                 }
             }
             else {
-                std::atomic<Size_t> completed{0};
-                const Size_t count = level.size();
+                WaitGroup completed(level.size());
 
                 for (const auto node_index : level) {
                     const auto& node = m_nodes[node_index];
@@ -107,13 +107,11 @@ namespace dodoe {
                         if (node.work) {
                             node.work();
                         }
-                        completed.fetch_add(1, std::memory_order_relaxed);
+                        completed.done();
                     });
                 }
 
-                while (completed.load(std::memory_order_relaxed) < count) {
-                    std::this_thread::yield();
-                }
+                completed.wait();
             }
         }
     }

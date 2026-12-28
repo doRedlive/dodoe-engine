@@ -147,6 +147,7 @@ namespace dodoe {
 
     void Application::stepFrame(const std::function<void(Float)>& pre_tick) {
         DO_PROFILE_SCOPE_CATEGORY("Application::stepFrame", "frame");
+        const UInt64 game_start_us = TimeSystem::GetSteadyTimeUs();
         EventSystem::Publish<BeforeOneTickEvent>();
 
         m_context->getTimeSystem()->updateTime();
@@ -170,7 +171,7 @@ namespace dodoe {
             DO_PROFILE_SCOPE_CATEGORY("Application::preTick", "frame");
             pre_tick(unscale_delta);
         }
-        m_context->tickOneFrame();
+        m_context->tickOneFrame(game_start_us);
         DO_PROFILE_FRAME();
         EventSystem::Publish<AfterOneTickEvent>();
     }

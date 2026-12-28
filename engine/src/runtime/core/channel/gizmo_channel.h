@@ -26,6 +26,8 @@ namespace dodoe {
     };
 
     struct GizmoGridData {
+        Bool lines{false};
+        Bool axes{false};
         Bool ortho2d{false};
         Float minor_spacing{1.0f};
         Float major_spacing{10.0f};

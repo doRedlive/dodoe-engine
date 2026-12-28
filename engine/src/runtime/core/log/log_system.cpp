@@ -6,6 +6,7 @@
 #include "spdlog/sinks/stdout_color_sinks.h"
 
 #include <atomic>
+#include <algorithm>
 
 #include "spdlog/sinks/basic_file_sink.h"
 #include "spdlog/sinks/base_sink.h"
@@ -22,14 +23,18 @@ namespace dodoe {
     class MemorySink : public spdlog::sinks::base_sink<Mutex> {
     public:
         [[nodiscard]]
-        std::vector<LogMessage> getLogs() {
+        std::vector<LogMessage> getLogs(Size_t limit = 0) {
             std::lock_guard<Mutex> lock(this->mutex_);
+            if (limit && limit < m_log_msg_buffer.size()) {
+                return {m_log_msg_buffer.end() - limit, m_log_msg_buffer.end()};
+            }
             return m_log_msg_buffer;
         }
 
         void clearLogs() {
             std::lock_guard<Mutex> lock(this->mutex_);
             m_log_msg_buffer.clear();
+            ++s_log_sequence;
         }
 
     protected:
@@ -113,6 +118,27 @@ namespace dodoe {
         } else if (logger.get() == m_client_logger.get()) {
             m_client_level = level;
         }
+    }
+
+    uint64_t Log::GetLogRevision() {
+        return s_log_sequence.load(std::memory_order_relaxed);
+    }
+
+    std::vector<LogMessage> Log::GetRecentLogs(Size_t limit) {
+        if (!limit) return {};
+        // Each sink is ordered by sequence, including a repeated last message.
+        auto core = s_engine_console_sink->getLogs(limit);
+        auto client = s_editor_console_sink->getLogs(limit);
+        std::vector<LogMessage> result;
+        result.reserve(std::min<Size_t>(limit, core.size() + client.size()));
+        while (result.size() < limit && (!core.empty() || !client.empty())) {
+            auto& newest = client.empty() || (!core.empty() && core.back().sequence > client.back().sequence)
+                ? core : client;
+            result.push_back(std::move(newest.back()));
+            newest.pop_back();
+        }
+        std::reverse(result.begin(), result.end());
+        return result;
     }
 
     std::vector<LogMessage> Log::GetCoreLogs() {

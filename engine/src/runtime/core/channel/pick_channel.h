@@ -7,6 +7,7 @@
 #ifdef DODOE_EDITOR_ENABLED
 
 #include "base_channel.h"
+#include <mutex>
 
 namespace dodoe {
 
@@ -23,8 +24,24 @@ namespace dodoe {
     };
 
     struct PickChannelData {
+        // The producer copies this request into each packet until it is resolved.
         EditorPickRequest request;
-        EditorPickResult result;
+
+        void publishResult(EditorPickResult result) {
+            std::lock_guard lock(m_mutex);
+            m_result = result;
+        }
+
+        [[nodiscard]] EditorPickResult takeResult() {
+            std::lock_guard lock(m_mutex);
+            const auto result = m_result;
+            m_result = {};
+            return result;
+        }
+
+    private:
+        std::mutex m_mutex;
+        EditorPickResult m_result{};
     };
 
     using PickChannel = DataChannel<PickChannelData>;

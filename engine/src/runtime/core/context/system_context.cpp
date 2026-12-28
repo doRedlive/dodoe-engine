@@ -244,10 +244,10 @@ namespace dodoe {
         Memory::Shutdown();
     }
 
-    void SystemContext::tickOneFrame() {
+    void SystemContext::tickOneFrame(const UInt64 game_start_us) {
         DO_PROFILE_SCOPE_CATEGORY("SystemContext::tickOneFrame", "frame");
         updateTick(m_time_system->getDeltaTime());
-        renderTick();
+        renderTick(game_start_us);
     }
 
     void SystemContext::updateTick(const float delta_time) {
@@ -263,7 +263,7 @@ namespace dodoe {
         if (m_audio_system) { m_audio_system->update(delta_time); }
     }
 
-    void SystemContext::renderTick() {
+    void SystemContext::renderTick(const UInt64 game_start_us) {
         DO_PROFILE_SCOPE_CATEGORY("SystemContext::renderTick", "frame");
         if (!m_render_system) { return; }
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
@@ -277,7 +277,7 @@ namespace dodoe {
         }
 #endif//DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED
 
-        m_render_system->submitFrame();
+        m_render_system->submitFrame(game_start_us);
     }
 
 } // dodoe

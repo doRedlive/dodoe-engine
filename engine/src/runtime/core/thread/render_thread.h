@@ -14,7 +14,7 @@ namespace dodoe {
 
     using RenderFrameTask = std::packaged_task<void()>;
 
-    class RenderThread {
+    class DODOE_API RenderThread {
         static constexpr Size_t kMaxFramesInFlight = 2;
         std::function<void()> m_shutdown_task{};
         std::thread m_thread{};
@@ -34,6 +34,7 @@ namespace dodoe {
 
         void start(Bool spawn_thread);
         void stop();
+        [[nodiscard]] Bool canSubmitFrame();
         [[nodiscard]] Bool submitFrame(RenderFrameTask task);
         void waitIdle();
 

@@ -45,6 +45,8 @@ namespace dodoe {
 
         static void SetLoggerLevel(const Ref<spdlog::logger>& logger, LogLevel level);
 
+        static uint64_t GetLogRevision();
+        static std::vector<LogMessage> GetRecentLogs(Size_t limit);
         static std::vector<LogMessage> GetCoreLogs();
         static std::vector<LogMessage> GetClientLogs();
         static void ClearClientLogs();

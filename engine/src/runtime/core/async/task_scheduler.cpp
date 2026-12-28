@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "task_scheduler.h"
+#include "runtime/core/thread/wait_group.h"
 #include "runtime/core/memory/memory.h"
 #include "runtime/core/memory/thread_allocator.h"
 
@@ -74,21 +75,19 @@ namespace dodoe {
         Size_t chunk_size = count / num_chunks;
         Size_t remainder = count % num_chunks;
 
-        std::atomic<Size_t> completed{0};
+        WaitGroup completed(num_chunks);
 
         for (Size_t i = 0; i < num_chunks; i++) {
             Size_t chunk_begin = begin + i * chunk_size + std::min(i, remainder);
             Size_t chunk_end = chunk_begin + chunk_size + (i < remainder ? 1 : 0);
 
-            submit([&fn, &completed, num_chunks, chunk_begin, chunk_end]() {
+            submit([&fn, &completed, chunk_begin, chunk_end]() {
                 fn(chunk_begin, chunk_end);
-                completed.fetch_add(1, std::memory_order_relaxed);
+                completed.done();
             });
         }
 
-        while (completed.load(std::memory_order_relaxed) < num_chunks) {
-            std::this_thread::yield();
-        }
+        completed.wait();
     }
 
     void TaskScheduler::waitAll() {

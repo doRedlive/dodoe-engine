@@ -6,12 +6,13 @@
 
 #include "runtime/core/memory/memory.h"
 #include "runtime/core/memory/thread_allocator.h"
+#include "runtime/core/thread/wait_group.h"
 
 #include <thread>
 #include <mutex>
 #include <condition_variable>
 #include <functional>
-#include <atomic>
+#include <queue>
 
 namespace dodoe {
 
@@ -80,21 +81,14 @@ namespace dodoe {
             if (count == 0) {
                 return;
             }
-            std::atomic<Size_t> remaining{count};
-            std::mutex wait_mutex;
-            std::condition_variable wait_condition;
+            WaitGroup group(count);
             for (Size_t index = 0; index < count; ++index) {
                 enqueue([&, index]() {
                     function(index);
-                    if (remaining.fetch_sub(1, std::memory_order_acq_rel) == 1) {
-                        wait_condition.notify_one();
-                    }
+                    group.done();
                 });
             }
-            std::unique_lock<std::mutex> lock(wait_mutex);
-            wait_condition.wait(lock, [&remaining]() {
-                return remaining.load(std::memory_order_acquire) == 0;
-            });
+            group.wait();
         }
     };
 

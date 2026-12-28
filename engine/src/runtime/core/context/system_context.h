@@ -67,14 +67,14 @@ namespace dodoe {
         void stopRuntime();
         void postShutdown();
 
-        void tickOneFrame();
+        void tickOneFrame(UInt64 game_start_us = 0);
 
     private:
         [[nodiscard]] Bool initialize(SystemContextCreateInfo create_info);
         void shutdown();
 
         void updateTick(float dt);
-        void renderTick();
+        void renderTick(UInt64 game_start_us);
 
     };
 
