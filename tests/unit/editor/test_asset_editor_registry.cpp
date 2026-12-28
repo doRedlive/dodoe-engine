@@ -3,6 +3,26 @@
 #include "ui/assets/AssetEditorRegistry.h"
 
 #include "presentation/assets/AssetEditorViewModel.h"
+#include "presentation/assets/UIDocumentViewModel.h"
+
+TEST(UIDocumentViewModel, PreservesBindingsAndRejectsDuplicateNames) {
+    cakery::UIDocumentViewModel model("menu.doui");
+    const auto input = Json::parse(R"({
+      "controller":"UI.Menu","version":3,
+      "root":{"type":"Panel","id":"root","children":[
+        {"type":"Button","id":"Play","props":{"label":"Play","custom":17},
+         "events":{"onClick":[{"method":"play"}]}}]}})");
+    ASSERT_TRUE(model.loadFromJson(input));
+    EXPECT_EQ(model.toJson(), input);
+    auto updated = model.toJson();
+    updated["root"]["children"][0]["props"]["label"] = "Start";
+    EXPECT_TRUE(model.replace(updated));
+    EXPECT_TRUE(model.isDirty());
+    auto invalid = updated;
+    invalid["root"]["children"][0]["id"] = "root";
+    EXPECT_FALSE(model.replace(invalid));
+    EXPECT_EQ(model.toJson(), updated);
+}
 
 namespace {
 
