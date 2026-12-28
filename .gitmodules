@@ -31,3 +31,6 @@
 [submodule "engine/external/sol2"]
 	path = engine/external/sol2
 	url = https://github.com/ThePhD/sol2.git
+[submodule "engine/external/freetype"]
+	path = engine/external/freetype
+	url = https://github.com/freetype/freetype.git

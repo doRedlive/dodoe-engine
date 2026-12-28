@@ -41,6 +41,10 @@ if (NOT TARGET glfw)
     endif()
 endif ()
 
+if (NOT TARGET freetype)
+    include(freetype.cmake)
+endif ()
+
 if (NOT TARGET imgui)
     include(imgui.cmake)
     set_target_properties(imgui PROPERTIES FOLDER ${external_folder}/imgui)

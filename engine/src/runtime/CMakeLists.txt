@@ -117,6 +117,7 @@ target_link_libraries(${TARGET_NAME}
         PUBLIC glm
         PUBLIC spdlog::spdlog
         PUBLIC stb_image
+        PRIVATE freetype
         PUBLIC imgui
         PUBLIC imnodes
         PUBLIC EnTT::EnTT
