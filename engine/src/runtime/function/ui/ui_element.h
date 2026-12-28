@@ -9,9 +9,10 @@
 
 namespace dodoe {
 
-    class UIElement {
+    class DODOE_API UIElement {
     private:
         identifier m_id{0};
+        std::shared_ptr<int> m_lifetime;
         UIElement* m_parent{nullptr};
         DynamicArray<Scope<UIElement>> m_children;
 
@@ -34,6 +35,12 @@ namespace dodoe {
         UIElement() = default;
         virtual ~UIElement() = default;
 
+        // Non-owning script views must expire when the layout or this subtree is removed.
+        std::weak_ptr<int> lifetime() {
+            if (!m_lifetime) m_lifetime = std::make_shared<int>();
+            return m_lifetime;
+        }
+
         UIElement(const UIElement&) = delete;
         UIElement& operator=(const UIElement&) = delete;
 
@@ -47,7 +54,11 @@ namespace dodoe {
         void setId(identifier id) { m_id = id; }
 
         [[nodiscard]] Bool isVisible() const { return m_visible; }
-        void setVisible(Bool visible) { m_visible = visible; }
+        void setVisible(Bool visible) {
+            if (m_visible == visible) return;
+            m_visible = visible;
+            invalidateLayout();
+        }
 
         [[nodiscard]] Float getDepth() const { return m_depth; }
         void setDepth(Float depth) { m_depth = depth; }

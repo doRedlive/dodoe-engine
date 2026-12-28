@@ -8,6 +8,11 @@
 
 namespace dodoe {
 
+    void UIImage::setTexture(Texture2D* texture) {
+        m_texture = texture ? texture->getHandle() : ObjectHandle{};
+        invalidateLayout();
+    }
+
     Vector2f UIImage::measureSize(Vector2f requested_size, Vector2f parent_size) const {
         (void)parent_size;
         if (!m_preserve_aspect) return requested_size;
@@ -17,7 +22,9 @@ namespace dodoe {
         if (uv_w <= 0.0f || uv_h <= 0.0f) return requested_size;
         if (requested_size.x <= 0.0f || requested_size.y <= 0.0f) return requested_size;
 
-        const Float aspect = uv_w / uv_h;
+        const auto* texture = m_texture.getAs<Texture2D>();
+        const Float aspect = texture && texture->getWidth() > 0 && texture->getHeight() > 0
+            ? (uv_w * texture->getWidth()) / (uv_h * texture->getHeight()) : uv_w / uv_h;
         if (requested_size.x / requested_size.y > aspect) {
             return {requested_size.y * aspect, requested_size.y};
         }
@@ -44,9 +51,11 @@ namespace dodoe {
         switch (m_fill_method) {
         case FillMethod::Horizontal:
             u1 = u0 + (u1 - u0) * m_fill_amount;
+            info.setSize({screen_rect.size.x * m_fill_amount, screen_rect.size.y});
             break;
         case FillMethod::Vertical:
             v1 = v0 + (v1 - v0) * m_fill_amount;
+            info.setSize({screen_rect.size.x, screen_rect.size.y * m_fill_amount});
             break;
         default:
             break;
@@ -54,7 +63,7 @@ namespace dodoe {
 
         info.setUV({u0, v0}, {u1, v1});
         info.setColor(getColor().to_rgba32());
-        if (m_texture) info.setTexture(m_texture->getHandle());
+        info.setTexture(m_texture);
         info.setDepth(getDepth());
         info.setFlags(0);
         info.setClipRect({});

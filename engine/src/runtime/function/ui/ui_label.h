@@ -8,23 +8,37 @@
 
 namespace dodoe {
 
-    class UILabel : public UIWidget {
+    namespace ui_text { struct TextLayout; }
+
+    class DODOE_API UILabel : public UIWidget {
     private:
+        mutable std::shared_ptr<ui_text::TextLayout> m_layout;
+        String m_font_path{};
         String m_text{};
         Int m_font_size{16};
         TextAnchor m_alignment{TextAnchor::MiddleCenter};
         Float m_line_spacing{1};
 
     public:
+        void setFontPath(const String& path) {
+            if (m_font_path == path) return;
+            m_font_path = path;
+            m_layout.reset();
+            invalidateLayout();
+        }
+        [[nodiscard]] const String& getFontPath() const { return m_font_path; }
         void setText(const String& text) {
             if (m_text == text) return;
             m_text = text;
+            m_layout.reset();
             invalidateLayout();
         }
         [[nodiscard]] const String& getText() const { return m_text; }
         void setFontSize(Int size) {
+            size = std::clamp(size, 1, 256);
             if (m_font_size == size) return;
             m_font_size = size;
+            m_layout.reset();
             invalidateLayout();
         }
         [[nodiscard]] Int getFontSize() const { return m_font_size; }
@@ -36,7 +50,7 @@ namespace dodoe {
         }
 
     private:
-        [[nodiscard]] static const char* getGlyphPattern(UInt8 character);
+        [[nodiscard]] const ui_text::TextLayout& textLayout() const;
 
     protected:
         [[nodiscard]] Vector2f measureSize(Vector2f requested_size, Vector2f parent_size) const override;

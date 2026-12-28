@@ -9,7 +9,7 @@
 
 namespace dodoe {
 
-    class UIInputRouter {
+    class DODOE_API UIInputRouter {
     private:
         UIElement* m_root{nullptr};
         UIInteractive* m_hovered{nullptr};
@@ -18,6 +18,8 @@ namespace dodoe {
 
     public:
         void setRoot(UIElement* root);
+        void forgetSubtree(UIElement* root);
+        [[nodiscard]] bool isPointerOverUI() const { return m_hovered || m_pressed; }
 
         Bool processMouseMove(Vector2f screen_pos);
         Bool processMouseDown(Vector2f screen_pos);

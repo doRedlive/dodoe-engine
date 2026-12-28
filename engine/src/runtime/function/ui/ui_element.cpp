@@ -117,13 +117,13 @@ namespace dodoe {
     }
 
     void UIElement::ensureLayout() const {
+        if (m_parent) m_parent->ensureLayout();
         if (!m_layout_dirty) return;
 
         Vector2f parent_pos{0, 0};
         Vector2f parent_size{0, 0};
 
         if (m_parent) {
-            m_parent->ensureLayout();
             parent_pos = m_parent->m_cached_screen_pos;
             parent_size = m_parent->m_cached_layout_size;
 
@@ -146,6 +146,8 @@ namespace dodoe {
         screen_pos.x = parent_pos.x + parent_size.x * m_anchor_min.x + m_position.x - layout_size.x * m_pivot.x;
         screen_pos.y = parent_pos.y + parent_size.y * m_anchor_min.y + m_position.y - layout_size.y * m_pivot.y;
 
+        if (m_cached_screen_pos != screen_pos || m_cached_layout_size != layout_size)
+            for (auto& child : m_children) child->m_layout_dirty = true;
         m_cached_screen_pos = screen_pos;
         m_cached_layout_size = layout_size;
         m_layout_dirty = false;

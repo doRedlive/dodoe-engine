@@ -2,6 +2,9 @@
 
 #include "ui_input_router.h"
 #include "ui_interactive.h"
+#include "ui_button.h"
+#include "ui_widget.h"
+#include "ui_panel.h"
 
 namespace dodoe {
 
@@ -18,12 +21,25 @@ namespace dodoe {
         m_root = root;
     }
 
+    void UIInputRouter::forgetSubtree(UIElement* root) {
+        auto inside = [root](UIElement* element) {
+            for (; element; element = element->getParent()) if (element == root) return true;
+            return false;
+        };
+        if (inside(m_hovered)) std::exchange(m_hovered, nullptr)->onMouseExit();
+        if (inside(m_pressed)) std::exchange(m_pressed, nullptr)->onMouseUp(false);
+    }
+
     UIInteractive* UIInputRouter::hitTest(UIElement* element, Vector2f screen_pos) const {
         if (!element || !element->isVisible()) return nullptr;
+        if (auto* panel = dynamic_cast<UIPanel*>(element); panel && panel->isClipChildrenEnabled() &&
+            !panel->hitTest(screen_pos - panel->getScreenPosition())) return nullptr;
 
         const auto& children = element->getChildren();
         for (Size_t i = children.size(); i > 0; --i) {
             UIInteractive* hit = hitTest(children[i - 1].get(), screen_pos);
+            // A button owns clicks on its caption and icon. Other widgets keep their own hit targets.
+            if (hit && dynamic_cast<UIButton*>(element) && dynamic_cast<UIWidget*>(hit)) continue;
             if (hit) return hit;
         }
 

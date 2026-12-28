@@ -8,13 +8,14 @@
 
 namespace dodoe {
 
-    class UIInteractive : public UIElement {
+    class DODOE_API UIInteractive : public UIElement {
     private:
         Bool m_interactable{true};
         Bool m_raycast_target{true};
         Bool m_is_hovered{false};
         Bool m_is_pressed{false};
         Bool m_clicked{false};
+        UInt64 m_click_count{0};
         Bool m_entered{false};
         Bool m_exited{false};
 
@@ -24,6 +25,11 @@ namespace dodoe {
         std::function<void()> on_hover_leave;
         std::function<void(Bool)> on_press_changed;
         std::function<void(Float)> on_scroll;
+        std::function<void(const char*, std::optional<bool>)> on_document_event;
+
+        void emitEvent(const char* name, std::optional<bool> value = std::nullopt) {
+            if (on_document_event) on_document_event(name, value);
+        }
 
         [[nodiscard]] Bool isHovered() const { return m_is_hovered; }
         [[nodiscard]] Bool isPressed() const { return m_is_pressed; }
@@ -34,6 +40,7 @@ namespace dodoe {
         void setRaycastTarget(Bool enabled) { m_raycast_target = enabled; }
 
         [[nodiscard]] Bool pollClicked() { Bool v = m_clicked; m_clicked = false; return v; }
+        [[nodiscard]] UInt64 clickCount() const { return m_click_count; }
         [[nodiscard]] Bool pollEntered() { Bool v = m_entered; m_entered = false; return v; }
         [[nodiscard]] Bool pollExited() { Bool v = m_exited; m_exited = false; return v; }
 

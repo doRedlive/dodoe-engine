@@ -8,6 +8,8 @@
 
 namespace dodoe {
 
+    inline constexpr UInt32 kUIFlagBitmapText = 1u;
+
     struct alignas(16) UIInstance {
         Vector2f position;
         Vector2f size;

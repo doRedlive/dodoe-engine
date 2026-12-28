@@ -5,12 +5,6 @@
 #include "ui_layout_loader.h"
 #include "ui_document.h"
 #include "ui_render_batch.h"
-#include "ui_panel.h"
-#include "ui_label.h"
-#include "ui_image.h"
-#include "ui_button.h"
-#include "ui_stack_layout.h"
-#include "ui_grid_layout.h"
 #include "runtime/function/input/input_types.h"
 #include "runtime/function/input/mouse_code.h"
 #include "runtime/function/window/window.h"
@@ -27,8 +21,7 @@ namespace dodoe {
     }
 
     void UIManager::shutdown() {
-        if (m_input_router) m_input_router->setRoot(nullptr);
-        m_root.reset();
+        clearAll();
         m_input_router.reset();
         m_render_batch.reset();
         m_preset_manager.reset();
@@ -46,11 +39,9 @@ namespace dodoe {
             }
         }
 
-        if (m_root && logical.x > 0.0f && logical.y > 0.0f) {
-            const Vector2f root_size = m_root->getSize();
-            if (root_size.x != logical.x || root_size.y != logical.y) {
-                m_root->setSize(logical);
-            }
+        if (logical.x > 0 && logical.y > 0) {
+            for (const auto& window : m_windows)
+                if (window->root()->getSize() != logical) window->root()->setSize(logical);
         }
 
         if (logical.x > 0.0f && logical.y > 0.0f && pixel.x > 0 && pixel.y > 0) {
@@ -68,17 +59,19 @@ namespace dodoe {
         (void)deltaTime;
         syncCanvas();
         m_render_batch->clear();
-        if (m_root) {
-            m_root->ensureLayout();
-            m_root->onCollectRenderData(*m_render_batch);
+        for (const auto& window : m_windows) {
+            if (!window->root()->isVisible()) continue;
+            m_render_batch->beginLayer();
+            window->root()->ensureLayout();
+            window->root()->onCollectRenderData(*m_render_batch);
         }
         m_render_batch->submit();
     }
 
     Bool UIManager::processInput(const InputRawState& input) {
-        if (!m_root || !m_input_router) return false;
+        if (m_windows.empty() || !m_input_router) return false;
 
-        m_root->ensureLayout();
+        syncCanvas();
         Bool consumed = m_input_router->processMouseMove(input.mouse_position);
 
         const Size_t primary_button = static_cast<Size_t>(MouseCode::ButtonLeft);
@@ -98,11 +91,90 @@ namespace dodoe {
         return consumed;
     }
 
+    UIElement* UIWindow::find(const String& id) const {
+        if (!isValid() || id.empty()) return nullptr;
+        const auto key = static_cast<identifier>(std::hash<String>{}(id));
+        return m_root->getId() == key ? m_root : m_root->findChildById(key);
+    }
+
+    std::shared_ptr<UIWindow> UIManager::attach(Scope<UIElement> root) {
+        auto window = std::make_shared<UIWindow>(*root);
+        m_canvas.addChild(std::move(root));
+        m_windows.push_back(window);
+        if (m_input_router) m_input_router->setRoot(&m_canvas);
+        syncCanvas();
+        return window;
+    }
+
     void UIManager::setRoot(Scope<UIElement> root) {
-        if (m_input_router) m_input_router->setRoot(nullptr);
-        m_root = std::move(root);
-        if (m_input_router) m_input_router->setRoot(m_root.get());
-        if (m_root) m_root->invalidateLayout();
+        clearAll();
+        if (root) attach(std::move(root));
+    }
+
+    std::vector<std::shared_ptr<UIWindow>> UIManager::claimControllers(Registry& scene) {
+        std::vector<std::shared_ptr<UIWindow>> result;
+        for (auto& window : m_windows) {
+            if (window->m_scene == &scene && !window->m_claimed && !window->controller().empty()) {
+                window->m_claimed = true;
+                result.push_back(window);
+            }
+        }
+        return result;
+    }
+
+    void UIManager::closeScene(Registry& scene) {
+        for (auto i = m_windows.size(); i > 0; --i)
+            if (m_windows[i - 1]->m_scene == &scene) close(m_windows[i - 1]);
+    }
+
+    std::shared_ptr<UIWindow> UIManager::open(const Json& document, Registry* scene) {
+        auto root = UILayoutLoader::LoadFromJson(document, m_preset_manager.get());
+        if (!root) return {};
+        auto window = attach(std::move(root));
+        window->m_scene = scene;
+        window->m_controller = document.value("controller", std::string{});
+        auto bind = [&](auto&& self, const Json& node) -> void {
+            if (node.contains("events")) {
+                const auto id = node.value("id", std::string{});
+                auto* target = dynamic_cast<UIInteractive*>(window->find(id));
+                if (target) {
+                    std::unordered_map<std::string, std::vector<String>> methods;
+                    for (const auto& [name, entries] : node["events"].items())
+                        for (const auto& entry : entries) methods[name].push_back(entry["method"].get<String>());
+                    target->on_document_event = [weak = std::weak_ptr<UIWindow>(window), id,
+                        lifetime = target->lifetime(), methods = std::move(methods)]
+                        (const char* name, std::optional<bool> value) {
+                        auto current = weak.lock();
+                        auto it = methods.find(name);
+                        if (!current || it == methods.end()) return;
+                        for (const auto& method : it->second) {
+                            if (current->m_pending.size() >= 1024) break;
+                            current->m_pending.push_back({method, id, value, lifetime});
+                        }
+                    };
+                }
+            }
+            if (node.contains("children")) for (const auto& child : node["children"]) self(self, child);
+        };
+        bind(bind, document["root"]);
+        return window;
+    }
+
+    void UIManager::setVisible(const std::shared_ptr<UIWindow>& window, bool visible) {
+        if (!window || !window->isValid()) return;
+        if (!visible && m_input_router) m_input_router->forgetSubtree(window->root());
+        window->root()->setVisible(visible);
+    }
+
+    void UIManager::close(const std::shared_ptr<UIWindow>& window) {
+        auto it = std::find(m_windows.begin(), m_windows.end(), window);
+        if (it == m_windows.end()) return;
+        auto* root = window->root();
+        if (m_input_router) m_input_router->forgetSubtree(root);
+        window->m_pending.clear();
+        m_canvas.removeChild(root);
+        m_windows.erase(it);
+        if (m_windows.empty() && m_input_router) m_input_router->setRoot(nullptr);
     }
 
     void UIManager::onMouseMove(Vector2f pos) {
@@ -141,59 +213,34 @@ namespace dodoe {
         return true;
     }
 
-    void UIManager::unloadLayout() {
-        if (m_input_router) m_input_router->setRoot(nullptr);
-        m_root.reset();
-    }
+    void UIManager::unloadLayout() { clearAll(); }
 
     void UIManager::clearAll() {
-        unloadLayout();
+        while (!m_windows.empty()) close(m_windows.back());
     }
 
     UIElement* UIManager::findElementById(const String& id) const {
-        if (!m_root) return nullptr;
-
-        const identifier hashed_id = static_cast<identifier>(std::hash<String>{}(id));
-
-        DynamicArray<UIElement*> queue;
-        queue.push_back(m_root.get());
-
-        while (!queue.empty()) {
-            auto* current = queue.front();
-            queue.erase(queue.begin());
-
-            if (current->getId() == hashed_id) {
-                return current;
-            }
-
-            for (const auto& child : current->getChildren()) {
-                queue.push_back(child.get());
-            }
-        }
-
+        for (auto it = m_windows.rbegin(); it != m_windows.rend(); ++it)
+            if (auto* element = (*it)->find(id)) return element;
         return nullptr;
     }
 
     UIElement* UIManager::createElement(const String& type, const String& id, const String& parentId) {
-        if (!m_root) return nullptr;
+        return m_windows.empty() ? nullptr : m_windows.back()->createElement(type, id, parentId);
+    }
 
-        Scope<UIElement> element;
-        if (type == "Panel")       element = create_scope<UIPanel>();
-        else if (type == "Label")  element = create_scope<UILabel>();
-        else if (type == "Image")  element = create_scope<UIImage>();
-        else if (type == "Button") element = create_scope<UIButton>();
-        else if (type == "StackLayout") element = create_scope<UIStackLayout>();
-        else if (type == "GridLayout")  element = create_scope<UIGridLayout>();
-        else return nullptr;
+    UIElement* UIWindow::createElement(const String& type, const String& id, const String& parentId) {
+        if (!isValid() || id.empty() || find(id)) return nullptr;
+        auto element = UILayoutLoader::CreateElementByType(type);
+        if (!element) return nullptr;
 
         element->setId(static_cast<identifier>(std::hash<String>{}(id)));
 
-        UIElement* parent = parentId.empty() ? m_root.get() : findElementById(parentId);
+        UIElement* parent = parentId.empty() ? root() : find(parentId);
         if (!parent) return nullptr;
 
         auto* raw_ptr = element.get();
         parent->addChild(std::move(element));
-        parent->invalidateLayout();
         return raw_ptr;
     }
 
@@ -202,15 +249,18 @@ namespace dodoe {
         if (!elem) return false;
 
         auto* parent = elem->getParent();
-        if (m_input_router) m_input_router->setRoot(nullptr);
-        if (!parent) {
-            m_root.reset();
-            return true;
+        if (parent == &m_canvas) {
+            for (auto window : m_windows) {
+                if (window->root() == elem) {
+                    close(window);
+                    return true;
+                }
+            }
+            return false;
         }
-
+        if (!parent) return false;
+        if (m_input_router) m_input_router->forgetSubtree(elem);
         parent->removeChild(elem);
-        parent->invalidateLayout();
-        if (m_input_router) m_input_router->setRoot(m_root.get());
         return true;
     }
 

@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "ui_layout_loader.h"
+#include "ui_document_schema.h"
 
 #include "ui_panel.h"
 #include "ui_label.h"
@@ -53,9 +54,16 @@ namespace dodoe {
     }
 
     Scope<UIElement> UILayoutLoader::LoadFromJson(const Json& json, UIPresetManager* preset_manager) {
-        if (!json.contains("root")) return nullptr;
-
-        return ParseElement(json["root"], preset_manager);
+        if (auto error = ui_document::validate(json); !error.empty()) {
+            DO_ERROR("UILayoutLoader: {}", error);
+            return nullptr;
+        }
+        try {
+            return ParseElement(json["root"], preset_manager);
+        } catch (const Json::exception& error) {
+            DO_ERROR("UILayoutLoader: {}", error.what());
+            return nullptr;
+        }
     }
 
     Scope<UIElement> UILayoutLoader::LoadFromFile(const String& filePath) {
@@ -111,6 +119,13 @@ namespace dodoe {
             element->setDepth(node["depth"].get<Float>());
         }
 
+        if (const auto* visible = findProperty(node, "visible")) element->setVisible(visible->get<Bool>());
+        if (auto* interactive = dynamic_cast<UIInteractive*>(element.get())) {
+            if (const auto* enabled = findProperty(node, "interactable")) interactive->setInteractable(enabled->get<Bool>());
+            if (const auto* target = findProperty(node, "raycastTarget", "raycast_target"); target && target->is_boolean())
+                interactive->setRaycastTarget(target->get<Bool>());
+        }
+
         if (auto* panel = dynamic_cast<UIPanel*>(element.get())) {
             const Json* background_color = findProperty(node, "backgroundColor", "background_color");
             if (background_color && background_color->is_array() && background_color->size() >= 4) {
@@ -142,7 +157,11 @@ namespace dodoe {
             }
         }
 
+        const Json* font = findProperty(node, "fontPath", "font_path");
+        if (!font) font = findProperty(node, "font");
+        if (font && font->is_object()) font = findProperty(*font, "asset");
         if (auto* label = dynamic_cast<UILabel*>(element.get())) {
+            if (font && font->is_string()) label->setFontPath(font->get<String>());
             if (const Json* text = findProperty(node, "text")) {
                 if (text->is_string()) label->setText(text->get<String>());
             }
@@ -195,14 +214,16 @@ namespace dodoe {
         }
 
         if (auto* button = dynamic_cast<UIButton*>(element.get())) {
+            if (auto* toggle = findProperty(node, "toggle")) button->setToggle(toggle->get<Bool>());
+            if (auto* checked = findProperty(node, "checked")) button->setChecked(checked->get<Bool>(), false);
+            if (auto* bg = findProperty(node, "backgroundColor", "background_color"); bg && bg->is_array() && bg->size() == 4)
+                button->setBackgroundColor(Color((*bg)[0].get<Float>(), (*bg)[1].get<Float>(),
+                                                 (*bg)[2].get<Float>(), (*bg)[3].get<Float>()));
             if (node.contains("preset_id") && preset_manager) {
                 identifier preset_id = node["preset_id"].get<identifier>();
                 if (const auto* preset = preset_manager->findButtonPreset(preset_id)) {
                     button->applyPreset(*preset);
                 }
-            }
-            if (node.contains("label")) {
-                button->setLabel(node["label"].get<String>());
             }
         }
 
@@ -242,6 +263,14 @@ namespace dodoe {
             }
         }
 
+        if (auto* button = dynamic_cast<UIButton*>(element.get())) {
+            if (const auto* text = findProperty(node, "label"); text && text->is_string())
+                button->setLabel(text->get<String>());
+            if (font && font->is_string())
+                button->ensureLabel()->setFontPath(font->get<String>());
+            if (const auto* size = findProperty(node, "fontSize", "font_size"); size && size->is_number_integer())
+                button->ensureLabel()->setFontSize(size->get<Int>());
+        }
         return element;
     }
 

@@ -72,6 +72,25 @@ namespace dodoe {
         m_infos.push_back(std::move(info));
     }
 
+    void UIRenderBatch::addGlyph(const ui_text::Glyph& glyph, int font_size, Vector2f origin,
+                                 UInt32 color, float depth) {
+        // Keep advances in logical units. Only the sampled bitmap depends on the display DPI.
+        const int pixels = std::clamp(int(std::round(font_size * m_canvas_scale.y)), 1, 512);
+        const auto entry = m_font_atlas.lookup(glyph, pixels);
+        if (!entry) return;
+        const float logical_per_pixel = float(font_size) / pixels;
+        UISceneInfo info;
+        info.setPosition(origin + entry->offset * logical_per_pixel);
+        info.setSize(entry->size * logical_per_pixel);
+        info.setUV(entry->uv_min, entry->uv_max);
+        info.setColor(color);
+        info.setDepth(depth);
+        info.setFlags(kUIFlagBitmapText);
+        const auto index = m_infos.size();
+        addQuad(std::move(info));
+        if (m_infos.size() > index) m_glyph_bindings.push_back({index, entry->page});
+    }
+
     void UIRenderBatch::pushClipRect(const Rect& clip) {
         const Rect scaled(
             {clip.pos.x * m_canvas_scale.x, clip.pos.y * m_canvas_scale.y},
@@ -131,10 +150,25 @@ namespace dodoe {
     }
 
     void UIRenderBatch::submit() {
-        std::stable_sort(m_infos.begin(), m_infos.end(),
-            [](const UISceneInfo& a, const UISceneInfo& b) {
-                return a.getDepth() < b.getDepth();
-            });
+        if (!m_glyph_bindings.empty()) {
+            // Finish packing before recording a single upload per modified page.
+            m_font_atlas.flush();
+            for (const auto& binding : m_glyph_bindings) {
+                auto& info = m_infos[binding.quad];
+                const auto texture = m_font_atlas.texture(binding.page);
+                if (texture.isValid()) info.setTexture(texture);
+                else info.setColor(0);
+            }
+            m_glyph_bindings.clear();
+        }
+        m_layer_starts.push_back(m_infos.size());
+        Size_t start = 0;
+        for (auto end : m_layer_starts) {
+            std::stable_sort(m_infos.begin() + start, m_infos.begin() + end,
+                [](const UISceneInfo& a, const UISceneInfo& b) { return a.getDepth() < b.getDepth(); });
+            start = end;
+        }
+        m_layer_starts.clear();
         RenderCommandQueue::SubmitUI(std::move(m_infos));
         m_infos.clear();
     }
