@@ -33,13 +33,15 @@
 
 ## 文档导航
 
+从 [2D 提交](../render-2d-submission.md) 或 [修改一个渲染步骤](../../guides/engine.md) 入手。定位异常时可对照 [排障指南](../../guides/debugging.md)。
+
 | 文档 | 内容 |
 |---|---|
 | [tilemap.md](tilemap.md) | Tilemap 的像素单位、图块尺寸、坐标转换、排序、分块更新与验收场景 |
 | [rhi.md](rhi.md) | RHI 层:cutie-rhi(NVRHI fork)接口体系、GfxContext/GfxBackend、gfx.h Proxy 资源、DrawCommandList 双模式命令录制 |
 | [cutie-rhi.md](cutie-rhi.md) | cutie-rhi 库内部:基础设施(引用计数/格式/状态追踪)、IDevice 内存与上传机制、三后端命令列表实现对比、validation 层、OpenGL 后端详解 |
-| [threading.md](threading.md) | 渲染多线程模型:双线程/单线程模式(Debug 开关)、RenderThread/TaskScheduler/ThreadPool、OpenGL 上下文所有权转移、GfxRenderScope 与资源创建时序 |
-| [frame-flow.md](frame-flow.md) | 每帧流程:renderFrame 逐步时序、RenderFrameScheduler 帧槽与 in-flight、帧内存管理 |
+| [threading.md](threading.md) | 用三帧示例理解主线程、渲染线程与 GPU 之间的等待，结合场景视口的帧耗时定位卡顿 |
+| [frame-flow.md](frame-flow.md) | 从 Qt 定时器到 GPU 提交的调用顺序、帧槽复用和交互检查步骤 |
 | [render-pipeline.md](render-pipeline.md) | 渲染管线:Renderer/Feature/Pass 体系、RenderGraph(资源/屏障/裁剪/并行执行)、视图与剔除、GpuScene/GpuCulling |
 | [gpu-scene.md](gpu-scene.md) | GpuScene 与 GPU driven 剔除:数据模型与每 section 对象、CPU→GPU 同步、视锥剔除 compute、bucket/indirect 构建、generation 体系、绑定与结构体对齐约定、排障清单 |
 | [render-graph.md](render-graph.md) | RenderGraph 体系:资源/访问模型、Pass 两段式声明、编译(依赖/裁剪/屏障/分层)、执行(并行录制/资源实体化/瞬态池)、与管线集成 |

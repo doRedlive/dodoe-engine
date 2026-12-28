@@ -1,8 +1,10 @@
 # Lua 脚本编写参考
 
+[脚本目录](README.md) · [第一次挂载行为](../../guides/first-scene.md) · [输入、HUD 与存档完整示例](../../guides/counter.md)
+
 ## 总览
 
-Lua 脚本通过 `LuaScriptExtension` 内嵌运行，当前提供三类入口：
+主脚本与工具由 [LuaScriptExtension](../../../engine/src/runtime/function/script/lua/lua_script_extension.cpp) 运行。实体行为由 [LuaScriptRunSystem](../../../engine/src/runtime/function/world/systems/lua_script_run_sys.cpp) 使用独立的 Lua 状态驱动。不要依赖主脚本与行为脚本共享全局变量。
 
 - **全局主脚本**：项目 `Assets/Scripts/main.lua`，运行时启动时加载。
 - **组件脚本**：继承 `dodoe.ScriptBehaviour` 的 Lua 类，由 `LuaScriptComponent` 挂载到实体上。
@@ -50,6 +52,8 @@ return {
 回调不需要任何上下文参数，通过 `dodoe.*` 获取全局对象。
 
 ### ScriptBehaviour
+
+例如 `Assets/Scripts/PlayerController.lua` 对应组件中的 `script_path = "Scripts/PlayerController.lua"` 和 `enabled = true`。下面的移动示例假定已有输入脚本注册、绑定并压入 `Game` 映射，见 [注册动作与绑定](#注册动作与绑定)。
 
 组件脚本返回一个继承自 `dodoe.ScriptBehaviour` 的类：
 
@@ -152,6 +156,9 @@ local scene2 = world:getScene("ModelTest")
 | `getName()` | `string` | 实体名称 |
 | `getComponent(componentType)` | 组件实例\|nil | 获取组件读写代理 |
 | `getTransform()` | `TransformComponent\|nil` | `getComponent(dodoe.components.TransformComponent)` 的快捷方式 |
+| `hasComponent(componentType)` | `bool` | 检查是否拥有该类型 |
+| `addComponent(componentType)` | 组件代理\|nil | 已存在时取原有组件，要求类型已绑定 |
+| `removeComponent(componentType)` | `bool` | 缺少组件时返回 false。只移除业务持有的可选组件 |
 | `destroy()` | `bool` | 销毁实体 |
 
 通过 `dodoe.components.<组件类型>` 传入组件类型，例如：
@@ -199,7 +206,7 @@ local mesh = rm:loadMesh("Models/Duck/Duck.gltf")
 |---|---|
 | `loadTexture2D(path)` | `Texture2D` |
 | `loadTextureCubemap(path)` | `TextureCubemap` |
-| `loadSprite(path)` | `Sprite` |
+| `loadSprite(path[, localId])` | `Sprite` |
 | `loadMaterial(path)` | `Material` |
 | `loadMesh(path)` | `Mesh` |
 | `loadAudioClip(path)` | `AudioClip` |
@@ -225,10 +232,193 @@ local mesh = rm:loadMesh("Models/Duck/Duck.gltf")
 |---|---|
 | `Texture2D` / `TextureCubemap` | `width`、`height` |
 | `TextureCubemap` | `faceSize` |
-| `Sprite` | `pixelsPerUnit`、`atlasIndex`、`uvMinX`、`uvMinY`、`uvMaxX`、`uvMaxY`、`texture` |
+| `Sprite` | `localId`、`pixelsPerUnit`、`atlasIndex`、`uvMinX`、`uvMinY`、`uvMaxX`、`uvMaxY`、`texture` |
 | `Material` | `metallic`、`roughness`、`baseColorTexture` |
 | `Mesh` | `meshName`、`isSkinned` |
 | `AudioClip` | `durationSeconds`、`sampleRate`、`channelCount` |
+
+### 运行时切换精灵
+
+第二个参数对应图片 `.meta` 中的 `sprites[].local_id`。省略或传 0 使用默认切片，指定不存在的 ID 返回 `nil`。可以预先加载各帧，在更新时复用引用。
+
+```lua
+local renderer = self.gameObject:getComponent(dodoe.components.SpriteRendererComponent)
+local frame = dodoe.getResourceManager():loadSprite("Textures/walker.png", 3)
+if renderer and frame and frame:isValid() then
+    renderer.sprite = frame
+    renderer.flip = true
+    renderer.pivot = Vector2.new(0, -0.5)
+end
+```
+
+`pivot` 以精灵中心为原点，按自身宽高计量，向右和向上为正。上例把锚点放在底边中央。修改 `sprite`、`flip`、`color` 或 `pivot` 都会触发刷新。赋值 `nil` 清除基础精灵，沿用无贴图时的纯色四边形。动画播放期间，动画系统指定的帧优先显示。
+
+## 游戏存档
+
+C++ 的 `SaveStore::ForActiveProject()` 提供同步 JSON 槽位读写。Lua 通过 `dodoe.getSaveStore()` 获取当前工程的存档对象。工程或用户目录不可用时返回 `nil`，切换工程后需重新获取。游戏自行决定保存哪些字段、存档时机和数据版本。下面的示例在主档损坏时读取上一版。
+
+```lua
+local save = dodoe.getSaveStore()
+if not save then return end
+local data, status = save:readSlot("campaign")
+if status == "corrupt" then
+    data, status = save:readSlot("campaign", true)
+    if status ~= "ok" then return end
+elseif status == "not_found" then
+    data = { version = 1, wood = 20, seen = {} }
+elseif status ~= "ok" then
+    dodoe.logWarn(status)
+    return
+end
+data.seen[2048] = true
+data.savedAt = dodoe.unixTimeSeconds()
+local ok, reason = save:writeSlot("campaign", data)
+if not ok then dodoe.logWarn(reason) end
+```
+
+| 调用 | 返回值 |
+|---|---|
+| `save:isValid()` | 是否已取得存档目录 |
+| `save:readSlot(name[, backup])` | 数据和状态码，失败时数据为 `nil`。传 `true` 读取备份 |
+| `save:writeSlot(name, data)` | 是否成功和状态码 |
+| `save:exists(name)` | 主档是否存在和状态码，不检查内容 |
+| `save:deleteSlot(name)` | 是否成功和状态码，同时删除主档和备份 |
+| `dodoe.unixTimeSeconds()` | 系统时间的 Unix 秒数，可用于跨进程时间戳 |
+
+成功返回 `ok`。失败状态包括 `invalid_slot`、`unavailable`、`not_found`、`corrupt`、`too_large`、`invalid_data` 和 `io_error`。布尔值 `false` 也是有效存档，读取时应检查状态码。
+
+- 槽名为 1 至 64 个 ASCII 字母、数字、下划线或连字符。单档上限 8 MiB，最多嵌套 64 层。
+- 可以保存 UTF-8 字符串、有限数值、布尔值和表。表键支持字符串及整数，包括稀疏索引。整数键在 JSON 中编码为 `#整数`，原有的前导 `#` 会转义为 `##`。循环引用、函数和引擎对象会被拒绝。读回的表不保留元表和共享引用关系。
+- Windows 保存到 `%LOCALAPPDATA%/Dodoe/Saves/<项目路径哈希>/`，其他平台使用 `$XDG_DATA_HOME` 或 `~/.local/share` 下的同名目录。移动或重命名工程文件会切换存档目录。写入先在同一目录生成临时文件，再替换主档，上一份有效主档保留为 `.bak`。
+
+## UI 控件和中文字体
+
+### 可复用的 UI 窗口
+
+在 Cakery 的 Project 面板中选择 **Create → UI Document**，在 `Assets/UI` 创建 `Menu.doui`。双击资产后选择根节点，选择 Button 并点 **Add child**。可以在画布拖动控件，在右侧设置 ID、位置、尺寸、锚点、文字和字体。根节点尺寸用于预览，运行时跟随窗口逻辑尺寸。图片和字体路径相对于 `Assets`。
+
+用 **Create → UI Controller (Lua)** 创建 `Assets/Scripts/UI/Menu.lua`。在 UI 编辑器的 **Controller** 选择该文件，模块名会显示为 `UI.Menu`。选中按钮，在 **Events → onClick** 选择方法并点击 **+**，最后保存资产。下拉框从脚本的 `function 类名:方法名(...)` 声明中提取方法名，也可以手动输入继承的方法。
+
+下面是一份可直接使用的 `Menu.doui`。同一份文档内的控件 ID 应唯一。
+
+```json
+{
+  "controller": "UI.Menu",
+  "root": {
+    "type": "Panel", "id": "Canvas", "size": [1280, 720],
+    "children": [{
+      "type": "Button", "id": "Close", "size": [160, 44],
+      "anchor_min": [0.5, 0.5], "anchor_max": [0.5, 0.5], "pivot": [0.5, 0.5],
+      "props": {"label": "关闭", "fontSize": 20, "backgroundColor": [0.15, 0.3, 0.5, 1]},
+      "events": {"onClick": [{"method": "closeMenu"}]}
+    }]
+  }
+}
+```
+
+在 `Assets/Scripts/UI/Menu.lua` 中返回控制器类。引擎会为每次打开创建独立实例。
+
+```lua
+local Menu = dodoe.UIBehaviour:extend()
+
+function Menu:onOpen(context)
+    self.closeButton = assert(self.window:findButton("Close"))
+end
+
+function Menu:closeMenu(id)
+    self.window:close()
+end
+
+return Menu
+```
+
+在场景实体的 `UIDocumentComponent.document` 引用资产即可随场景加载。也可以在 `ScriptBehaviour:onStart()` 等脚本回调里主动打开。两种方式各自创建窗口，避免同时使用造成重复显示。
+
+```lua
+local ui = dodoe.getUIManager()
+self.menu = assert(ui:open("UI/Menu.doui", self))
+self.menu:hide()
+self.menu:show()
+```
+
+- `open(path[, context])` 通过资源管理器加载资产，失败返回 `nil`。第二个参数是可选的 Lua 表，控制器可以通过 `self.context` 访问。若文档省略控制器，传入的表可直接接收事件。场景自动加载时没有此参数。
+- `window:find(id)`、`findLabel`、`findImage`、`findPanel` 和 `findButton` 只查找本窗口。`window:createElement(type, id[, parentId])` 可用于动态列表和地图格子。`ui:isPointerOverUI()` 可用于屏蔽游戏世界的指针操作。
+- `onPointerEnter`、`onPointerExit`、`onPointerDown`、`onPointerUp`、`onClick` 的处理方法收到控件 ID。开启按钮的 `props.toggle` 后，点击会改变 `checked` 并先触发 `onValueChanged(id, checked)`。给 `button.checked` 赋不同的值也会触发。每个事件可配置多个方法，按数组顺序调用。
+- 输入路由结束后，脚本在更新阶段分发事件。回调中可以关闭当前窗口，后续事件会跳过已销毁的控件。窗口显示期间会调用可选的 `onUpdate(dt)`。关闭后句柄的 `isValid()` 返回 `false`，控制器在清理时收到一次 `onClose()`。场景或所属脚本结束时自动关闭所属窗口。
+- [Emberwild HUD 资产](../../../tests/Projects/Emberwild/Assets/UI/GameHUD.doui) 和 [控制器](../../../tests/Projects/Emberwild/Assets/Scripts/Emberwild/Hud.lua) 演示了动态文字、图标、地图和多个按钮共享处理方法。
+
+### 直接操作控件
+
+旧接口 `dodoe.UI.loadLayout` 会替换整个界面，`clearAll` 会关闭全部窗口。需要独立窗口和控制器时使用 `dodoe.getUIManager():open(...)`。
+
+`dodoe.UI` 和 `dodoe.UIDocument` 指向同一套接口。`find(id)` 和 `createElement(type, id[, parentId])` 返回具体控件，也可用 `findLabel`、`findPanel`、`findButton`、`findImage` 按类型查找。第一次创建顶层控件时如果没有布局，会自动建立根面板。
+
+```lua
+local ui = dodoe.UI
+local button = assert(ui.createElement("Button", "continue"))
+button.position = Vector2.new(20, 20)
+button.label = "继续游戏 01"
+local label = button:getLabel()
+label.font_size = 16
+-- 留空时使用项目默认字体或随引擎提供的凤凰点阵体
+label.font_path = ""
+button:onClick(function()
+    button:onClick(nil)
+    button.interactable = false
+    button.label = "正在读取…"
+end)
+local image = assert(ui.createElement("Image", "portrait"))
+image.position = Vector2.new(20, 60)
+image.size = Vector2.new(64, 64)
+image.raycast_target = false
+image.preserve_aspect = true
+local sprite = dodoe.getResourceManager():loadSprite("Textures/walker.png", 1)
+if sprite then image:setSprite(sprite) end
+```
+
+- `UILabel` 和按钮文字支持 UTF-8 中英文混排。默认先尝试项目的 `Assets/Fonts/Default.ttf`，再用引擎自带的凤凰点阵体 `VonwaonBitmap-16px.ttf`，最后按字符查找系统字体。默认字号 16，支持 1 至 256。凤凰点阵体在 16、32 等整数倍字号下最清晰。
+- 自定义字体可设置 `label.font_path = "Fonts/MyFont.ttf"`，路径相对工程资源目录，支持 TTF、OTF 和 TTC 的首个字面。布局文件的 `props` 可写 `"font": {"asset": "Fonts/MyFont.ttf"}`，也兼容 `fontPath` 和 `font_path`。缺字会继续尝试内置和系统字体。
+- `UIButton` 支持 `interactable`、`hovered`、`pressed` 和 `pollClicked()`。在脚本生命周期方法中用 `onClick(fn)` 绑定，每个脚本实例对同一个按钮保留一个回调。点击在该实例下一次 `onUpdate` 前分发。传 `nil` 解绑，实例结束时也会释放。控件被移除或布局被替换后，旧引用的 `isValid()` 返回 `false`。
+- `UIImage` 可直接赋值 `texture` 为 `Texture2D` 或 `nil`，也可以调用 `setSprite(sprite)` 应用图集裁剪。支持 `color`、`alpha`、`setUVRect(x, y, width, height)`、`setFlipped(x, y)` 和 `setFill(amount[, vertical])`。填充比例按 0 至 1 处理。
+
+## 正交相机坐标
+
+屏幕坐标与 `getMousePosition()` 相同，以游戏窗口或嵌入视口左上角为原点，单位为逻辑像素。世界坐标的 Y 轴向上。转换保留视口外坐标，遇到失效相机、透视相机或无效视口时返回 `nil`。
+
+```lua
+local scene = dodoe.getWorld():getActiveScene()
+local camera = scene:findEntityByTag("PrimaryCamera"):getComponent(dodoe.components.CameraComponent)
+local rect = camera:getViewportRect()  -- x、y、z、w 分别对应左、上、宽、高
+if camera:isPointerInViewport() then
+    local world = camera:screenToWorld(dodoe.getInputManager():getMousePosition())
+    if world then
+        local screen = camera:worldToScreen(world)
+        dodoe.logInfo(tostring(screen.x) .. ", " .. tostring(screen.y))
+    end
+end
+```
+
+## 3D 碰撞查询
+
+需要带 3D 物理系统的活动场景。以下坐标为世界坐标，方向会归一化。函数挂在 `dodoe.Physics3D` 上，用点调用。
+
+```lua
+local physics = dodoe.Physics3D
+local origin = Vector3.new(0, 5, 0)
+local hit = physics.raycast(origin, Vector3.new(0, -1, 0), 10)
+if hit then
+    dodoe.logInfo("ground y = " .. tostring(hit.point.y))
+end
+local count = physics.overlapSphere(origin, 2)
+```
+
+| 调用 | 结果 |
+|---|---|
+| `raycast(origin, direction, maxDistance[, layer, mask])` | 首个命中的 `point`、`normal`、`fraction`，可能含 `static_collider`。无命中、方向过短、距离非正或系统不可用返回 `nil` |
+| `overlapBox(center, halfExtents[, layer, mask])` | 轴对齐盒内的命中数量，传半尺寸 |
+| `overlapSphere(center, radius[, layer, mask])` | 球内的命中数量 |
+
+默认 `layer = 1`，`mask = 0xFFFFFFFF`。重叠查询在系统不可用时也返回 0。静态碰撞体的创建和释放查 [物理绑定](../../../engine/src/runtime/function/script/lua/lua_script_bindings_physics.cpp) 与 [VoxelWorld 示例](../../../tests/Projects/Showcase/Assets/Scripts/VoxelWorld/WorldGenerator.lua)。
 
 ## TimeSystem
 
@@ -288,6 +478,7 @@ input:bindKey2D("Game", "Move", dodoe.KeyCode.S, Vector2(0, -1))
 input:bindKey2D("Game", "Move", dodoe.KeyCode.A, Vector2(-1, 0))
 input:bindKey2D("Game", "Move", dodoe.KeyCode.D, Vector2(1, 0))
 input:bindKey("Game", "Jump", dodoe.KeyCode.Space)
+input:pushInputContext("Game")
 ```
 
 | 方法 | 说明 |
@@ -390,6 +581,7 @@ return {
         input:registerAction("Main", "Move", dodoe.InputActionValueType.Axis2D)
         input:bindKey2D("Main", "Move", dodoe.KeyCode.A, Vector2(-1, 0))
         input:bindKey2D("Main", "Move", dodoe.KeyCode.D, Vector2(1, 0))
+        input:pushInputContext("Main")
 
         local world = dodoe.getWorld()
         local scene = world:getActiveScene()
@@ -421,6 +613,7 @@ return {
     doFinalize = function()
         local input = dodoe.getInputManager()
         if input then
+            input:popInputContext("Main")
             input:unregisterActionMap("Main")
         end
     end,

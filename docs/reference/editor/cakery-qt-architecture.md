@@ -6,7 +6,7 @@
 2. 用户在界面上点击、拖拽、修改属性时，数据如何流动？
 3. 出现问题时，应该在哪一层查找？
 
-本文按当前源码说明，主要涉及 `engine/src/editor/` 下的 Cakery 编辑器。
+当前目录与调用入口见 [编辑器参考](editor.md)。第八、九节保留早期评估和建议，历史问题需要重新核实。
 
 ## 一、先建立整体印象
 
@@ -24,11 +24,11 @@ Cakery 不是把所有逻辑都写在 Qt 控件里。它大致分为四层：
 │ EditorSession                                                 │
 │ 文档模型、选择、Undo/Redo、编辑历史、后端事件分发             │
 └──────────────────────────────┬───────────────────────────────┘
-                               │ IEditorBackend
+                               │ EditorOperation
 ┌──────────────────────────────▼───────────────────────────────┐
 │ 后端适配层                                                    │
-│ RuntimeEditorBackend              NullEditorBackend           │
-│ 运行时、渲染、相机、点选、Gizmo、资产数据库      仅文档编辑   │
+│ RuntimeBackend                                                │
+│ 运行时、渲染、相机、点选、Gizmo、资产数据库                   │
 └──────────────────────────────┬───────────────────────────────┘
                                │
 ┌──────────────────────────────▼───────────────────────────────┐
@@ -42,24 +42,20 @@ Cakery 不是把所有逻辑都写在 Qt 控件里。它大致分为四层：
 - Qt 控件负责显示和收集输入，不应该直接操作 `World`、`Scene` 或渲染私有对象。
 - `EditorSession` 是 Qt 和后端之间的稳定入口。
 - `EditorDocumentModel` 是编辑态场景的文档来源。
-- `RuntimeEditorBackend` 把文档投影到运行时场景；它不是文档本身。
-- `NullEditorBackend` 允许只做文档编辑，因此 UI 可以在没有运行时预览时仍然工作。
+- `RuntimeBackend` 把文档投影到运行时场景；它不是文档本身。
 
 ## 二、源码目录地图
 
 | 目录 | 作用 | 初学者应先看 |
 |---|---|---|
-| `engine/src/editor/products/` | 产品进程入口 | `cakery/main.cpp` |
-| `engine/src/editor/cakery/app/` | Qt 应用和项目选择窗口 | `EditorApplication.cpp`、`ProjectManagerWindow.cpp` |
-| `engine/src/editor/cakery/ui/` | Qt 主窗口和面板 | `EditorWindow.cpp`、各 `*Panel.cpp` |
-| `engine/src/editor/core/` | 不依赖具体 Qt 控件的编辑器逻辑 | `EditorSession.cpp`、`EditorDocumentModel.cpp` |
-| `engine/src/editor/bridge/` | 前端与后端的接口协议 | `EditorBackend.h` |
-| `engine/src/editor/adapters/runtime/` | 连接 Dodoe Runtime 的实现 | `RuntimeEditorBackend.cpp` |
-| `engine/src/editor/adapters/null/` | 无 Runtime 的占位实现 | `NullEditorBackend.cpp` |
-| `engine/src/editor/services/` | 资源定位和编辑器配置 | `EditorResourceLocator.cpp`、`EditorConfig.cpp` |
-| `engine/res/editor/` | 图标、QSS、JSON 配置、翻译 | `config/`、`themes/` |
-
-`engine/src/editor/CMakeLists.txt` 将这些部分组织成四个静态库：`EditorCore`、`EditorServices`、`EditorNullBackend`、`EditorRuntimeBackend`，再由 `EditorUI` 和两个产品入口链接起来。这样做的好处是核心逻辑可以不依赖窗口类，问题是接口边界必须保持清楚。
+| [main.cpp](../../../engine/src/editor/main.cpp) | 进程入口 | `EditorApplication::run` |
+| [app](../../../engine/src/editor/app) | Qt 应用和工程选择 | `EditorApplication.cpp`、`ProjectSelectionController.cpp` |
+| [ui](../../../engine/src/editor/ui) | 窗口与工作区 | `shell/EditorWindow.cpp`、`panels` |
+| [core](../../../engine/src/editor/core) | 会话、文档、历史 | `EditorSession.cpp`、`document/EditorDocumentModel.cpp` |
+| [core/bridge](../../../engine/src/editor/core/bridge) | 跨层操作和事件类型 | `EditorCommands.h`、`EditorTypes.h` |
+| [backend](../../../engine/src/editor/backend) | 连接 Dodoe Runtime | `RuntimeBackend.cpp` |
+| [services](../../../engine/src/editor/services) | 资源定位和配置 | `EditorResourceLocator.cpp`、`EditorConfig.cpp` |
+| [编辑器资源](../../../engine/res/editor) | 图标、主题和配置 | `config`、`themes` |
 
 ## 三、Qt 的几个基础概念
 
@@ -121,7 +117,7 @@ Qt event loop
     -> QTimer timeout
         -> EditorSession::tick()
             -> resize pending viewport
-            -> RuntimeEditorBackend::tickAtSafePoint()
+            -> RuntimeBackend::tickAtSafePoint()
                 -> 输入、事件、相机、Gizmo、Runtime 一帧
 ```
 
@@ -137,9 +133,7 @@ Qt Style Sheet（QSS）类似 CSS。`EditorApplication::applyTheme()` 先加载 
 
 ### 4.1 进程入口
 
-`engine/src/editor/products/cakery/main.cpp` 做的事情很少：创建 `EditorApplication`，并注入 `RuntimeEditorBackend`。
-
-预览产品 `cakery_preview/main.cpp` 注入的是 `NullEditorBackend`。这就是依赖注入：Qt 外壳不需要知道当前使用哪一种后端。
+[main.cpp](../../../engine/src/editor/main.cpp) 创建 `EditorApplication` 并调用 `run()`。应用创建 `EditorSession`，会话在自己的构造函数中创建 `RuntimeBackend`。
 
 ### 4.2 `EditorApplication` 构造阶段
 
@@ -150,7 +144,7 @@ Qt Style Sheet（QSS）类似 CSS。`EditorApplication::applyTheme()` 先加载 
 3. 定位编辑器资源目录和应用图标。
 4. 加载内置、项目、用户三层 `EditorConfig`。
 5. 应用 QSS 主题。
-6. 创建 `EditorSession`，把后端移交给 Session。
+6. 创建 `EditorSession`，注册内置命令。
 7. 创建 `EditorWorkspaceContext`，让 Qt 面板通过统一上下文访问 Session 和资源。
 
 此时还没有显示主编辑窗口。
@@ -193,7 +187,7 @@ EditorApplication (QApplication)
 │  ├─ ConsolePanel
 │  └─ Settings/Tile panels
 ├─ unique_ptr<EditorSession>
-│  └─ unique_ptr<IEditorBackend>
+│  └─ Scope<RuntimeBackend>
 ├─ unique_ptr<EditorResourceLocator>
 └─ unique_ptr<EditorWorkspaceContext>
 ```
@@ -217,7 +211,7 @@ EditorApplication (QApplication)
 4. 调用 `EditorSelection::selectMany()`。
 5. `EditorSelection` 发出 `cakery::Signal`。
 6. `EditorSession` 的订阅回调向后端发送 `selection_changed`。
-7. `RuntimeEditorBackend` 更新 `m_selectedUuid`，刷新 Tile 编辑状态和 Gizmo。
+7. `RuntimeBackend` 更新 `m_selectedUuid`，刷新 Tile 编辑状态和 Gizmo。
 8. Inspector 和 Hierarchy 自己也订阅 Selection，刷新显示。
 
 选择状态存的是 UUID，不是 `QTreeWidgetItem*`。这是正确方向，因为 UI 刷新会销毁并重建树节点。
@@ -231,7 +225,7 @@ EditorApplication (QApplication)
 5. Inspector 调用 `EditorSession::updateComponent()` 或 `updateManagedComponent()`。
 6. Session 创建 `UpdateComponentCommand`，交给 `EditorHistory` 执行。
 7. 文档模型变更并标记 dirty。
-8. Session 序列化一份快照，以 `document_changed` 命令发送给 Runtime 后端。
+8. Session 序列化一份快照，以 `DocumentChangedCommand` 命令发送给 Runtime 后端。
 9. Runtime 后端把快照 reconcile 到活动场景。
 
 这里有一个重要事实：JSON 是当前文档值的来源，反射只提供“这个字段是什么、能不能编辑、范围是多少”等元数据。反射失败时，Inspector 会退回通用 JSON 编辑器。
@@ -244,9 +238,9 @@ EditorApplication (QApplication)
 
 ```text
 SceneSurface::mousePressEvent
-    -> EditorCommandMessage("scene_mouse_down", "x,y,button,alt")
+    -> SceneMouseDownCommand{...}
         -> EditorSession::execute()
-            -> RuntimeEditorBackend::execute()
+            -> RuntimeBackend::execute()
                 -> 相机输入 / Gizmo 命中 / 点选 / TilePaint
 ```
 
@@ -291,11 +285,11 @@ undo()
 
 它保存当前编辑文档：场景名、实体列表、父子关系、native components 和 managed components。它负责 dirty 标记、增删改实体和组件，并通过 JSON 序列化落盘。
 
-### `IEditorBackend`
+### 后端能力
 
 这是后端契约。它同时包含文档打开、命令执行、视口挂载、资源查询、日志、工具动作和安全点更新。接口过宽时，调用者很难知道某个能力是否可用，因此使用前应检查 `BackendCapabilities` 和 `BackendStatus`。
 
-### `RuntimeEditorBackend`
+### `RuntimeBackend`
 
 它把编辑器协议翻译成 Runtime 操作，持有 `dodoe::Application`、编辑器相机、渲染目标、资源数据库和播放快照。它还把点选、Gizmo、Tilemap 操作反向发回 Session。
 
@@ -314,15 +308,15 @@ undo()
 
 面板应当是“视图 + 很薄的交互协调器”，复杂规则应下沉到 Session、Command 或 Backend。
 
-## 八、当前发现的问题
+## 八、历史问题记录
 
-下面的问题来自源码阅读，按用户影响和修复优先级排列。
+下文记录旧版实现及当时的优先级。当前 `EditorSession::openDocument` 已检查后端返回值，结构化命令已有 `ValidateStructuredArgs`，鼠标事件使用 `SceneMouseDownCommand` 等类型。不可直接把以下条目当作未完成任务。
 
 ### P0：错误结果会被误报为成功
 
 1. `EditorSession::openProject()` 调用 `openDocument(startScenePath)` 后没有检查返回值，起始场景打不开时，项目仍可能被认为已经打开。[EditorSession.cpp:63-67]
 2. `EditorSession::openDocument()` 调用 `m_backend->openDocument(documentPath)` 后忽略返回值，后端解析失败不会传回 UI。[EditorSession.cpp:70-82]
-3. `RuntimeEditorBackend::execute()` 对不认识的命令走到末尾直接返回 `true`，拼写错误的命令会看起来像执行成功。[RuntimeEditorBackend.cpp:721-764]
+3. `RuntimeBackend::execute()` 对不认识的命令走到末尾直接返回 `true`，拼写错误的命令会看起来像执行成功。[RuntimeBackend.cpp:721-764]
 
 建议：所有跨层调用都返回结构化错误（错误码、用户消息、诊断上下文），并在 UI 的 Console 中展示；未知命令必须失败。
 
@@ -386,7 +380,7 @@ Hierarchy 使用 `EditorSelection`，而 ProjectPanel 直接发出 Qt 的 `asset
 
 点选当前主要依赖简化射线测试；`DebugDraw::Flush()` 仍然只是清空缓存。场景可视化、碰撞体、真实对象 ID picking 和调试绘制需要统一的 Runtime 渲染通道。
 
-## 九、推荐的改进顺序
+## 九、当时建议的改进顺序
 
 1. 先统一错误模型：Session、Backend、Command、Serializer 都必须能明确报告失败。
 2. 建立文档可靠性：版本号、校验、原子保存、备份、dirty/save point。
@@ -412,7 +406,7 @@ Hierarchy 使用 `EditorSelection`，而 ProjectPanel 直接发出 Qt 的 `asset
   -> DocumentModel 中的 JSON 是否正确？
   -> Selection UUID 是否仍然存在？
   -> Panel 是否在模型变化后刷新？
-  -> Runtime 是否收到 document_changed？
+  -> Runtime 是否收到 DocumentChangedCommand？
 
 视口黑屏或尺寸错误
   -> SceneSurface 是否 attach？
@@ -441,7 +435,7 @@ Hierarchy 使用 `EditorSelection`，而 ProjectPanel 直接发出 Qt 的 `asset
 ## 十二、相关文档
 
 - [mvc-architecture.md](mvc-architecture.md)：MVC/MVVM 目标架构、ViewModel 分层与迁移阶段。
-- [editor.md](editor.md)：编辑器模块总览和更广泛的功能缺口分析。
+- [editor.md](editor.md)：编辑器模块总览和当前数据流。
 - [../core/core.md](../core/core.md)：Runtime Core 基础对象和模块。
 - [../core/resource.md](../core/resource.md)：资源、Asset 和导入链路。
 - [../rendering/render.md](../rendering/render.md)：渲染系统和视图目标。

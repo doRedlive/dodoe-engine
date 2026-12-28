@@ -1,5 +1,7 @@
 # C# 脚本编写参考
 
+[脚本目录](README.md) · [最小旋转行为](../../../tests/Projects/Showcase/Assets/Scripts/Turntable.cs) · [GreenCake 源码](../../../engine/src/scriptcore/Source)
+
 ## 总览
 
 引擎的托管脚本运行在 `GreenCake` 命名空间下。C# 脚本编译为程序集，由 `ScriptRuntime` 加载；C# 通过 native calls（`NativeCalls`）与 C++ 运行时通信。脚本可以操作场景对象（GameObject/Entity）、组件、系统、行为、资源、输入、时间、UI，并注册编辑器工具入口。
@@ -35,7 +37,7 @@ GameObject player = GameObject.Find("Player");
 
 所有组件继承 `CakeComponent`（只有一个 `Entity` 属性）。分两类：
 
-- **NativeComponent**：由 C++ ECS pool 持有，引擎内置。例如 `TransformComponent`、`TagComponent`、`MeshRendererComponent`、`SpriteRendererComponent`、`Rigidbody2dComponent`、`BoxCollider2dComponent`、`AnimatorComponent` 等。`GetComponent<T>()` 返回按 (entity, type) 复用的只读代理——同一实体同一类型返回同一实例；代理不持有原生状态，实体销毁后读取会得到默认值，不要把它当作独立对象跨帧缓存。
+- **NativeComponent** 由 C++ ECS 持有，例如 `TransformComponent`、`TagComponent`、`MeshRendererComponent`、`SpriteRendererComponent`、`Rigidbody2DComponent`、`BoxCollider2DComponent` 和 `AnimatorComponent`。`GetComponent<T>()` 返回代理，可通过公开的 setter 修改原生状态。[NativeProxyFactory](../../../engine/src/scriptcore/Source/NativeProxyFactory.cs) 可按类型及实体 ID 复用代理。缓存可能清空，不能用代理实例是否相同判断实体身份。
 - **托管组件**：直接继承 `CakeComponent` 的 C# 组件，由托管 store 持有。`CakeBehaviour` 是其中带生命周期回调的一类。
 
 ```csharp
@@ -66,7 +68,6 @@ public class PlayerController : CakeBehaviour
     public override void OnCollisionEnter2D(Collision2D collision) { }
     public override void OnTriggerEnter2D(NativeComponent other) { }
 
-    protected override void StartCoroutine(IEnumerator routine) { }
 }
 ```
 
@@ -94,19 +95,21 @@ public class MovementSystem : CakeSystem
 约束：
 
 - 不同层的系统按依赖顺序执行；同层并行，不要跨系统共享可变静态状态。
-- 结构变更（增删组件、销毁实体）统一走命令缓冲，由引擎在同步点 apply，不直接改 registry。
+- 并行任务里避免直接增删组件或销毁实体。先收集意图，再由单一写入方在合适的同步点执行。
 - 纯托管计算的系统可以放心并行。
 
 ## 结构变更语义
 
-`AddComponent<T>()`、`RemoveComponent<T>()`、`GameObject.Destroy`、`World.DestroyEntity` 都是**结构变更**，进入 World 命令缓冲，在帧同步点统一 apply，而不是立即生效。C# 与 C++ 的 ECS 语义一致。
+以 [GameObject](../../../engine/src/scriptcore/Source/GameObject/GameObject.cs) 走 [ComponentManager](../../../engine/src/scriptcore/Source/World/ComponentManager.cs) 的路径为例，先看组件归属，再判断何时可读。
 
-字段写入不是结构变更。当写入目标组件尚未创建时，生成的 setter 会把写入挂到 pending-writes，命令缓冲 apply（组件创建）后立即回放。因此 `AddComponent<T>().Field = value` 这种写法可以直接用。
+| 操作 | 生效路径 |
+|---|---|
+| `go.AddComponent<T>()` 添加原生组件 | 缺失时通过 `Native_EntityAddComponent` 调用 [原生注册函数](../../../engine/src/runtime/function/script/script_glue.cpp)，返回代理。先确认实体有效、类型已注册 |
+| `go.RemoveComponent<T>()` 移除原生组件 | 写入 `World.Current.CommandBuffer`，不要依赖调用后立即消失 |
+| 增删托管组件 | 直接访问 `ManagedComponentStore`，行为的 Awake 等生命周期还有单独调度 |
+| `World.DestroyEntity` | 见 [World.cs](../../../engine/src/scriptcore/Source/World/World.cs) 的命令缓冲路径 |
 
-需要理解的两点：
-
-- **读回时机**：在 apply 之前读字段读到的还是默认值。同一帧先加组件再立即读回，结果未定义。
-- **回放失败**：回放时若组件仍不存在（如实体已销毁），写入静默丢弃。
+显式使用 [CakeCommandBuffer](../../../engine/src/scriptcore/Source/World/CakeCommandBuffer.cs) 时，按缓冲提交时机验证结果。验证添加与移除时分别记录调用前、调用后及下一帧的 `HasComponent<T>()`。
 
 ## 场景
 
@@ -155,9 +158,11 @@ bool alive = mesh.IsValid;
 | `Time.DeltaTime` | 帧间隔 |
 | `Time.FixedDeltaTime` | 固定步长（场景更新时写入） |
 | `Time.time` | 累计时间 |
-| `Time.realtimeSinceStartup` | 启动至今真实时间 |
-| `Time.timeScale` | 时间缩放 |
-| `Time.unscaledDeltaTime` | 未缩放帧间隔 |
+| `Time.realtimeSinceStartup` | 当前实现与 `time` 一样累加传给 `Tick` 的 dt |
+| `Time.timeScale` | 托管自动属性，设置它不能据此断定原生时间倍率已变化 |
+| `Time.unscaledDeltaTime` | 当前直接返回 `DeltaTime` |
+
+实现见 [Time.cs](../../../engine/src/scriptcore/Source/Time/Time.cs)。涉及暂停计时和真实耗时时，分别核对 [原生时间系统](../modules/simulation.md#time) 和目标语言绑定。
 
 ## 调试
 

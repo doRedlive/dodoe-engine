@@ -1,19 +1,23 @@
 # AI 命令面与 MCP Server
 
-编辑器的 AI 自动化分三层:命令系统(引擎能力)、执行记录(事件流)、MCP Server(协议适配)。MCP 不是引擎能力本身,只是把命令面暴露给 AI 客户端的传输层。
+[AI 任务与验收流程](../../ai.md) · [命令注册表](../../../engine/src/editor/core/commands/builtin_commands.cpp) · [命令解析](../../../engine/src/editor/core/console/CommandRegistry.cpp)
+
+> **当前状态**　[McpServer.cpp](../../../engine/src/editor/core/console/McpServer.cpp) 中两个平台分支的 `McpServer::start` 都直接返回 `false`。`mcp.start` 的报错可能提到端口，当前实现更换端口也无法启动服务。请用 [工程文件与源码工作流](../../ai.md)。下面的配置、网络示例和会话展示接口设计，只有接入可用服务和桥接会话后才能按协议使用。
+
+[EditorApplication](../../../engine/src/editor/app/EditorApplication.cpp) 会注册内置命令。命令处理、执行记录与对外连接是三个独立环节。可直接查 `CommandRegistry`、`builtin_commands.cpp` 和 [WorkflowViewModel](../../../engine/src/editor/presentation/workflow/WorkflowViewModel.cpp) 的调用路径。文中的行式命令表示注册表输入格式，不保证当前 UI 提供命令输入框。
 
 ```
 AI Client (Claude / opencode / 任意 MCP 客户端)
     │ JSON-RPC 2.0 (Streamable HTTP, 127.0.0.1)
     ▼
 McpServer (engine/src/editor/core/console/McpServer.cpp)
-    │ 主线程命令队列(EditorSession::tick 每 16ms drain)
+    │ 主线程命令队列(EditorSession::tick / drain)
     ▼
 AICommandBridge(白名单/拒绝列表/事务会话)
     ▼
 CommandRegistry(executeStructured + 参数校验)
     ▼
-EditorSession / EditHistory(真实执行 + 可撤销)
+EditorSession / EditHistory(文档编辑与历史)
     │
     ▼
 ExecutionRecorder(记录 → WorkflowPanel / workflow.graph)
@@ -28,11 +32,11 @@ ExecutionRecorder(记录 → WorkflowPanel / workflow.graph)
 | AICommandBridge | `core/console/AICommandBridge.*` | AI 身份(author=ai)、allowlist/denylist、事务会话(checkpoint/revert) |
 | McpServer | `core/console/McpServer.*`、`core/console/mcp/McpHttp.h`、`mcp/McpRpc.h` | 内置 MCP Server:Streamable HTTP + JSON-RPC 2.0,tools/resources/prompts |
 
-关键原则:**MCP 层不直接修改任何场景数据**。所有工具调用经主线程命令队列(`EditorSession::tick()` 里的 `drain()`),由 `CommandRegistry` 在正确的线程执行,同时产生执行记录与撤销事务。
+协议层负责分发，命令处理器负责具体操作。一次调用可以产生执行记录，能否撤销取决于它操作的对象与编辑历史覆盖范围。
 
 ## 2. MCP Server
 
-### 启动方式
+### 启动参数与配置约定
 
 - Console 命令:`mcp.start [port]`(默认 7800,`0` 自动选口)、`mcp.stop`、`mcp.status`
 - 编辑器配置 `editor.json`:
@@ -48,9 +52,9 @@ ExecutionRecorder(记录 → WorkflowPanel / workflow.graph)
 
 - 命令行:`Cakery.exe --mcp-port 7800`(优先级高于配置文件)
 
-只绑定 `127.0.0.1`,不对局域网开放。
+以下示例假设另有可用的本地服务，地址为 `127.0.0.1`。
 
-### 客户端接入示例
+### 客户端配置示意（需可用服务）
 
 opencode(`~/.config/opencode/opencode.json`):
 
@@ -91,7 +95,7 @@ curl -i -X POST http://127.0.0.1:7800/mcp \
 curl -X POST http://127.0.0.1:7800/mcp \
   -H 'Content-Type: application/json' \
   -H 'Mcp-Session-Id: <上一步返回的 id>' \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"entity.create","arguments":{"name":"Tree"}}}'
+  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"query.entities","arguments":{}}}'
 ```
 
 ### 协议面
@@ -113,25 +117,26 @@ curl -X POST http://127.0.0.1:7800/mcp \
 
 ## 3. 安全模型
 
-- 默认拒绝列表(`AICommandBridge::denylist`,启动时设置):`scene.new`、`scene.open`、`workflow.clear`、`mcp.start`、`mcp.stop`、`mcp.deny`、`mcp.allow`
-- `mcp.deny <prefix>` / `mcp.allow <prefix>` 运行时调整(Console 用户可用,AI 不可调)
-- allowlist 为空 = 未拒绝的全部可调;需要最小化时用 `AICommandBridge::setAllowlist`
-- 所有 AI 执行的命令在 ExecutionRecorder 中 `author=ai`,WorkflowPanel 可按作者过滤
+[AICommandBridge::isAllowed](../../../engine/src/editor/core/console/AICommandBridge.cpp) 先匹配拒绝列表，再看允许列表。名称可以精确匹配，也可以按点分隔的前缀匹配。允许列表为空时，未被拒绝的命令可通过这一层检查。使用前核对当前会话的实际限制，不能假定保存或脚本执行命令已被屏蔽。
+
+命令注册表提供 `mcp.deny <prefix>` 和 `mcp.allow <prefix>` 调整拒绝列表。AI 只在已有授权范围内使用工具。执行记录中的 `author` 和 `session` 可用于核对操作来源。
 
 ## 4. AI 事务会话
 
-`AICommandBridge` 的核心工作流,现在有命令入口:
+前提是 `AICommandBridge::attach` 已关联有效的 EditorSession。当前仓库的默认启动流程未见这个调用。以下为行式调用的顺序示意，**每一步必须检查返回值**。如果 begin 返回 `No editor session attached` 或没有 session ID，立即停止，切勿继续创建实体。检查点有效时才可用测试文档演练，并在结束后按 UUID 核对结果。
 
 ```
-ai.begin_session goal="构建塔防关卡"
-entity.create name=Tower
-component.add <uuid> Sprite
-component.set <uuid> Transform.position.x 10
-benchmark.run frames=240      # 验证
-ai.end_session keep=false     # 不满意 → 整体回滚到 checkpoint
+query.entities
+ai.begin_session goal=Probe
+entity.create name=Probe
+query.entities
+ai.end_session false
+query.entities
 ```
 
-`begin` 创建 EditHistory checkpoint,`end(keep=false)` 整体回滚;期间所有执行记录携带同一 session id,`workflow.graph` 可视化依赖关系。
+**行式命令用位置参数 `ai.end_session false`。** 行式解析把 `keep=false` 读成字符串，处理器只接受布尔型命名参数，否则可能采用默认值 true。MCP 结构化调用使用 `{"name":"ai.end_session","arguments":{"keep":false}}`，检查返回的 `kept` 和实际文档。
+
+[AICommandBridge](../../../engine/src/editor/core/console/AICommandBridge.cpp) 在 begin 时创建文档快照。再次 begin 会先保留上一会话。回滚范围是编辑历史中的文档状态，不能据此撤回已保存文件、工具脚本副作用或玩家存档。`workflow.graph` 可查看执行记录，通过 `CommandRegistry::execute` 输入的行式命令按 user 记录。
 
 ## 5. 观测工具
 

@@ -1,5 +1,15 @@
 # Scripting
 
+[脚本选型](README.md) · [Lua](lua-scripting.md) · [Python](python-scripting.md) · [C#](csharp-scripting.md)
+
+## 一帧里谁调用脚本
+
+1. [World::update](../../../engine/src/runtime/function/world/world.cpp) 在 Runtime 且有活动场景时调用一次 `ScriptSystem::onRuntimeUpdate`。它先进入托管运行时，再调用启用的扩展，包括主脚本。
+2. 每个活动场景再进入 `World::onRuntimeUpdate`，串行遍历 gameplay systems。`LuaScriptRunSystem` 与 `PythonScriptRunSystem` 各自同步组件、启动新实例、更新已有实例。
+3. World 应用命令缓冲，随后按任务图调度其他运行时系统。固定步另走 `World::notifyFixedUpdate`，帧数和物理步数可能不同。
+
+定位“脚本没执行”时，先分辨主脚本和组件脚本，沿相应入口查看加载错误。入口文件存在只说明可被发现，行为仍需挂到正确场景中的实体。
+
 ## 目录
 
 | 目录 | 关键类型 |
@@ -18,7 +28,7 @@
 
 ## Tooling（Python）
 
-`PythonScriptExtension` 按 `ScriptExtension` 的生命周期管理 pybind11 内嵌 Python（`DODOE_PYTHON_ENABLED`）；运行时可加载项目的 `Assets/Scripts/main.py` 并调用 `doStart`、`doUpdate`、`doFixedUpdate`、`doFinalize`。编辑器命令 `script.execute path=<file>`（同样可通过 MCP 调用）执行 Python 工具脚本。构建时 CMake 会把 `engine/external/python` 下的 DLL、`Lib/`、`DLLs/` 复制到输出目录。
+`PythonScriptExtension` 管理 pybind11 内嵌解释器和项目 `Assets/Scripts/main.py`。编辑器已注册 `script.execute path=<file>` 的工具处理器。实体行为由 `PythonScriptRunSystem` 驱动，文件必须定义 `Behaviour`。三个入口的完整示例见 [Python 参考](python-scripting.md)。
 
 Python 内嵌模块 `dodoe` 的常用 API 采用与 Lua 接近的 camelCase 形态，例如 `dodoe.logInfo`、`dodoe.getWorld()`、`world.getActiveScene()`、`scene.createEntity()`、`entity.getComponent(dodoe.components.TransformComponent)`、`dodoe.getInputManager()` 和 `dodoe.getResourceManager()`。既有专用工具接口仍保留，以支持物理、Tilemap 与 UI 等扩展能力。
 

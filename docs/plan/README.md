@@ -1,36 +1,33 @@
-# Plan Reference Map
+# 设计方案与历史记录
 
-| Plan | Reference |
+[文档中心](../README.md) · [当前模块参考](../reference/README.md)
+
+这里保留设计背景、阶段性评估和候选接口。每条记录只代表写作时的判断。开始开发前，先从右栏进入参考页，再核对当前源码与样例。旧文中的历史文件名可能只保留为文本。
+
+## 工程与运行时
+
+| 方案或记录 | 对照当前实现 |
 |---|---|
-| [SRP C# API 设计](srp-csharp-api-design.md) | [Render](../reference/rendering/render.md) -> [Graphics](../reference/rendering/graphics.md) -> [Scripting](../reference/scripting/scripting.md) -> [Code Style](../reference/core/code-style.md) |
-| [Shader 参数宏统一](shader-parameter-macro-unify.md) | [Render](../reference/rendering/render.md) -> [Graphics](../reference/rendering/graphics.md) -> [Code Style](../reference/core/code-style.md) |
-| [Prefab 系统](dodoe-prefab-system.md) | [World](../reference/modules/world.md) -> [Resource](../reference/core/resource.md) -> [Core](../reference/core/core.md) -> [Editor](../reference/editor/editor.md) -> [Code Style](../reference/core/code-style.md) |
-| [粒子系统](dodoe-particle-system.md) | [World](../reference/modules/world.md) -> [Resource](../reference/core/resource.md) -> [Render](../reference/rendering/render.md) -> [Editor](../reference/editor/editor.md) -> [Code Style](../reference/core/code-style.md) |
-| [ImGui 多视口](imgui-multi-viewport-support.md) | [UI、Input、Window](../reference/modules/ui-input-window.md) -> [Render](../reference/rendering/render.md) -> [Graphics](../reference/rendering/graphics.md) -> [Code Style](../reference/core/code-style.md) |
-| [Runtime UI 框架设计](runtime-ui-framework.md) | [UI、Input、Window](../reference/modules/ui-input-window.md) -> [Render](../reference/rendering/render.md) -> [Scripting](../reference/scripting/scripting.md) -> [Code Style](../reference/core/code-style.md) |
-| [Runtime UI 渲染修复与 TTF 字体方案](runtime-ui-render-fix-and-text.md) | [UI、Input、Window](../reference/modules/ui-input-window.md) -> [Render](../reference/rendering/render.md) -> [Scripting](../reference/scripting/scripting.md) -> [Code Style](../reference/core/code-style.md) |
-| [Cakery 双产品架构](cakey-editor-only-.md) | [Editor](../reference/editor/editor.md) -> [World](../reference/modules/world.md) -> [Render](../reference/rendering/render.md) -> [UI、Input、Window](../reference/modules/ui-input-window.md) -> [Code Style](../reference/core/code-style.md) |
-| [Cakery 双产品进度](cakery-editor-only-progress.md) | [Editor](../reference/editor/editor.md) -> [World](../reference/modules/world.md) -> [Render](../reference/rendering/render.md) -> [Code Style](../reference/core/code-style.md) |
-| [Cakery Runtime 交接](cakery-runtime-handoff.md) | [Editor](../reference/editor/editor.md) -> [World](../reference/modules/world.md) -> [Render](../reference/rendering/render.md) -> [UI、Input、Window](../reference/modules/ui-input-window.md) -> [Code Style](../reference/core/code-style.md) |
-| [网络模块](dodoe-network-module.md) | [Core](../reference/core/core.md) -> [World](../reference/modules/world.md) -> [Scripting](../reference/scripting/scripting.md) -> [Code Style](../reference/core/code-style.md) |
-| [Cakery 编辑器后续完善](cakery-editor-followups.md) | [Editor](../reference/editor/editor.md) -> [Resource](../reference/core/resource.md) -> [Code Style](../reference/core/code-style.md) |
-| [Cakery 对齐 Unity 编辑体验评估](cakery-unity-editor-alignment.md) | [Editor](../reference/editor/editor.md) -> [Resource](../reference/core/resource.md) -> [Render](../reference/rendering/render.md) -> [World](../reference/modules/world.md) |
-| [Cakery Workspace / Tab 系统规格](cakery-workspace-tab-system.md) | [Editor](../reference/editor/editor.md) -> [mvc-architecture](../reference/editor/mvc-architecture.md) -> [qt-basics](../reference/editor/qt-basics.md) |
-| [Cakery / Runtime P1 后续项](cakery-p1-followups-2026-12-25.md) | [Editor](../reference/editor/editor.md) -> [World](../reference/modules/world.md) -> [Physics、Animation、Time](../reference/modules/simulation.md) -> [Resource](../reference/core/resource.md) |
-| [ScriptPanel 脚本工作区调研](script-panel-workspace-research.md) | 自动发现全 Assets 脚本、项目目录树、C# 工程上下文与修改生效策略 |
+| [对象与资产桥接](object.md) · [GC 形态](dodoe-gc-plan.md) | [对象身份](../reference/core/object-reference.md) · [内存](../reference/core/memory.md) |
+| [ECS 查询](ecs.md) · [组件重构](dodoe-ecs-refactor.md) | [World](../reference/modules/world.md) · [C#](../reference/scripting/csharp-scripting.md) |
+| [组件与系统优化](dodoe-component-opt.md) · [并行化第二阶段](dodoe-opt-phase2.md) | [扩展系统](../guides/engine.md) · [线程同步](../reference/rendering/threading.md) |
+| [脚本状态评估](dodoe-script-status.md) | [脚本参考](../reference/scripting/README.md) |
+| [Prefab 系统](dodoe-prefab-system.md) · [粒子系统](dodoe-particle-system.md) | [模板和实例](../reference/modules/prefab.md) · [粒子播放](../reference/modules/effects.md) |
+| [网络模块](dodoe-network-module.md) | [核心](../reference/core/core.md) · [World](../reference/modules/world.md)。网络接口需逐项核实 |
 
-## Reference 模块
+## 渲染与 UI
 
-| 模块 | 内容 |
+| 方案或记录 | 对照当前实现 |
 |---|---|
-| [Core](../reference/core/core.md) | Application、SystemContext、事件、线程、反射、序列化、Project |
-| [Graphics](../reference/rendering/graphics.md) | GfxContext、DrawCommandList、DrawExecutor、D3D12/Vulkan/OpenGL backend |
-| [Render](../reference/rendering/render.md) | RenderGraph、Pipeline、Feature、Pass、View、Scene、Shader、Material、GPU-driven |
-| [World](../reference/modules/world.md) | World、Scene、Entity、Components、Systems、场景序列化 |
-| [Resource](../reference/core/resource.md) | Asset、AssetManager、Importer、FileID、SceneRes/EntityRes/ComponentRes |
-| [Scripting](../reference/scripting/scripting.md) | ScriptSystem、ScriptEngine、ScriptRuntime、ScriptGlue、ScriptHub、C# API |
-| [UI、Input、Window](../reference/modules/ui-input-window.md) | Runtime UI、ImGui、InputManager、WindowManager |
-| [Physics、Animation、Time](../reference/modules/simulation.md) | Physics world、animation、TimeSystem |
-| [Editor](../reference/editor/editor.md) | EditorSession、Document、History、Backend、Cakery UI |
-| [Parser、Generated、Sandbox](../reference/core/tooling.md) | Meta parser、生成代码、Sandbox |
-| [Code Style](../reference/core/code-style.md) | C++ 类型、命名、类布局、render pass 模式 |
+| [SRP C# API](srp-csharp-api-design.md) | [渲染管线](../reference/rendering/render-pipeline.md) · [脚本](../reference/scripting/scripting.md) |
+| [ImGui 多视口](imgui-multi-viewport-support.md) | [UI、输入与窗口](../reference/modules/ui-input-window.md) |
+| [Runtime UI 框架](runtime-ui-framework.md) · [UI 渲染与字体](runtime-ui-render-fix-and-text.md) | [2D 提交](../reference/render-2d-submission.md) · [Lua 控件](../reference/scripting/lua-scripting.md) |
+
+## 编辑器
+
+| 方案或记录 | 对照当前实现 |
+|---|---|
+| [早期差距分析](cakery-modify.md) · [后续完善](cakery-editor-followups.md) · [P1 后续项](cakery-p1-followups-2026-12-25.md) | [编辑器模块](../reference/editor/editor.md) |
+| [交互体验评估](cakery-unity-editor-alignment.md) · [工作区与标签页](cakery-workspace-tab-system.md) | [工作区交互](../reference/editor/workspace-interactions.md) · [Qt](../reference/editor/cakery-qt-architecture.md) |
+| [反射类型体系](dodoe-editor-type-system.md) | [核心反射](../reference/core/core.md) · [组件扩展](../guides/engine.md) |
+| [脚本工作区调研](script-panel-workspace-research.md) | [脚本参考](../reference/scripting/README.md) · [编辑器](../reference/editor/editor.md) |

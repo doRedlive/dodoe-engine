@@ -1,5 +1,7 @@
 # Physics、Animation、Time
 
+[运行时目录](README.md) · [2D 与 3D 示例](../../guides/showcase.md) · [动画](#animation) · [时间与固定步](#time)
+
 ## 目录
 
 | 目录 | 关键类型 |
@@ -28,7 +30,13 @@
 - 2D 的 `restitution_threshold` 字段保留用于数据/脚本兼容，Box2D v3 的恢复速度阈值是 world 级的（`b2World_SetRestitutionThreshold`）。
 - `Physics2DWorld::enableDebugDraw` 默认为关闭；调试绘制（逐线段生成渲染图元）开销较大，需显式开启。
 
-相关组件包括 `RigidbodyComponent`、`Rigidbody2dComponent`、box/sphere/capsule/cylinder/convex hull/mesh collider、2D collider、`Joint3DComponent` 与 2D joint 组件。contact phase 和 body type 由 physics API 枚举定义。
+相关组件包括 `RigidbodyComponent`、`Rigidbody2DComponent`、box/sphere/capsule/cylinder/convex hull/mesh collider、2D collider、`Joint3DComponent` 与 2D joint 组件。contact phase 和 body type 由 physics API 枚举定义。
+
+### 第一次验证碰撞
+
+在 2D 测试场景中准备一个静态地面和一个位于上方的动态方块。两者各有 Transform、`Rigidbody2DComponent` 和 `BoxCollider2DComponent`。给它们加可见的图形以便对照。地面选 Static，方块选 Dynamic，方块的 `gravity_scale` 保持 1。确保两者形状在水平方向重叠、碰撞层允许相撞，并且没有脚本每帧写死方块位置。
+
+进入 Play，预期方块下落并停在地面附近。完全不动时，先查 [刚体类型](../../../engine/src/runtime/function/world/components/rigidbody2d_component.h) 与时间步进。穿过地面时，查形状、传感器和过滤条件。接触位置与图形不一致时，比对碰撞体大小和偏移。改用 3D 时还需启用对应系统，射线检测可参考 [Lua 查询](../scripting/lua-scripting.md#3d-碰撞查询)。
 
 P1 能力补充：
 
@@ -113,8 +121,23 @@ P1 能力补充：
 
 ## Animation
 
-animation 模块包含 `Animation`、`AnimClip`、`Anim2DClip`、`Skeleton`、`AnimatorController`、`AnimationManager`。World 中的 `AnimatorSystem` 读取 animator/pose/drive component，并将动画状态应用到实体数据。
+[AnimatorComponent](../../../engine/src/runtime/function/world/components/animator_component.h) 保存 `controller`、`speed` 和 `play_on_awake`。当前状态、帧索引、参数和待处理事件属于运行中的实例。[AnimatorRunSystem](../../../engine/src/runtime/function/world/systems/animator_run_sys.cpp) 按控制器状态选择动画片段。
+
+| 步骤 | 2D 逐帧动画 | 3D 骨骼动画 |
+|---|---|---|
+| 准备 | 在 `.doaniclip` 中设置帧和正的持续时间，控制器状态引用该片段 | 准备动画片段、带骨骼的网格和对应状态 |
+| 挂载 | 实体上放 Animator 和 SpriteRenderer，`controller` 引用 `.doanim` | 实体上放 Animator 和 MeshRenderer，确认骨骼能从组件或 Mesh 解析 |
+| 播放 | `dt × 1000 × animator.speed × state.speed` 推进毫秒计时，按帧时长前进 | 按秒采样局部姿态，计算世界矩阵和蒙皮矩阵，更新 `AnimationPoseComponent` |
+| 输出 | 动画帧写入 `animation_sprite_override`，精灵系统优先读取它 | 检查 `skinning_matrices`、骨骼数量和物理姿态混合 |
+
+先用两个不同图像、每帧 250 毫秒的循环片段验证。在两级速度都为 1 时，每半秒完成一轮。只显示第一帧时，检查实体激活、控制器、状态索引、帧资源、播放标志和速度。停止播放后若基础精灵重新出现，说明动画覆盖已清除。当前 2D 分支按帧纹理的资产 ID 和子对象 0 查找 Sprite，需要指定图集切片时要单独核实。
+
+状态切换沿 `evaluateTransitions` 排查。先匹配来源状态，有条件时逐项判断，没有条件才进入退出时间等分支。命中后清除已使用的 Trigger，重置计时和帧号。对照 [片段编辑测试](../../../tests/unit/editor/test_anim2d_clip_view_model.cpp) 与 [控制器测试](../../../tests/unit/editor/test_animator_controller_view_model.cpp) 检查编辑数据。
 
 ## Time
 
-`TimeSystem` 提供 delta time、总时间和帧时间。Application 的 update 通过 `TimeSystem::getDeltaTime()` 向 Layer、World、UI 等系统传递帧间隔。
+[TimeSystem](../../../engine/src/runtime/function/time/time_system.cpp) 的 `getDeltaTime()` 返回原始帧间隔乘时间倍率。`getUnscaledDeltaTime()` 返回原始间隔，`getCurrentTime()` 累加未缩放时间。负倍率会重置为 1。传入脚本的 `dt` 按秒计，匀速移动时用速度乘 `dt`。
+
+[PhysicsSystem::step](../../../engine/src/runtime/function/physics/physics_system.cpp) 累积时间，每够一个固定步先调用固定更新回调，再模拟对应世界。一个显示帧可能触发零次或多次固定更新。2D 和 3D 有各自的子步上限，达到整体上限时只保留不足一步的余量。
+
+例如固定步设为 20 毫秒，初始余量为零且上限足够。第一帧 12 毫秒不触发，第二帧再来 33 毫秒，累计 45 毫秒，会触发两次并剩下 5 毫秒。一次性按键可在帧更新里记录，在固定更新中消费一次，避免同一次输入重复施力。

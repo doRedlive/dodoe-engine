@@ -33,6 +33,7 @@ Action 通过 Map 注册和绑定设备输入，查询可以使用 `Map/Action` 
 Input::RegisterActionMap("Gameplay", 0);
 Input::RegisterAction("Gameplay", "Jump", InputActionValueType::Button);
 Input::BindKey("Gameplay", "Jump", KeyCode::Space);
+Input::PushInputContext("Gameplay");
 
 if (Input::WasActionPressed("Gameplay/Jump")) {
     // handle jump

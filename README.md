@@ -1,5 +1,8 @@
-# dodoe
-dodoe says hello !
+# Dodoe
+
+Dodoe 是一套包含 C++ 运行时、Cakery 编辑器和 Lua、Python、C# 脚本接口的游戏引擎。
+
+**[文档中心](docs/README.md)** · [从第一个场景开始](docs/guides/first-scene.md) · [脚本 API](docs/reference/scripting/README.md) · [引擎开发](docs/guides/engine.md) · [AI 协作指南](docs/ai.md)
 
 ---
 

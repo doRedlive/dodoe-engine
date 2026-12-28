@@ -1,5 +1,7 @@
 # 引擎核心
 
+[文档中心](../../README.md) · [工程和资源路径](../../guides/project.md) · [引擎扩展指南](../../guides/engine.md)
+
 | 文档 | 内容 |
 |---|---|
 | [core.md](core.md) | Runtime Core 总览:Application/SystemContext、事件、线程、反射、序列化、Project、生命周期所有权 |

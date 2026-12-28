@@ -70,9 +70,21 @@
 3. Panel + Image + 九宫格 + Label（多行、居中/右对齐）+ StackLayout（各对齐）/ GridLayout 组合截图对比，无半尺寸偏移、无相邻 quad 缝隙；
 4. 检查每帧 `UIManager::update` 不再重复触发布局容器的 `onLayout`（可在 `onLayout` 打断点/计数）。
 
-## 五、TTF 字体渲染扩展方案
+## 五、TTF 字体渲染
 
-目标：替换 `UILabel` 现有 5×7 ASCII 位图 + 每 run 一个 quad 的实现，做到逐字符 1 个 quad、走字体图集、支持任意字号、英文/中文混排、可扩展到 MSDF。
+### 已接入的位图图集
+
+Runtime UI 通过 Git 子模块 `engine/external/freetype` 使用 FreeType 2.15.0，版本固定在 `VER-2-15-0`。已有工作区可以通过 `git submodule update --init engine/external/freetype` 同步依赖。FreeType 采用 [FreeType Project License](../../engine/external/freetype/docs/FTL.TXT)。引擎随附的 [凤凰点阵体](../../engine/res/fonts/VonwaonBitmap-16px.ttf) 来自 KawaiiFarm 项目，作者为 Haoyu Qiu。
+
+1. `text/font_asset.cpp` 读取项目指定字体或 `Fonts/Default.ttf`，缺字时依次查找内置凤凰点阵体和系统字体。FreeType 从内存加载 Unicode 字面。
+2. `text/text_layout.cpp` 解码 UTF-8，以逻辑字号计算字形前进量、行宽和高度。标签与按钮使用同一套测量结果。空格和制表符仅推进位置。
+3. `text/font_atlas.cpp` 使用字体 ID、物理字号和字形索引缓存灰度字形。每页 1024 × 1024，字形四周留 2 像素，最多 8 页。空间耗尽时按最近使用时间回收本帧未引用的页。
+4. `UIRenderBatch` 为每个可见字形提交一个四边形，裁剪后再绑定图集。每个变更页每帧最多上传一次，`RenderResourceQueue::UploadMask` 将像素复制进帧命令，后续更新复用同一纹理和描述符。
+5. `kUIFlagBitmapText` 标记 R8 覆盖率纹理，两条 UI 片元着色路径都从红色通道读取文字透明度。普通图片和面板保留原采样方式。
+
+下面保留分阶段设计。当前范围为阶段 1，尚未接入 MSDF、复杂文字整形和富文本。
+
+`UILabel` 已将原先的 5×7 ASCII 位图替换为动态字形图集，支持中英文混排。后续可扩展到 MSDF。
 
 ### 5.1 模块拆分
 
@@ -90,11 +102,11 @@ engine/src/runtime/function/ui/text/
 
 | 阶段 | 依赖 | 说明 |
 |---|---|---|
-| MVP | `stb_truetype`（单头文件） | 与已引入的 `stb_image` 同风格，动态光栅化 bitmap 字形，零构建成本，先打通中英文显示 |
-| 正式 | `FreeType2` + 后期 `HarfBuzz` | FreeType 负责字形光栅化与度量，HarfBuzz 负责 kerning/连字/组合字符/RTL；需加入 `engine/external/` 与 CMake |
+| 已接入 | `FreeType` | 读取字体、计算字形度量并生成灰度位图 |
+| 复杂文字整形 | `HarfBuzz` | 处理字距调整、连字、组合字符和从右向左的文字整形 |
 | 清晰缩放 | `msdfgen`（离线或工具期生成） | 生成 MSDF 多通道字形图集，任意缩放不模糊 |
 
-当前 `engine/external/` 尚未包含 FreeType/HarfBuzz/msdfgen，引入时按现有 external 子目录 + `.cmake` 包装方式接入。
+FreeType 由 `engine/external/freetype.cmake` 接入，HarfBuzz 和 msdfgen 留待后续阶段。
 
 ### 5.3 字体图集（FontAtlas）
 
@@ -141,7 +153,7 @@ struct GlyphInfo {
 | 阶段 | 内容 | 验收 |
 |---|---|---|
 | 0（已完成） | 半尺寸偏移、投影、画布/DPI、布局测量、像素对齐修复 | 现有控件位置、文字、点击命中正确 |
-| 1 | `stb_truetype` / FreeType 动态 bitmap 图集，ASCII + CJK，`UILabel` 逐 glyph 输出 | 中英文任意字号正常显示，无乱码 |
+| 1（已接入） | FreeType 动态 bitmap 图集，ASCII + CJK，`UILabel` 逐 glyph 输出 | 中英文任意字号正常显示，无乱码 |
 | 2 | MSDF 图集 + SDF shader 分支 | 任意缩放清晰，字号变化不重建图集 |
 | 3 | HarfBuzz 整形、fallback 链、换行/省略、富文本、本地化重建 | 复杂混排、多语言排版正确 |
 
@@ -155,6 +167,6 @@ struct GlyphInfo {
 ## 六、后续待补（本次未覆盖）
 
 - `UILayoutLoader` 仍只解析顶层 `anchor_min/anchor_max/position/size/pivot` 与 `props`，文档样例中的 `layout` 块、`left/right/bottom`、flex 属性尚未映射；
-- `UIButton` 的 `m_icon/m_label` 未创建子节点，按钮暂时没有默认视觉；
+- `UIButton` 会自动创建文字标签，默认图标仍待补充；
 - 渲染深度仍依赖元素显式 `depth` + 稳定排序，容器自动 depth/zIndex 传递待做；
 - 完整 Flexbox / CSS 布局（Yoga）、样式表 `.uis`、主题、九宫格/裁剪 shader 化按 `runtime-ui-framework.md` 路线推进。

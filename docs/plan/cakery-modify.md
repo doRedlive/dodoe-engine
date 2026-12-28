@@ -1,3 +1,7 @@
+# Cakery 早期差距分析
+
+> [方案目录](README.md) · 本文保留当时的分析。链接已改指仓库中的对应文件，原行号仅供历史对照。当前入口见 [编辑器参考](../reference/editor/editor.md)。
+
 静态分析结论：当前 Cakery 已经是一个“可运行的编辑器原型 + Runtime 垂直切片”，但距离 Unity/Unreal/Godot 这类专业引擎的编辑器，还缺少大量生产级工作流。核心问题不是某一个控件没做，而是“文档模型、资产系统、反射 Inspector、命令系统、编辑器 UI”还没有真正闭环。
 
 另外，交接文档里说 Gizmo 拖拽尚未实现，但当前源码已经有 `beginDrag/updateDrag/endDrag` 和 Transform 回写逻辑，因此这部分文档已经过时，应以源码为准。
@@ -14,7 +18,7 @@
 
 1. **场景层级仍然是扁平列表**
 
-`EditorEntity` 有 `parent` 字段，但 HierarchyPanel 把所有实体都作为顶层节点加入，实际上没有树状层级、拖拽重父、展开折叠或父子选择。[HierarchyPanel.cpp:45](C:/Users/33235/Redlive/dodoe/engine/src/editor/cakery/ui/panels/HierarchyPanel.cpp:45)
+`EditorEntity` 有 `parent` 字段，但 HierarchyPanel 把所有实体都作为顶层节点加入，实际上没有树状层级、拖拽重父、展开折叠或父子选择。[HierarchyPanel.cpp:45](../../engine/src/editor/ui/panels/HierarchyPanel.cpp)
 
 需要补齐：
 
@@ -29,7 +33,7 @@
 
 2. **多选状态存在，但 UI 仍然只支持单选**
 
-`EditorSelection` 已经有 `selectMany/selectedAll`，但 HierarchyPanel 只调用单选接口，Inspector 和 Gizmo 也只围绕一个 primary entity 工作。[EditorSelection.h:40](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/EditorSelection.h:40)
+`EditorSelection` 已经有 `selectMany/selectedAll`，但 HierarchyPanel 只调用单选接口，Inspector 和 Gizmo 也只围绕一个 primary entity 工作。[EditorSelection.h:40](../../engine/src/editor/core/EditorSelection.h)
 
 专业编辑器必须支持：
 
@@ -42,7 +46,7 @@
 
 3. **Inspector 还是 JSON 编辑器，不是反射驱动属性系统**
 
-Inspector 只遍历 `nativeComponents`，组件字段由通用 `EditorJsonWidget` 动态生成。[InspectorPanel.cpp:156](C:/Users/33235/Redlive/dodoe/engine/src/editor/cakery/ui/panels/InspectorPanel.cpp:156)
+Inspector 只遍历 `nativeComponents`，组件字段由通用 `EditorJsonWidget` 动态生成。[InspectorPanel.cpp:156](../../engine/src/editor/ui/panels/InspectorPanel.cpp)
 
 目前缺少：
 
@@ -56,13 +60,13 @@ Inspector 只遍历 `nativeComponents`，组件字段由通用 `EditorJsonWidget
 - 多选字段的 mixed 状态；
 - 资源拖拽到字段。
 
-`FieldAttributeRegistry::registerDefaults()` 目前为空，说明属性系统还未形成完整注册流程。[FieldAttributes.cpp:17](C:/Users/33235/Redlive/dodoe/engine/src/editor/adapters/runtime/services/FieldAttributes.cpp:17)
+`FieldAttributeRegistry::registerDefaults()` 目前为空，说明属性系统还未形成完整注册流程。[FieldAttributes.cpp:17](../../engine/src/editor/services/FieldAttributes.cpp)
 
 4. **资产数据库已经存在，但没有形成 Content Browser**
 
-`AssetDatabase` 目前主要只有刷新、按类型过滤、GUID 查询和 Save Dirty。[AssetDatabase.cpp:8](C:/Users/33235/Redlive/dodoe/engine/src/editor/adapters/runtime/services/AssetDatabase.cpp:8)
+`AssetDatabase` 目前主要只有刷新、按类型过滤、GUID 查询和 Save Dirty。[AssetDatabase.cpp:8](../../engine/src/editor/services/AssetDatabase.cpp)
 
-ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是资产浏览器。[ProjectPanel.cpp:42](C:/Users/33235/Redlive/dodoe/engine/src/editor/cakery/ui/panels/ProjectPanel.cpp:42)
+ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是资产浏览器。[ProjectPanel.cpp:42](../../engine/src/editor/ui/panels/ProjectPanel.cpp)
 
 缺少：
 
@@ -77,15 +81,15 @@ ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是�
 - 资源版本/缓存失效处理；
 - Mesh、Texture、Material、Sprite、Animation、Tileset 等专用预览器。
 
-更直接的问题是，`asset.import` 命令目前直接返回成功，但没有执行任何导入操作。[builtin_commands.cpp:324](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/commands/builtin_commands.cpp:324)
+更直接的问题是，`asset.import` 命令目前直接返回成功，但没有执行任何导入操作。[builtin_commands.cpp:324](../../engine/src/editor/core/commands/builtin_commands.cpp)
 
 5. **编辑器配置系统没有真正接入 UI**
 
-`EditorConfig` 支持菜单、面板、Inspector、布局和快捷键配置，但源码中没有看到应用启动时加载它的流程；EditorWindow 仍然硬编码菜单、工具栏和面板。[EditorConfig.cpp:16](C:/Users/33235/Redlive/dodoe/engine/src/editor/services/EditorConfig.cpp:16) [EditorWindow.cpp:300](C:/Users/33235/Redlive/dodoe/engine/src/editor/cakery/ui/shell/EditorWindow.cpp:300)
+`EditorConfig` 支持菜单、面板、Inspector、布局和快捷键配置，但源码中没有看到应用启动时加载它的流程；EditorWindow 仍然硬编码菜单、工具栏和面板。[EditorConfig.cpp:16](../../engine/src/editor/services/EditorConfig.cpp) [EditorWindow.cpp:300](../../engine/src/editor/ui/shell/EditorWindow.cpp)
 
 明确的断点包括：
 
-- `Reset Layout` 是空 lambda，没有实际恢复布局。[EditorWindow.cpp:365](C:/Users/33235/Redlive/dodoe/engine/src/editor/cakery/ui/shell/EditorWindow.cpp:365)
+- `Reset Layout` 是空 lambda，没有实际恢复布局。[EditorWindow.cpp:365](../../engine/src/editor/ui/shell/EditorWindow.cpp)
 - `menus.json` 中的命令没有自动生成菜单；
 - `shortcuts` 配置没有统一注册；
 - `panels.json` 中引用了许多不存在或未注册的面板图标；
@@ -101,9 +105,9 @@ ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是�
 - 框选、穿透选择、选择循环；
 - 真实对象 ID picking。
 
-当前 `ReadObjectIdBuffer` 直接返回空实体，因此点选主要依赖简化 AABB 射线测试。[picking_backend.cpp:121](C:/Users/33235/Redlive/dodoe/engine/src/runtime/service/editor/picking_backend.cpp:121)
+当前 `ReadObjectIdBuffer` 直接返回空实体，因此点选主要依赖简化 AABB 射线测试。[picking_backend.cpp:121](../../engine/src/runtime/service/editor/picking_backend.cpp)
 
-此外，`DebugDraw::Flush()` 目前只是清空缓存，并没有提交到渲染管线。[debug_draw.cpp:100](C:/Users/33235/Redlive/dodoe/engine/src/runtime/service/editor/debug_draw.cpp:100)
+此外，`DebugDraw::Flush()` 目前只是清空缓存，并没有提交到渲染管线。[debug_draw.cpp:100](../../engine/src/runtime/service/editor/debug_draw.cpp)
 
 还需要补齐：
 
@@ -148,7 +152,7 @@ ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是�
 - 没有原子写入和备份文件；
 - 没有多文档 Tab；
 - 没有文档锁和冲突解决；
-- `Save As` 后没有更新 `EditorDocumentModel::m_path`，后续普通保存可能仍指向旧路径。[EditorDocumentModel.cpp:34](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/document/EditorDocumentModel.cpp:34)
+- `Save As` 后没有更新 `EditorDocumentModel::m_path`，后续普通保存可能仍指向旧路径。[EditorDocumentModel.cpp:34](../../engine/src/editor/core/document/EditorDocumentModel.cpp)
 
 序列化也缺少：
 
@@ -161,7 +165,7 @@ ProjectPanel 实际上只是递归扫描文件系统并显示文件树，不是�
 - 迁移脚本；
 - 错误位置和用户可读诊断。
 
-`fromJson` 对很多格式错误会直接生成空文档或部分文档，而不是拒绝加载。[EditorDocumentSerializer.cpp:66](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/document/EditorDocumentSerializer.cpp:66)
+`fromJson` 对很多格式错误会直接生成空文档或部分文档，而不是拒绝加载。[EditorDocumentSerializer.cpp:66](../../engine/src/editor/core/document/EditorDocumentSerializer.cpp)
 
 **P1：Undo/Redo 和命令系统仍不完整**
 
@@ -176,11 +180,11 @@ Undo/Redo 基础结构已经有，但还需要：
 - 跨资源 Undo；
 - Save Point dirty 判断。
 
-`EditHistory` 的 `m_commandCount` 被初始化和提交，但没有实际递增，因此事务记录中的 commandCount 会失真。[EditHistory.cpp:20](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/history/EditHistory.cpp:20)
+`EditHistory` 的 `m_commandCount` 被初始化和提交，但没有实际递增，因此事务记录中的 commandCount 会失真。[EditHistory.cpp:20](../../engine/src/editor/core/history/EditHistory.cpp)
 
 AI/命令系统还有两个具体问题：
 
-- `executeStructured` 只设置了 `cargs.raw`，没有填充 `named/positional`，很多结构化命令无法读取参数。[CommandRegistry.cpp:63](C:/Users/33235/Redlive/dodoe/engine/src/editor/core/console/CommandRegistry.cpp:63)
+- `executeStructured` 只设置了 `cargs.raw`，没有填充 `named/positional`，很多结构化命令无法读取参数。[CommandRegistry.cpp:63](../../engine/src/editor/core/console/CommandRegistry.cpp)
 - `AICommandBridge::query` 没有强制只读，理论上可以执行修改型命令。
 
 **P2：脚本和工程生产能力**
