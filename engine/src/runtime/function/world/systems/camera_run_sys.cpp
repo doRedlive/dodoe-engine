@@ -1,6 +1,7 @@
 // do@Redlive
 
 #include "camera_run_sys.h"
+#include "runtime/function/world/camera_2d.h"
 #include <algorithm>
 
 #include "runtime/core/context/system_context.h"
@@ -12,6 +13,14 @@
 namespace dodoe {
 
     CameraRunSystem::~CameraRunSystem() = default;
+
+    Camera2DViewport GetCamera2DViewport() {
+        auto* manager = GetWindowManager();
+        auto* window = manager ? manager->getWindow() : nullptr;
+        if (!window) return {};
+        return {{static_cast<float>(window->getWidth()), static_cast<float>(window->getHeight())},
+                window->getPixelSize()};
+    }
 
     SystemAccess CameraRunSystem::getAccess() const {
         return SystemAccessBuilder{}
@@ -27,15 +36,7 @@ namespace dodoe {
         auto& registry = GetCameraRegistry();
         Size_t camera_index = 0;
 
-        float screen_aspect = 16.0f / 9.0f;
-        if (auto* window_manager = GetWindowManager(); window_manager) {
-            if (auto* window = window_manager->getWindow(); window) {
-                const Vector2i pixel = window->getPixelSize();
-                if (pixel.x > 0 && pixel.y > 0) {
-                    screen_aspect = static_cast<float>(pixel.x) / static_cast<float>(pixel.y);
-                }
-            }
-        }
+        const auto viewport = GetCamera2DViewport();
         DynamicArray<Entity> cameras;
         for (auto entity : view) {
             if (entity.activeInHierarchy()) cameras.push_back(entity);
@@ -70,9 +71,8 @@ namespace dodoe {
                 const Vector3f eye(pos.x, pos.y, 10.0f);
                 const Vector3f center(pos.x, pos.y, 0.0f);
                 cam.view_matrix = Math::LookAt(eye, center, Vector3f(0.0f, 1.0f, 0.0f));
-                const float half_h = (360.0f * 0.5f) / cam.zoom;
-                const float half_w = half_h * screen_aspect;
-                cam.projection_matrix = Math::Ortho(-half_w, half_w, -half_h, half_h, cam.near_plane, cam.far_plane);
+                const auto half = viewport.halfExtent(cam.zoom);
+                cam.projection_matrix = Math::Ortho(-half.x, half.x, -half.y, half.y, cam.near_plane, cam.far_plane);
             }
 
             registry.cameras[camera_index].view = cam.view_matrix;

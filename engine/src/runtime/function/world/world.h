@@ -49,6 +49,7 @@ namespace dodoe {
         UUID m_uuid{};
 
         WorldState m_state{WorldState::Runtime};
+        UInt64 m_system_wait_us{0};
         Bool m_started{false};
 
         Scene* m_current_scene{nullptr};
@@ -89,6 +90,7 @@ namespace dodoe {
         void switchState();
         void setState(WorldState state);
         WorldState getState() const { return m_state; }
+        [[nodiscard]] UInt64 systemWaitUs() const { return m_system_wait_us; }
 
         Scene* createScene(const String& name);
         void deleteScene(const String& name);

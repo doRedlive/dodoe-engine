@@ -80,15 +80,16 @@ namespace dodoe {
             }
         }
 
+        Matrix4f world = transform.world_matrix;
         if (resolved) {
             sprite_object->setSprite(sprite_handle);
             const Vector2f natural = computeSpriteNaturalSize(resolved);
-            Matrix4f world = Math::Scale(transform.world_matrix, Vector3f(natural.x, natural.y, 1.0f));
-            sprite_object->setWorldTransform(world);
+            world = Math::Scale(world, Vector3f(natural.x, natural.y, 1.0f));
         } else {
             sprite_object->setUVRect(0.0f, 0.0f, 1.0f, 1.0f);
-            sprite_object->setWorldTransform(transform.world_matrix);
         }
+        // Pivot is an offset from the quad centre in units of its natural size.
+        sprite_object->setWorldTransform(Math::Translate(world, Vector3f(-sr.pivot.x, -sr.pivot.y, 0.0f)));
 
         sprite_object->setColor(sr.color.to_rgba32());
         sprite_object->setSortingKey(MakeSpriteSortingKey(sr.sorting_layer, sr.order_in_layer));

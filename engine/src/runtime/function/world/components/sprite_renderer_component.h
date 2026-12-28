@@ -36,6 +36,10 @@ namespace dodoe {
         ObjectHandle animation_sprite_override{};
 
         SpriteRendererComponent() = default;
+
+        void setColor(const Color& value) { color = value; dirty = true; }
+        void setFlip(bool value) { flip = value; dirty = true; }
+        void setPivot(const Vector2f& value) { pivot = value; dirty = true; }
     };
 
 } // dodoe

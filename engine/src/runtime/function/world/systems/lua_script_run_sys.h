@@ -32,6 +32,7 @@ namespace dodoe {
         UnorderedSet<String> failed_callbacks{};
 #if defined(DODOE_LUA_ENABLED)
         sol::table script{};
+        LuaScriptBindings::UISubscriptions ui{};
 #endif
     };
 
@@ -69,6 +70,9 @@ namespace dodoe {
 
         lua_State* m_state{nullptr};
         LuaScriptBindings m_bindings{};
+#if defined(DODOE_LUA_ENABLED)
+        std::unordered_map<Registry*, LuaScriptBindings::UISubscriptions> m_scene_ui;
+#endif
         DynamicArray<LuaScriptInstanceState> m_instances{};
         float m_reload_poll_elapsed{0.0f};
     };

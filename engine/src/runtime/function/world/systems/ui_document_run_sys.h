@@ -9,8 +9,6 @@ namespace dodoe {
         void start(Registry& reg) override;
         void finalize(Registry& reg) override;
 
-    private:
-        Registry* m_loaded_registry{nullptr};
     };
 
 } // namespace dodoe

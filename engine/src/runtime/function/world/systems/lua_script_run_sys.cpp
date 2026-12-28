@@ -4,6 +4,7 @@
 
 #include "runtime/core/project/project.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/function/ui/ui_manager.h"
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/components/id_component.h"
@@ -24,6 +25,7 @@ namespace dodoe {
 
     LuaScriptRunSystem::~LuaScriptRunSystem() {
 #if defined(DODOE_LUA_ENABLED)
+        m_scene_ui.clear();
         m_instances.clear();
         m_bindings.releaseState();
         if (m_state) {
@@ -65,6 +67,11 @@ namespace dodoe {
         if (initializeLua()) {
             ConfigureLuaModuleSearch(m_state);
             ResetLuaProjectModules(m_state);
+            if (auto* ui = GetUIManager()) {
+                LuaScriptBindings::CallbackScope scope(m_bindings, m_scene_ui[&registry]);
+                for (const auto& window : ui->claimControllers(registry))
+                    m_bindings.bindWindow(window, sol::make_object(sol::state_view(m_state), sol::lua_nil));
+            }
             synchronizeRegistry(registry, false);
             startScripts(registry);
         }
@@ -80,6 +87,11 @@ namespace dodoe {
             const bool poll_file_changes = m_reload_poll_elapsed >= 0.5f;
             if (poll_file_changes) m_reload_poll_elapsed = 0.0f;
             synchronizeRegistry(registry, poll_file_changes);
+            if (GetUIManager()) {
+                LuaScriptBindings::CallbackScope scope(m_bindings, m_scene_ui[&registry]);
+                m_bindings.dispatchWindows(dt);
+                m_bindings.dispatchButtonClicks();
+            }
             startScripts(registry);
             updateScripts(registry, dt);
         }
@@ -94,6 +106,8 @@ namespace dodoe {
         World* world = GetWorld();
         for (auto instance = m_instances.begin(); instance != m_instances.end();) {
             if (!world || !world->containsScene(instance->entity.getScene())) {
+                LuaScriptBindings::CallbackScope scope(m_bindings, instance->ui);
+                m_bindings.dispatchWindows(0, true);
                 instance = m_instances.erase(instance);
                 continue;
             }
@@ -110,6 +124,11 @@ namespace dodoe {
     void LuaScriptRunSystem::finalize(Registry& registry) {
 #if defined(DODOE_LUA_ENABLED)
         finalizeRegistry(registry);
+        if (auto it = m_scene_ui.find(&registry); it != m_scene_ui.end()) {
+            LuaScriptBindings::CallbackScope scope(m_bindings, it->second);
+            m_bindings.dispatchWindows(0, true);
+            m_scene_ui.erase(it);
+        }
 #else
         (void)registry;
 #endif
@@ -154,6 +173,8 @@ namespace dodoe {
         World* world = GetWorld();
         for (auto instance = m_instances.begin(); instance != m_instances.end();) {
             if (!world || !world->containsScene(instance->entity.getScene())) {
+                LuaScriptBindings::CallbackScope scope(m_bindings, instance->ui);
+                m_bindings.dispatchWindows(0, true);
                 instance = m_instances.erase(instance);
             } else {
                 ++instance;
@@ -231,6 +252,7 @@ namespace dodoe {
                                         const LuaScriptFileSignature& signature) {
 #if defined(DODOE_LUA_ENABLED)
         LuaScriptInstanceState instance{};
+        LuaScriptBindings::CallbackScope scope(m_bindings, instance.ui);
         instance.entity = entity;
         instance.path = path;
         instance.signature = signature;
@@ -348,15 +370,20 @@ namespace dodoe {
                                             float dt,
                                             bool pass_dt) {
 #if defined(DODOE_LUA_ENABLED)
-        if (!instance.loaded || instance.failed_callbacks.find(callback_name) != instance.failed_callbacks.end()) {
-            return;
-        }
         const bool finalizing = String(callback_name) == "onFinalize";
+        LuaScriptBindings::CallbackScope scope(m_bindings, instance.ui);
+        if (finalizing) m_bindings.dispatchWindows(0, true);
+        if (!instance.loaded) return;
         Scene* scene = instance.entity.getScene();
         World* world = GetWorld();
         if (!scene || !world || !world->containsScene(scene) ||
             (!finalizing && !scene->registry().valid(instance.entity.handle()))) return;
 
+        if (String(callback_name) == "onUpdate") {
+            m_bindings.dispatchWindows(dt);
+            m_bindings.dispatchButtonClicks();
+        }
+        if (instance.failed_callbacks.find(callback_name) != instance.failed_callbacks.end()) return;
         sol::object callback_object = instance.script[callback_name];
         if (callback_object.get_type() != sol::type::function) return;
         sol::protected_function callback = callback_object.as<sol::protected_function>();

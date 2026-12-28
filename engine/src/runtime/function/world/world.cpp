@@ -12,6 +12,8 @@
 #include "runtime/resource/file/file_system.h"
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/async/task_scheduler.h"
+#include "runtime/core/thread/wait_group.h"
+#include "runtime/function/time/time_system.h"
 
 #include "runtime/core/debug/debug_switches.h"
 
@@ -225,7 +227,8 @@ namespace dodoe {
             const DynamicArray<Ref<System>>& systems,
             Registry& reg,
             float dt,
-            WorldCommands& cmd_buf)
+            WorldCommands& cmd_buf,
+            UInt64& wait_us)
         {
             WarmupComponentsPools(reg);
 
@@ -252,7 +255,7 @@ namespace dodoe {
                     }
                 }
                 else {
-                    std::atomic<Size_t> completed{0};
+                    WaitGroup completed(level.size());
 
                     for (const auto idx : level) {
                         scheduler.submit([&systems, &reg, dt, idx, &completed]() {
@@ -260,13 +263,18 @@ namespace dodoe {
                             if (sys) {
                                 sys->update(reg, dt);
                             }
-                            completed.fetch_add(1, std::memory_order_relaxed);
+                            completed.done();
                         });
                     }
 
-                    while (completed.load(std::memory_order_relaxed) < level.size()) {
-                        std::this_thread::yield();
-                    }
+                    DO_PROFILE_SCOPE_CATEGORY("World::waitForSystems", "synchronization");
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
+                    const auto start = TimeSystem::GetSteadyTimeUs();
+#endif
+                    completed.wait();
+#if defined(DODOE_PERF_ENABLED) || defined(DODOE_EDITOR_ENABLED)
+                    wait_us += TimeSystem::GetSteadyTimeUs() - start;
+#endif
                 }
             }
 
@@ -334,6 +342,8 @@ namespace dodoe {
         Ref<System> circle_renderer = create_ref<CircleRendererRunSystem>();
         Ref<System> ui_documents = create_ref<UIDocumentRunSystem>();
 
+        // Scene UI must exist before script onStart callbacks open additional windows.
+        registerGameplaySystem(ui_documents);
 #if defined(DODOE_LUA_ENABLED)
         registerGameplaySystem(lua_scripts);
 #endif
@@ -358,7 +368,6 @@ namespace dodoe {
         registerRuntimeSystem(rect_renderer);
         registerRuntimeSystem(line_renderer);
         registerRuntimeSystem(circle_renderer);
-        registerRuntimeSystem(ui_documents);
 
         registerSimulationSystem(animator);
         registerSimulationSystem(camera_system);
@@ -520,6 +529,7 @@ namespace dodoe {
 
     void World::update(const float dt) {
         DO_PROFILE_SCOPE_CATEGORY("World::update", "frame");
+        m_system_wait_us = 0;
         drainAsyncCompletions();
 
         if (m_state == WorldState::Runtime && dt > 0.0f) {
@@ -855,7 +865,7 @@ namespace dodoe {
         }
         {
             DO_PROFILE_SCOPE_CATEGORY("World::runtimeSystemsParallel", "frame");
-            ExecuteSystemsParallel(m_runtime_task_graph, m_runtime_systems, reg, dt, m_command_buffer);
+            ExecuteSystemsParallel(m_runtime_task_graph, m_runtime_systems, reg, dt, m_command_buffer, m_system_wait_us);
         }
     }
 
@@ -895,7 +905,7 @@ namespace dodoe {
         if (m_task_graph_dirty) {
             buildTaskGraphs();
         }
-        ExecuteSystemsParallel(m_simulation_task_graph, m_simulation_systems, reg, dt, m_command_buffer);
+        ExecuteSystemsParallel(m_simulation_task_graph, m_simulation_systems, reg, dt, m_command_buffer, m_system_wait_us);
     }
 
     void World::onSimulationFinalize(Registry& reg) {

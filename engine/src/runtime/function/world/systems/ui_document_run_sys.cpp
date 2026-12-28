@@ -16,12 +16,6 @@ namespace dodoe {
         documents.each([&](Entity entity, UIDocumentComponent& document) {
             if (entity.hasComponent<ActiveComponent>() &&
                 !entity.getComponent<ActiveComponent>().isActiveSelf()) return;
-            if (m_loaded_registry) {
-                if (m_loaded_registry != &reg) {
-                    DO_WARN("UIDocumentRunSystem: only one scene-owned UI document can be active at a time");
-                }
-                return;
-            }
 
             const ObjectHandle document_handle = [&] {
                 if (auto* document_object = ResourceManager::Self().loadSync<UIDocument>(document.document.getObjectID())) {
@@ -34,18 +28,14 @@ namespace dodoe {
                 return;
             }
 
-            if (ui_manager->loadDocument(*resolved)) {
-                m_loaded_registry = &reg;
-            } else {
+            if (!ui_manager->open(resolved->getDocument(), &reg)) {
                 DO_WARN("UIDocumentRunSystem: failed to load UIDocument '{}'", resolved->getName());
             }
         });
     }
 
     void UIDocumentRunSystem::finalize(Registry& reg) {
-        if (m_loaded_registry != &reg) return;
-        if (UIManager* ui_manager = GetUIManager()) ui_manager->clearAll();
-        m_loaded_registry = nullptr;
+        if (UIManager* ui_manager = GetUIManager()) ui_manager->closeScene(reg);
     }
 
 } // namespace dodoe
