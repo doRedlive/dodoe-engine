@@ -115,6 +115,7 @@ namespace dodoe {
         registerComponentBindings(lua, dodoe_api);
         registerPhysicsBindings(lua, dodoe_api);
         registerUIBindings(lua, dodoe_api);
+        registerSaveBindings(lua, dodoe_api);
 
         RegisterLuaScriptObjectModel(lua);
         RegisterLuaResourceBindings(lua, dodoe_api);

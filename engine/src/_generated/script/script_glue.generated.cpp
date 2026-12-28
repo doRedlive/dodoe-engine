@@ -2262,7 +2262,7 @@ static bool native_SpriteRendererComponent_flip_get(uint64_t uuid) {
 }
 
 static void native_SpriteRendererComponent_flip_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->flip = v; else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_flip_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->setFlip(v); else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_flip_set(uuid, v); })) {}
 }
 
 static void native_SpriteRendererComponent_pivot_get(uint64_t uuid, float* x, float* y) {
@@ -2270,7 +2270,7 @@ static void native_SpriteRendererComponent_pivot_get(uint64_t uuid, float* x, fl
 }
 
 static void native_SpriteRendererComponent_pivot_set(uint64_t uuid, float x, float y) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->pivot = {x, y}; else if (TryBufferComponentWrite([uuid, x, y] { native_SpriteRendererComponent_pivot_set(uuid, x, y); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->setPivot({x, y}); else if (TryBufferComponentWrite([uuid, x, y] { native_SpriteRendererComponent_pivot_set(uuid, x, y); })) {}
 }
 
 static float native_SpriteRendererComponent_depth_get(uint64_t uuid) {
@@ -2286,7 +2286,7 @@ static void native_SpriteRendererComponent_color_get(uint64_t uuid, float* r, fl
 }
 
 static void native_SpriteRendererComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_SpriteRendererComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->setColor({r, g, b, a}); else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_SpriteRendererComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static int native_SpriteRendererComponent_sorting_layer_get(uint64_t uuid) {

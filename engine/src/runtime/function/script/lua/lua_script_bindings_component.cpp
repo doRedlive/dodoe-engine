@@ -8,6 +8,7 @@
 #include "runtime/function/render/mesh_draw/mesh.h"
 
 #if defined(DODOE_LUA_ENABLED)
+#include "lua_script_bindings_custom.h"
 #include <sol/sol.hpp>
 
 namespace dodoe {
@@ -51,6 +52,32 @@ namespace dodoe {
         registerComponentType<TransformComponent>(components, "TransformComponent");
         lua.new_usertype<Color>("Color", sol::constructors<Color(), Color(float, float, float, float)>(),
             "r", &Color::r, "g", &Color::g, "b", &Color::b, "a", &Color::a);
+        lua.new_usertype<Vector4f>("Vector4", sol::constructors<Vector4f(), Vector4f(float, float, float, float)>(),
+            "x", &Vector4f::x, "y", &Vector4f::y, "z", &Vector4f::z, "w", &Vector4f::w);
+        {
+            using View = ComponentInstance<CameraComponent>;
+            auto type = lua.new_usertype<View>("CameraComponent", sol::no_constructor);
+            type["zoom"] = sol::property(
+                [](View& v) { auto* c = v.get(); return c ? c->zoom : 0.0f; },
+                [](View& v, float zoom) { if (auto* c = v.get()) c->setZoom(zoom); });
+            LuaComponentBindingCustomizer<CameraComponent>::apply(type, lua);
+            registerComponentType<CameraComponent>(components, "CameraComponent");
+        }
+        {
+            using View = ComponentInstance<SpriteRendererComponent>;
+            auto type = lua.new_usertype<View>("SpriteRendererComponent", sol::no_constructor);
+            type["color"] = sol::property(
+                [](View& v) { auto* c = v.get(); return c ? c->color : Color{}; },
+                [](View& v, const Color& value) { if (auto* c = v.get()) c->setColor(value); });
+            type["flip"] = sol::property(
+                [](View& v) { auto* c = v.get(); return c && c->flip; },
+                [](View& v, bool value) { if (auto* c = v.get()) c->setFlip(value); });
+            type["pivot"] = sol::property(
+                [](View& v) { auto* c = v.get(); return c ? c->pivot : Vector2f{}; },
+                [](View& v, const Vector2f& value) { if (auto* c = v.get()) c->setPivot(value); });
+            LuaComponentBindingCustomizer<SpriteRendererComponent>::apply(type, lua);
+            registerComponentType<SpriteRendererComponent>(components, "SpriteRendererComponent");
+        }
         lua.new_usertype<InstancedMeshRendererInstance>("InstancedMeshRendererInstance",
             sol::constructors<InstancedMeshRendererInstance()>(),
             "position", &InstancedMeshRendererInstance::position,

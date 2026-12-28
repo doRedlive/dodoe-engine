@@ -2506,7 +2506,7 @@ namespace dodoe {
                     return component ? bool(component->flip) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->flip = value; }
+                    if (auto* component = view.get()) { component->setFlip(value); }
                 });
 
             component_type["pivot"] = sol::property(
@@ -2515,7 +2515,7 @@ namespace dodoe {
                     return component ? Vector2f(component->pivot) : Vector2f{};
                 },
                 [](ComponentView& view, const Vector2f& value) {
-                    if (auto* component = view.get()) { component->pivot = value; }
+                    if (auto* component = view.get()) { component->setPivot(value); }
                 });
 
             component_type["depth"] = sol::property(
@@ -2533,7 +2533,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->setColor(value); }
                 });
 
             component_type["sorting_layer"] = sol::property(

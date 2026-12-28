@@ -146,9 +146,30 @@ namespace dodoe {
                     return clip ? clip->getChannelCount() : 0u;
                 });
             }
-            manager_type.set_function(loader_name, [lua](const LuaResourceManagerHandle&, const std::string& path) {
-                return LoadResource<T>(lua, path);
-            });
+            if constexpr (std::is_same_v<T, Sprite>) {
+                type["localId"] = sol::property([](const Ref& resource) {
+                    auto* sprite = resource.get();
+                    return sprite ? sprite->getID().local_id : 0u;
+                });
+                manager_type.set_function(loader_name, [lua](const LuaResourceManagerHandle&, const std::string& path,
+                                                             sol::optional<UInt32> local_id) -> sol::object {
+                    if (!local_id || *local_id == 0) return LoadResource<Sprite>(lua, path);
+                    auto& resources = ResourceManager::Self();
+                    auto* assets = resources.getAssetManager();
+                    if (!assets || path.empty()) return sol::make_object(lua, sol::lua_nil);
+                    const auto id = assets->resolveSubObjectRef(FileID(String(path)), *local_id);
+                    // The asset resolver falls back to the first slice for unknown IDs.
+                    if (id.local_id == *local_id) {
+                        if (auto* sprite = resources.loadSync<Sprite>(id))
+                            return sol::make_object(lua, Ref{sprite->getHandle()});
+                    }
+                    return sol::make_object(lua, sol::lua_nil);
+                });
+            } else {
+                manager_type.set_function(loader_name, [lua](const LuaResourceManagerHandle&, const std::string& path) {
+                    return LoadResource<T>(lua, path);
+                });
+            }
         }
 
     } // namespace

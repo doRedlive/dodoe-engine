@@ -1,0 +1,18 @@
+local Controller = dodoe.UIBehaviour:extend()
+
+function Controller:onOpen(context)
+    -- self.window is scoped to this UI instance.
+end
+
+function Controller:onClick(id)
+    dodoe.logInfo("Clicked " .. id)
+end
+
+function Controller:onValueChanged(id, checked)
+    dodoe.logInfo(id .. " = " .. tostring(checked))
+end
+
+function Controller:onClose()
+end
+
+return Controller

@@ -6,6 +6,7 @@
 
 #include "runtime/core/context/system_context.h"
 #include "runtime/function/time/time_system.h"
+#include <chrono>
 #include <sol/sol.hpp>
 
 namespace dodoe {
@@ -16,6 +17,10 @@ namespace dodoe {
     }
 
     void LuaScriptBindings::registerTimeBindings(sol::state_view lua, sol::table dodoe_api) {
+        dodoe_api.set_function("unixTimeSeconds", []() {
+            using namespace std::chrono;
+            return duration_cast<seconds>(system_clock::now().time_since_epoch()).count();
+        });
         lua.new_usertype<LuaTimeSystemHandle>("TimeSystem", sol::no_constructor,
             "isValid", [](const LuaTimeSystemHandle& self) {
                 return ResolveLuaTimeSystem(self) != nullptr;

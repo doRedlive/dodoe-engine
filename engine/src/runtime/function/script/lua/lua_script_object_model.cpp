@@ -114,6 +114,27 @@ namespace dodoe {
             function ScriptBehaviour:onFinalize(_) end
 
             dodoe.ScriptBehaviour = ScriptBehaviour
+
+            local UIBehaviour = { extend = ScriptBehaviour.extend }
+            UIBehaviour.__index = UIBehaviour
+            dodoe.UIBehaviour = UIBehaviour
+
+            function dodoe._createUIController(module, window, context)
+                local class = require(module)
+                assert(type(class) == "table" and class.__index == class, "Expected a UIBehaviour class")
+                local parent = class
+                local seen = {}
+                while parent and parent ~= UIBehaviour do
+                    assert(type(parent) == "table" and not seen[parent], "Invalid UIBehaviour inheritance")
+                    seen[parent] = true
+                    local mt = getmetatable(parent)
+                    parent = mt and mt.__index
+                end
+                assert(parent == UIBehaviour, "Controller must extend dodoe.UIBehaviour")
+                local instance = setmetatable({ window = window, context = context }, class)
+                if instance.onOpen then instance:onOpen(context) end
+                return instance
+            end
         )", sol::script_pass_on_error);
         if (!result.valid()) {
             sol::error error = result;

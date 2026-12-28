@@ -19,6 +19,8 @@ namespace dodoe {
     class WindowManager;
     class Window;
     class InputManager;
+    class UIButton;
+    class UIWindow;
 
     [[nodiscard]] bool IsLuaEntityAlive(const Entity& entity);
 
@@ -77,6 +79,33 @@ namespace dodoe {
         void releaseState();
 
 #if defined(DODOE_LUA_ENABLED)
+        struct ButtonSubscription {
+            std::weak_ptr<int> lifetime;
+            UInt64 clicks;
+            sol::protected_function handler;
+        };
+        struct WindowBinding {
+            std::shared_ptr<UIWindow> window;
+            sol::table controller;
+        };
+        struct UISubscriptions {
+            std::unordered_map<UIButton*, ButtonSubscription> buttons;
+            std::vector<WindowBinding> windows;
+            bool closing{};
+        };
+
+        class CallbackScope {
+            LuaScriptBindings& bindings;
+            UISubscriptions* previous;
+        public:
+            CallbackScope(LuaScriptBindings& owner, UISubscriptions& subscriptions)
+                : bindings(owner), previous(owner.m_ui_subscriptions) { bindings.m_ui_subscriptions = &subscriptions; }
+            ~CallbackScope() { bindings.m_ui_subscriptions = previous; }
+        };
+        void dispatchButtonClicks();
+        bool bindWindow(const std::shared_ptr<UIWindow>& window, sol::object context);
+        void dispatchWindows(float dt, bool closing = false);
+
         template <typename T>
         void registerComponentType(sol::table& components, const String& name) {
             m_component_getters.insert_or_assign(name, [this](const Entity& entity) {
@@ -122,6 +151,7 @@ namespace dodoe {
         void registerWindowBindings(sol::state_view lua, sol::table dodoe_api);
         void registerInputBindings(sol::state_view lua, sol::table dodoe_api);
         void registerUIBindings(sol::state_view lua, sol::table dodoe_api);
+        void registerSaveBindings(sol::state_view lua, sol::table dodoe_api);
         void clearInputSubscriptions();
         [[nodiscard]] sol::object wrapEntity(const Entity& entity) const;
         [[nodiscard]] sol::object getComponent(const Entity& entity, const ComponentType& type) const;
@@ -139,6 +169,7 @@ namespace dodoe {
         UnorderedMap<String, ComponentAdder> m_component_adders{};
         UnorderedMap<String, ComponentRemover> m_component_removers{};
         UnorderedSet<UInt64> m_input_subscriptions{};
+        UISubscriptions* m_ui_subscriptions{nullptr};
 #endif
     };
 

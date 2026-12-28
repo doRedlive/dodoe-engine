@@ -25,6 +25,39 @@ namespace dodoe {
     };
 
     template <>
+    struct LuaComponentBindingCustomizer<SpriteRendererComponent> {
+        using View = LuaScriptBindings::ComponentInstance<SpriteRendererComponent>;
+        static void apply(sol::usertype<View>& type, sol::state_view lua) {
+            type["sprite"] = sol::property(
+                [lua](View& view) -> sol::object {
+                    auto* renderer = view.get();
+                    Sprite* sprite = renderer ? renderer->sprite.get() : nullptr;
+                    if (!sprite) return sol::make_object(lua, sol::lua_nil);
+                    return sol::make_object(lua, LuaResourceRef<Sprite>{sprite->getHandle()});
+                },
+                [](View& view, sol::object value) {
+                    auto* renderer = view.get();
+                    if (!renderer) return;
+                    PPtr<Sprite> next;
+                    if (value.get_type() != sol::type::lua_nil) {
+                        if (!value.is<LuaResourceRef<Sprite>>()) throw sol::error("Expected Sprite or nil");
+                        auto* sprite = value.as<LuaResourceRef<Sprite>>().get();
+                        if (!sprite || !sprite->getID().isValid()) throw sol::error("Invalid Sprite");
+                        next = PPtr<Sprite>(sprite->getID());
+                    }
+                    renderer->sprite = next;
+                    renderer->dirty = true;
+                });
+        }
+    };
+
+    template <>
+    struct LuaComponentBindingCustomizer<CameraComponent> {
+        using View = LuaScriptBindings::ComponentInstance<CameraComponent>;
+        static void apply(sol::usertype<View>& type, sol::state_view lua);
+    };
+
+    template <>
     struct LuaComponentBindingCustomizer<InstancedMeshRendererComponent> {
         static void apply(
             sol::usertype<LuaScriptBindings::ComponentInstance<InstancedMeshRendererComponent>>& component_type,
