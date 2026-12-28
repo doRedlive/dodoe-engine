@@ -130,6 +130,11 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
       m_context(context),
       m_viewModel(*static_cast<MaterialViewModel*>(this->viewModel()))
 {
+    m_viewModel.load();
+}
+
+void MaterialEditor::buildEditor()
+{
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
     root->setSpacing(6);
@@ -154,7 +159,7 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
     m_colorButton->setMinimumHeight(28);
     connect(m_colorButton, &QPushButton::clicked, this, [this]() {
         const QColor current = ColorFromFloats(m_viewModel.snapshot().baseColor, true);
-        selectEditorColor(current, this, tr("Base Color"), [this](const QColor& picked) {
+        selectEditorColor(current, m_colorButton, tr("Base Color"), [this](const QColor& picked) {
             m_viewModel.setBaseColor(static_cast<Float>(picked.redF()),
                                      static_cast<Float>(picked.greenF()),
                                      static_cast<Float>(picked.blueF()),
@@ -166,7 +171,7 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
     m_emissiveButton->setMinimumHeight(28);
     connect(m_emissiveButton, &QPushButton::clicked, this, [this]() {
         const QColor current = ColorFromFloats(m_viewModel.snapshot().emissive, false);
-        selectEditorColor(current, this, tr("Emissive"), [this](const QColor& picked) {
+        selectEditorColor(current, m_emissiveButton, tr("Emissive"), [this](const QColor& picked) {
             m_viewModel.setEmissive(static_cast<Float>(picked.redF()),
                                     static_cast<Float>(picked.greenF()),
                                     static_cast<Float>(picked.blueF()));
@@ -245,7 +250,7 @@ MaterialEditor::MaterialEditor(Scope<AssetEditorViewModel> viewModel,
     m_viewModelSubscription = ScopedConnection(m_viewModel.changed,
         m_viewModel.changed.connect([this]() { refreshFromViewModel(); }));
 
-    const bool loaded = m_viewModel.load();
+    const bool loaded = m_viewModel.isLoaded();
     refreshFromViewModel();
     if (!loaded) {
         setStatus(tr("Load failed"));

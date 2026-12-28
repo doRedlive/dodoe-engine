@@ -367,6 +367,11 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
       m_context(context),
       m_viewModel(*static_cast<ParticleEffectViewModel*>(this->viewModel()))
 {
+    m_viewModel.load();
+}
+
+void ParticleEffectEditor::buildEditor()
+{
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
     root->setSpacing(6);
@@ -493,7 +498,7 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     m_startColorButton->setMinimumHeight(26);
     connect(m_startColorButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedEmitter < 0) return;
-        selectEditorColor(m_startColor, this, tr("Start Color"), [this](const QColor& picked) {
+        selectEditorColor(m_startColor, m_startColorButton, tr("Start Color"), [this](const QColor& picked) {
             if (m_selectedEmitter < 0) return;
             m_suppressViewModelRefresh = true;
             const bool changed = m_viewModel.setEmitterColor(
@@ -583,7 +588,7 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
     connect(m_gradientColorButton, &QPushButton::clicked, this, [this]() {
         if (m_selectedGradientKey < 0 || m_selectedGradientKey >= m_gradient->keys.size()) return;
         selectEditorColor(m_gradient->keys[m_selectedGradientKey].color,
-                          this, tr("Gradient Key Color"),
+                          m_gradientColorButton, tr("Gradient Key Color"),
                           [this](const QColor& picked) {
             if (m_selectedGradientKey < 0 || m_selectedGradientKey >= m_gradient->keys.size()) return;
             m_gradient->keys[m_selectedGradientKey].color = picked;
@@ -673,7 +678,7 @@ ParticleEffectEditor::ParticleEffectEditor(Scope<AssetEditorViewModel> viewModel
             scheduleRefresh();
         }));
 
-    const bool loaded = m_viewModel.load();
+    const bool loaded = m_viewModel.isLoaded();
     populateEmitterList();
     setSelectedEmitter(m_viewModel.emitterCount() > 0 ? 0 : -1);
     if (!loaded) {

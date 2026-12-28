@@ -19,7 +19,7 @@ public:
     DocumentRecovery();
 
     bool saveDraft(const QString& projectRoot, const QString& documentPath,
-                   const Json& document) const;
+                   Json document) const;
     bool removeDraft(const QString& projectRoot, const QString& documentPath) const;
     QList<DocumentDraftInfo> listDrafts(const QString& projectRoot) const;
     bool loadDraftDocument(const DocumentDraftInfo& info, Json& outDocument) const;

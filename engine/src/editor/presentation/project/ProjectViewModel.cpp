@@ -477,7 +477,7 @@ bool ProjectViewModel::createScene(const FsPath& parent, const String& name)
     return true;
 }
 
-String ProjectViewModel::writeScript(const FsPath& parent, const String& fileName,
+String ProjectViewModel::writeTextAsset(const FsPath& parent, const String& fileName,
                                      const String& content)
 {
     const String destination = m_controller.uniqueDestination(parent, fileName);

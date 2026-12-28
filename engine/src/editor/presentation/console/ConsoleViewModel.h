@@ -20,26 +20,28 @@ struct ConsoleEntry {
     ConsoleEntryLevel level = ConsoleEntryLevel::Info;
     String message;
     String source;
+    UInt64 sequence = 0;
 };
 
 class ConsoleViewModel : public ViewModel {
 public:
     explicit ConsoleViewModel(EditorSession& session);
 
-    const DynamicArray<ConsoleEntry>& entries() const { return m_entries; }
+    const DynamicArray<ConsoleEntry>& localEntries() const { return m_local; }
+    const DynamicArray<ConsoleEntry>& backendEntries() const { return m_backend; }
 
     void append(ConsoleEntryLevel level, const String& message, const String& source);
     void pollBackend();
     void clear();
 
 private:
-    void rebuildMerged();
     void onNotification(const NotificationEvent& event);
 
     EditorSession& m_session;
+    UInt64 m_logRevision = 0;
+    UInt64 m_localSequence = 0;
     DynamicArray<ConsoleEntry> m_local;
     DynamicArray<ConsoleEntry> m_backend;
-    DynamicArray<ConsoleEntry> m_entries;
     ScopedConnection m_notificationSubscription;
 };
 

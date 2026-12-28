@@ -8,6 +8,7 @@
 #include "ui/common/AssetThumbnail.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/EditorIcons.h"
+#include "ui/common/EntityIcon.h"
 #include "ui/common/QtStringInterop.h"
 #include "ui/inspector/EditorJsonWidget.h"
 #include "ui/inspector/EditorRemoteWidget.h"
@@ -23,6 +24,7 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QImage>
+#include <QImageReader>
 #include <QLabel>
 #include <QLineEdit>
 #include <QListWidget>
@@ -138,8 +140,8 @@ InspectorPanel::InspectorPanel(EditorWorkspaceContext& context, QWidget* parent)
     auto* container = new QWidget();
     container->setObjectName(QStringLiteral("inspectorContent"));
     m_layout = new QVBoxLayout(container);
-    m_layout->setContentsMargins(8, 8, 8, 8);
-    m_layout->setSpacing(8);
+    m_layout->setContentsMargins(6, 6, 6, 6);
+    m_layout->setSpacing(5);
     scroll->setWidget(container);
     outer->addWidget(scroll);
 
@@ -174,6 +176,8 @@ void InspectorPanel::onViewModelChanged()
 
 void InspectorPanel::inspectPath(const QString& path)
 {
+    if (m_viewModel->asset().valid && ToQString(m_viewModel->asset().asset.path) == path) return;
+    if (m_browserPath == path) return;
     m_browserPath = path;
     refresh();
 }
@@ -295,9 +299,17 @@ void InspectorPanel::refresh()
         meta->setToolTip(path);
         m_layout->addWidget(meta);
 
-        QImage image(ToQString(asset.path));
+        if (m_assetProperties) {
+            if (auto* properties = m_assetProperties(path, this)) m_layout->addWidget(properties);
+        }
+        QImageReader reader(path);
+        const QSize pixels = reader.size();
+        if (pixels.isValid() && (pixels.width() > 768 || pixels.height() > 768))
+            reader.setScaledSize(pixels.scaled(768, 768, Qt::KeepAspectRatio));
+        QImage image = reader.read();
         if (!image.isNull()) {
-            meta->setText(meta->text() + tr("  |  %1 x %2").arg(image.width()).arg(image.height()));
+            const auto size = pixels.isValid() ? pixels : image.size();
+            meta->setText(meta->text() + tr("  |  %1 x %2").arg(size.width()).arg(size.height()));
             auto* preview = new AssetImagePreview(std::move(image), this);
             m_layout->addWidget(preview);
         }
@@ -384,6 +396,9 @@ void InspectorPanel::refresh()
             meta->setObjectName(QStringLiteral("inspectorAssetMeta"));
             meta->setToolTip(m_browserPath);
             m_layout->addWidget(meta);
+            if (!info.isDir() && m_assetProperties) {
+                if (auto* properties = m_assetProperties(m_browserPath, this)) m_layout->addWidget(properties);
+            }
             auto* reveal = new QPushButton(tr("Show in Explorer"), this);
             connect(reveal, &QPushButton::clicked, this, [path = m_browserPath]() {
                 const QFileInfo file(path);
@@ -412,10 +427,10 @@ void InspectorPanel::refresh()
         selectionLayout->setSpacing(6);
 
         auto* objectIcon = new QLabel(selectionBar);
+        m_objectIcon = objectIcon;
         objectIcon->setObjectName(QStringLiteral("inspectorObjectIcon"));
         objectIcon->setFixedSize(26, 26);
         objectIcon->setAlignment(Qt::AlignCenter);
-        objectIcon->setPixmap(editorThemedIcon(QStringLiteral("box.svg")).pixmap(16, 16));
         selectionLayout->addWidget(objectIcon);
 
         m_nameEdit = new QLineEdit(ToQString(entity.name), selectionBar);
@@ -486,6 +501,8 @@ void InspectorPanel::refresh()
         }
         section->setVisible(matches);
     };
+
+    if (m_objectIcon) m_objectIcon->setPixmap(entityIcon(entity.kind).pixmap(16, 16));
 
     if (!incremental && !updatable && !entity.multiSelection.empty()) {
         auto* multiLabel = new QLabel(tr("%1 GameObjects selected").arg(entity.multiSelection.size() + 1), this);

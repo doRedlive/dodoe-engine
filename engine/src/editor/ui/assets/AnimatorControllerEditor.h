@@ -30,6 +30,7 @@ public:
                              EditorWorkspaceContext& context, QWidget* parent = nullptr);
 
 private:
+    void buildEditor() override;
     QWidget* buildCanvasPane();
     QWidget* buildInspectorPane();
     QWidget* buildStateSection();

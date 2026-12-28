@@ -20,6 +20,7 @@
 
 #include <algorithm>
 #include <exception>
+#include <utility>
 
 namespace cakery {
 
@@ -46,7 +47,7 @@ DocumentRecovery::DocumentRecovery()
 }
 
 bool DocumentRecovery::saveDraft(const QString& projectRoot, const QString& documentPath,
-                                 const Json& document) const
+                                 Json document) const
 {
     if (projectRoot.isEmpty() || documentPath.isEmpty() || !document.is_object()) {
         return false;
@@ -57,7 +58,7 @@ bool DocumentRecovery::saveDraft(const QString& projectRoot, const QString& docu
         envelope["documentPath"] = ToDodoeString(documentPath);
         envelope["projectRoot"] = ToDodoeString(projectRoot);
         envelope["savedAt"] = ToDodoeString(QDateTime::currentDateTime().toString(Qt::ISODate));
-        envelope["document"] = document;
+        envelope["document"] = std::move(document);
 
         const QString path = draftFilePath(projectRoot, documentPath);
         QDir().mkpath(QFileInfo(path).absolutePath());

@@ -141,9 +141,6 @@ QToolBar QLabel {
     color: #c8c8c8;
 }
 
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="play"] { color: #50fa7b; }
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="pause"] { color: #f1fa8c; }
-#editorToolbar QToolButton#runtimeToolButton[runtimeCommand="stop"] { color: #ff79c6; }
 
 #editorToolbar QToolButton#runtimeToolButton:hover {
     background: #2c2c2c;
@@ -163,26 +160,6 @@ QToolBar QLabel {
 #editorToolbar QToolButton#runtimeToolButton:disabled {
     color: #555555;
 }
-
-QWidget#sceneToolbar {
-    background: #2a2a2a;
-    border: none;
-    border-bottom: 1px solid #1f1f1f;
-    spacing: 1px;
-    padding: 2px 4px;
-    min-height: 26px;
-}
-
-QWidget#sceneToolbar QToolButton {
-    min-width: 27px;
-    max-width: 27px;
-    min-height: 21px;
-    padding: 1px 4px;
-}
-
-QWidget#sceneToolbar QToolButton[sceneTool="translate"] { color: #50fa7b; }
-QWidget#sceneToolbar QToolButton[sceneTool="rotate"] { color: #f1fa8c; }
-QWidget#sceneToolbar QToolButton[sceneTool="scale"] { color: #8be9fd; }
 
 QToolBar#tilePaletteToolbar {
     background: #2a2a2a;
@@ -784,14 +761,14 @@ QToolButton#consoleToolButton:hover, QToolButton#historyToolButton:hover {
     border-color: #555555;
 }
 
-QListWidget#consoleList, QListWidget#historyList {
+QListView#consoleList, QListWidget#historyList {
     background: #1f1f1f;
     border: 1px solid #151515;
     border-radius: 3px;
     padding: 2px;
 }
 
-QListWidget#consoleList::item, QListWidget#historyList::item {
+QListView#consoleList::item, QListWidget#historyList::item {
     border-radius: 2px;
     margin: 0;
     padding: 3px 6px;
@@ -1045,12 +1022,6 @@ QLabel {
     color: #d8d8d8;
 }
 
-QStatusBar {
-    background: #151515;
-    color: #a0a0a0;
-    border-top: 1px solid #1f1f1f;
-}
-
 QSplitter, ads--CDockSplitter {
     qproperty-handleWidth: 5;
 }
@@ -1058,13 +1029,13 @@ QSplitter, ads--CDockSplitter {
 QSplitter::handle:horizontal,
 ads--CDockSplitter::handle:horizontal {
     background: #151515;
-    width: 5px;
+    width: 3px;
 }
 
 QSplitter::handle:vertical,
 ads--CDockSplitter::handle:vertical {
     background: #151515;
-    height: 5px;
+    height: 3px;
 }
 
 QSplitter::handle:hover,

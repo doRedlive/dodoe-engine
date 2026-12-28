@@ -18,10 +18,11 @@
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QLabel>
-#include <QSignalBlocker>
 #include <QItemSelectionModel>
-#include <QMap>
-#include <QListWidget>
+#include <QListView>
+#include <QAbstractListModel>
+#include <QStyledItemDelegate>
+#include <QBrush>
 #include <QShortcut>
 #include <QScrollBar>
 #include <QToolButton>
@@ -47,7 +48,118 @@ ConsoleLogLevel ToConsoleLogLevel(ConsoleEntryLevel level)
     return ConsoleLogLevel::Info;
 }
 
+class ConsoleLineDelegate final : public QStyledItemDelegate {
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+
+    QSize sizeHint(const QStyleOptionViewItem& option, const QModelIndex& index) const override
+    {
+        QSize size = QStyledItemDelegate::sizeHint(option, index);
+        size.setHeight(qMax(19, option.fontMetrics.height() + 4));
+        return size;
+    }
+};
+
 } // namespace
+
+// Cache formatted rows separately from the producer. Local notifications
+// precede backend logs, so a notification can insert into the middle.
+class ConsoleRows final : public QAbstractListModel {
+    struct Row {
+        bool backend;
+        UInt64 sequence;
+        ConsoleEntryLevel level;
+        QString message;
+        QString display;
+        bool operator==(const Row& rhs) const {
+            return backend == rhs.backend && sequence == rhs.sequence;
+        }
+    };
+    QList<Row> rows;
+public:
+    using QAbstractListModel::QAbstractListModel;
+    int rowCount(const QModelIndex& parent = {}) const override {
+        return parent.isValid() ? 0 : static_cast<int>(rows.size());
+    }
+    QVariant data(const QModelIndex& index, int role) const override {
+        if (!index.isValid() || index.row() < 0 || index.row() >= rowCount()) return {};
+        const auto& row = rows.at(index.row());
+        if (role == Qt::DisplayRole) return row.display;
+        if (role == Qt::EditRole)
+            return ConsolePanel::levelName(ToConsoleLogLevel(row.level)) + QStringLiteral("  ") + row.message;
+        if (role == Qt::UserRole || role == Qt::ToolTipRole) return row.message;
+        if (role == Qt::ForegroundRole && row.level != ConsoleEntryLevel::Info)
+            return QBrush(ConsolePanel::levelColor(ToConsoleLogLevel(row.level)));
+        return {};
+    }
+    void sync(const ConsoleViewModel& source, const QString& needle, int filter) {
+        QList<Row> next;
+        next.reserve(static_cast<qsizetype>(source.localEntries().size() + source.backendEntries().size()));
+        int cursor = 0;
+        const auto collect = [&](const DynamicArray<ConsoleEntry>& entries, bool backend) {
+            for (const auto& entry : entries) {
+                const auto level = ToConsoleLogLevel(entry.level);
+                if (filter >= 0 && filter != static_cast<int>(level)) continue;
+                // A sequence changes when a repeated message is coalesced.
+                // Reuse existing text even when a log falls off the front.
+                while (cursor < rowCount() && ((!rows[cursor].backend && backend)
+                       || (rows[cursor].backend == backend && rows[cursor].sequence < entry.sequence)))
+                    ++cursor;
+                if (cursor < rowCount() && rows[cursor].backend == backend
+                    && rows[cursor].sequence == entry.sequence) {
+                    const Row& cached = rows[cursor++];
+                    if (needle.isEmpty() || cached.message.contains(needle, Qt::CaseInsensitive))
+                        next.push_back(cached);
+                    continue;
+                }
+                QString message = ToQString(entry.message);
+                if (!entry.source.empty()) message.prepend(QStringLiteral("[%1] ").arg(ToQString(entry.source)));
+                if (!needle.isEmpty() && !message.contains(needle, Qt::CaseInsensitive)) continue;
+                // One preview line per record. The detail pane and Copy keep
+                // the original whitespace, including multiline stack traces.
+                QString preview = message;
+                preview.replace(QLatin1Char('\r'), QLatin1Char(' '));
+                preview.replace(QLatin1Char('\n'), QLatin1Char(' '));
+                next.push_back({backend, entry.sequence, entry.level, message,
+                                ConsolePanel::levelName(level) + QStringLiteral("  ") + preview});
+            }
+        };
+        collect(source.localEntries(), false);
+        collect(source.backendEntries(), true);
+        int first = 0;
+        int oldEnd = rowCount();
+        int newEnd = static_cast<int>(next.size());
+        while (first < oldEnd && first < newEnd && rows[first] == next[first]) ++first;
+        // Preserve current/selected indexes when the bounded log rolls over.
+        if (first < oldEnd && first < newEnd && rows[first].backend == next[first].backend
+            && rows[first].sequence < next[first].sequence) {
+            int keep = first;
+            while (keep < oldEnd && rows[keep].backend == next[first].backend
+                   && rows[keep].sequence < next[first].sequence) ++keep;
+            if (keep < oldEnd && rows[keep] == next[first]) {
+                beginRemoveRows({}, first, keep - 1);
+                rows.remove(first, keep - first);
+                endRemoveRows();
+                oldEnd = rowCount();
+                while (first < oldEnd && first < newEnd && rows[first] == next[first]) ++first;
+            }
+        }
+        while (oldEnd > first && newEnd > first && rows[oldEnd-1] == next[newEnd-1]) {
+            --oldEnd;
+            --newEnd;
+        }
+        if (oldEnd > first) {
+            beginRemoveRows({}, first, oldEnd - 1);
+            rows.remove(first, oldEnd - first);
+            endRemoveRows();
+        }
+        if (newEnd > first) {
+            beginInsertRows({}, first, newEnd - 1);
+            rows = std::move(next);
+            endInsertRows();
+        }
+    }
+};
 
 ConsolePanel::~ConsolePanel() = default;
 
@@ -55,8 +167,8 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
     : QWidget(parent)
 {
     auto* layout = new QVBoxLayout(this);
-    layout->setContentsMargins(6, 6, 6, 6);
-    layout->setSpacing(6);
+    layout->setContentsMargins(6, 4, 6, 3);
+    layout->setSpacing(3);
 
     auto* tools = new QWidget(this);
     tools->setObjectName(QStringLiteral("consoleToolbar"));
@@ -68,6 +180,8 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
     m_search->setObjectName(QStringLiteral("consoleSearch"));
     m_search->setPlaceholderText(tr("Search logs..."));
     m_search->setClearButtonEnabled(true);
+    m_search->setMaximumWidth(380);
+    m_search->setMinimumWidth(64);
     toolsLayout->addWidget(m_search, 1);
 
     m_levelFilter = new QComboBox(tools);
@@ -78,6 +192,7 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
         m_levelFilter->addItem(levelName(static_cast<ConsoleLogLevel>(level)), level);
     }
     toolsLayout->addWidget(m_levelFilter);
+    toolsLayout->addStretch(2);
 
     auto* copy = new QToolButton(tools);
     copy->setObjectName(QStringLiteral("consoleToolButton"));
@@ -92,7 +207,14 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
     toolsLayout->addWidget(clear);
     layout->addWidget(tools);
 
-    m_list = new QListWidget(this);
+    m_list = new QListView(this);
+    m_rows = new ConsoleRows(m_list);
+    m_list->setModel(m_rows);
+    m_list->setItemDelegate(new ConsoleLineDelegate(m_list));
+    m_list->setUniformItemSizes(true);
+    m_list->setWordWrap(false);
+    m_list->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    m_list->setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_list->setObjectName(QStringLiteral("consoleList"));
     m_list->setSelectionMode(QAbstractItemView::ExtendedSelection);
     m_list->setTextElideMode(Qt::ElideNone);
@@ -107,18 +229,23 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
     copyShortcut->setContext(Qt::WidgetWithChildrenShortcut);
     connect(copyShortcut, &QShortcut::activated, this, &ConsolePanel::copySelection);
 
-    m_detail = new QLabel(tr("Select a message to view details."), this);
+    m_detail = new QLabel(this);
+    m_detail->hide();
     m_detail->setObjectName(QStringLiteral("consoleDetail"));
     m_detail->setWordWrap(true);
     m_detail->setMaximumHeight(72);
     m_detail->setTextFormat(Qt::PlainText);
     m_detail->setTextInteractionFlags(Qt::TextSelectableByMouse);
     layout->addWidget(m_detail);
-    connect(m_list, &QListWidget::currentItemChanged, this,
-        [this](QListWidgetItem* item, QListWidgetItem*) {
-            m_detail->setText(item ? item->data(Qt::UserRole).toString()
-                : tr("Select a message to view details."));
-        });
+    const auto showDetails = [this]() {
+        const auto index = m_list->currentIndex();
+        const bool selected = index.isValid() && m_list->selectionModel()->isSelected(index);
+        const auto message = selected ? index.data(Qt::UserRole).toString() : QString();
+        m_detail->setText(message);
+        m_detail->setVisible(!message.isEmpty());
+    };
+    connect(m_list->selectionModel(), &QItemSelectionModel::currentChanged, this, showDetails);
+    connect(m_list->selectionModel(), &QItemSelectionModel::selectionChanged, this, showDetails);
 
     m_viewModel = create_scope<ConsoleViewModel>(context.session());
     m_viewModelConnection = ScopedConnection(
@@ -133,7 +260,12 @@ ConsolePanel::ConsolePanel(EditorWorkspaceContext& context, QWidget* parent)
 
 void ConsolePanel::onViewModelChanged()
 {
-    refresh();
+    if (m_refreshPending) return;
+    m_refreshPending = true;
+    QTimer::singleShot(0, this, [this]() {
+        m_refreshPending = false;
+        refresh();
+    });
 }
 
 void ConsolePanel::append(ConsoleLogLevel level, const QString& message, const QString& source)
@@ -153,52 +285,7 @@ void ConsolePanel::refresh()
 
     const QString needle = m_search->text().trimmed();
     const int selectedLevel = m_levelFilter->currentData().toInt();
-    // An index alone is not stable when local messages are prepended to backend logs.
-    const auto selectedItems = m_list->selectedItems();
-    QMap<qulonglong, QString> selectedIndices;
-    for (const auto* item : selectedItems) selectedIndices.insert(item->data(Qt::UserRole + 1).toULongLong(), item->text());
-    const QString currentText = m_list->currentItem() ? m_list->currentItem()->text() : QString();
-    const qulonglong currentIndex = m_list->currentItem()
-        ? m_list->currentItem()->data(Qt::UserRole + 1).toULongLong()
-        : static_cast<qulonglong>(-1);
-    QSignalBlocker blocker(m_list);
-    m_list->clear();
-    int warnings = 0;
-    int errors = 0;
-    qulonglong entryIndex = 0;
-    for (const ConsoleEntry& entry : m_viewModel->entries()) {
-        const qulonglong sourceIndex = entryIndex++;
-        const ConsoleLogLevel level = ToConsoleLogLevel(entry.level);
-        if (level == ConsoleLogLevel::Warning) ++warnings;
-        if (level == ConsoleLogLevel::Error || level == ConsoleLogLevel::Critical) ++errors;
-        if (selectedLevel >= 0 && selectedLevel != static_cast<int>(level)) {
-            continue;
-        }
-        const QString message = ToQString(entry.message);
-        const QString source = ToQString(entry.source);
-        const QString fullMessage = source.isEmpty()
-            ? message
-            : QStringLiteral("[%1] %2").arg(source, message);
-        if (!needle.isEmpty() && !fullMessage.contains(needle, Qt::CaseInsensitive)) {
-            continue;
-        }
-        auto* item = new QListWidgetItem(
-            QStringLiteral("%1  %2").arg(levelName(level), fullMessage), m_list);
-        item->setData(Qt::UserRole, fullMessage);
-        item->setData(Qt::UserRole + 1, sourceIndex);
-        if (sourceIndex == currentIndex && item->text() == currentText) m_list->setCurrentItem(item, QItemSelectionModel::NoUpdate);
-        item->setSelected(selectedIndices.value(sourceIndex) == item->text());
-        item->setForeground(levelColor(level));
-        item->setToolTip(fullMessage);
-    }
-    blocker.unblock();
-    m_detail->setText(m_list->currentItem() ? m_list->currentItem()->data(Qt::UserRole).toString()
-        : tr("Select a message to view details."));
-    if (warnings != m_warningCount || errors != m_errorCount) {
-        m_warningCount = warnings;
-        m_errorCount = errors;
-        emit messageCountsChanged(warnings, errors);
-    }
+    m_rows->sync(*m_viewModel, needle, selectedLevel);
 
     if (atBottom) {
         QTimer::singleShot(0, this, [this]() {
@@ -218,8 +305,12 @@ void ConsolePanel::syncBackendLogs()
 void ConsolePanel::copySelection()
 {
     QStringList lines;
-    for (QListWidgetItem* item : m_list->selectedItems()) {
-        lines.push_back(item->text());
+    auto selected = m_list->selectionModel()->selectedRows();
+    std::sort(selected.begin(), selected.end(), [](const QModelIndex& a, const QModelIndex& b) {
+        return a.row() < b.row();
+    });
+    for (const QModelIndex& item : selected) {
+        lines.push_back(item.data(Qt::EditRole).toString());
     }
     if (!lines.isEmpty()) {
         QGuiApplication::clipboard()->setText(lines.join(QLatin1Char('\n')));

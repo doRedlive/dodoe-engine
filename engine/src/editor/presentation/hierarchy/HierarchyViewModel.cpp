@@ -23,7 +23,7 @@ bool sameHierarchyNodes(const DynamicArray<HierarchyNode>& a, const DynamicArray
         return false;
     }
     for (Size_t i = 0; i < a.size(); ++i) {
-        if (a[i].uuid != b[i].uuid || a[i].name != b[i].name) {
+        if (a[i].uuid != b[i].uuid || a[i].name != b[i].name || a[i].kind != b[i].kind) {
             return false;
         }
         if (!sameHierarchyNodes(a[i].children, b[i].children)) {
@@ -184,6 +184,8 @@ void HierarchyViewModel::rebuildSnapshot()
         node.uuid = entity.uuid;
         node.name = entity.name;
         const auto it = children.find(entity.uuid);
+        node.kind = entityKind(entity);
+        if (node.kind == EntityKind::Entity && it != children.end()) node.kind = EntityKind::Group;
         if (it != children.end()) {
             node.children.reserve(it->second.size());
             for (const EditorEntity* child : it->second) {

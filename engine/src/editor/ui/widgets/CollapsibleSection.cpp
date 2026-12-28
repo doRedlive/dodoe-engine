@@ -21,7 +21,7 @@ CollapsibleSection::CollapsibleSection(const QString& title, bool expanded, QWid
     setAttribute(Qt::WA_StyledBackground, true);
 
     auto* sectionLayout = new QVBoxLayout(this);
-    sectionLayout->setContentsMargins(5, 5, 5, 5);
+    sectionLayout->setContentsMargins(4, 4, 4, 4);
     sectionLayout->setSpacing(0);
 
     auto* headerRow = new QWidget(this);
@@ -43,7 +43,7 @@ CollapsibleSection::CollapsibleSection(const QString& title, bool expanded, QWid
     m_body = new QWidget(this);
     m_body->setObjectName(QStringLiteral("inspectorSectionBody"));
     m_bodyLayout = new QVBoxLayout(m_body);
-    m_bodyLayout->setContentsMargins(6, 8, 6, 6);
+    m_bodyLayout->setContentsMargins(7, 5, 5, 5);
     m_bodyLayout->setSpacing(4);
     sectionLayout->addWidget(m_body);
     updateHeader();

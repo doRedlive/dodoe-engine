@@ -24,6 +24,8 @@
 #include <utility>
 #include <vector>
 
+namespace dodoe { struct FrameTelemetry; }
+
 namespace cakery {
 
 class AICommandBridge;
@@ -95,6 +97,7 @@ public:
     BackendCapabilities capabilities() const;
     BackendStatus status() const;
     String diagnostic() const;
+    bool recentLogs(UInt64& revision, DynamicArray<BackendLogEntry>& entries) const;
     bool listLogs(DynamicArray<BackendLogEntry>& entries) const;
     bool clearLogs();
     bool listToolActions(DynamicArray<String>& actions) const;
@@ -170,6 +173,8 @@ public:
     bool queryTilemapState(const String& tilemapUuid, Json& out) const;
     bool queryAssetThumbnail(const String& path, int size, Json& out) const;
     bool queryFrameStats(Json& out) const;
+    bool queryLatestFrame(dodoe::FrameTelemetry& frame) const;
+    bool benchmarkActive() const { return m_benchmark.active(); }
     bool queryFps(int& out) const;
     bool queryRenderGraphSnapshot(Json& out) const;
     bool queryRenderSettings(Json& out) const;

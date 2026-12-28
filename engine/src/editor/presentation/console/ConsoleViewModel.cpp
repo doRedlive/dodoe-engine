@@ -6,7 +6,7 @@
 
 #include "core/bridge/EditorTypes.h"
 
-#include <algorithm>
+#include <utility>
 
 namespace cakery {
 
@@ -37,15 +37,16 @@ void ConsoleViewModel::append(ConsoleEntryLevel level, const String& message, co
     if (message.empty()) {
         return;
     }
-    m_local.push_back({level, message, source});
-    rebuildMerged();
+    // Drop in blocks to amortize the cost of rotating long-running sessions.
+    if (m_local.size() >= 5000) m_local.erase(m_local.begin(), m_local.begin() + 500);
+    m_local.push_back({level, message, source, ++m_localSequence});
     notifyChanged();
 }
 
 void ConsoleViewModel::pollBackend()
 {
     DynamicArray<BackendLogEntry> logs;
-    if (!m_session.listLogs(logs)) {
+    if (!m_session.recentLogs(m_logRevision, logs)) {
         return;
     }
     DynamicArray<ConsoleEntry> next;
@@ -64,20 +65,10 @@ void ConsoleViewModel::pollBackend()
         if (log.repeatCount > 1) {
             message = message + " (x" + ToString(log.repeatCount) + ")";
         }
-        next.push_back({level, message, log.source});
+        next.push_back({level, std::move(message), log.source, log.sequence});
     }
 
-    const bool changed = next.size() != m_backend.size()
-        || !std::equal(next.begin(), next.end(), m_backend.begin(),
-            [](const ConsoleEntry& lhs, const ConsoleEntry& rhs) {
-                return lhs.level == rhs.level && lhs.message == rhs.message &&
-                       lhs.source == rhs.source;
-            });
-    if (!changed) {
-        return;
-    }
     m_backend = std::move(next);
-    rebuildMerged();
     notifyChanged();
 }
 
@@ -86,20 +77,7 @@ void ConsoleViewModel::clear()
     m_local.clear();
     m_backend.clear();
     m_session.clearLogs();
-    rebuildMerged();
     notifyChanged();
-}
-
-void ConsoleViewModel::rebuildMerged()
-{
-    m_entries.clear();
-    m_entries.reserve(m_local.size() + m_backend.size());
-    for (const ConsoleEntry& entry : m_local) {
-        m_entries.push_back(entry);
-    }
-    for (const ConsoleEntry& entry : m_backend) {
-        m_entries.push_back(entry);
-    }
 }
 
 } // namespace cakery

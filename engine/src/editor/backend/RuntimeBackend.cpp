@@ -161,31 +161,41 @@ Json SummarizeTelemetry(const DynamicArray<FrameTelemetry>& frames)
     if (frames.empty()) {
         return summary;
     }
-    double renderMsSum = 0.0;
-    double renderMsMax = 0.0;
-    double deltaMsSum = 0.0;
-    double gameMsSum = 0.0;
+    const double countF = static_cast<double>(frames.size());
+    const auto timing = [&](const char* name, Float FrameTelemetry::*field) {
+        double total = 0.0;
+        Float peak = 0.0f;
+        for (const auto& frame : frames) {
+            total += frame.*field;
+            peak = std::max(peak, frame.*field);
+        }
+        summary[std::string(name) + "_avg"] = total / countF;
+        summary[std::string(name) + "_max"] = peak;
+    };
+    timing("delta_ms", &FrameTelemetry::delta_time_ms);
+    timing("game_ms", &FrameTelemetry::game_thread_ms);
+    timing("ecs_wait_ms", &FrameTelemetry::ecs_wait_ms);
+    timing("queue_ms", &FrameTelemetry::queue_ms);
+    timing("render_ms", &FrameTelemetry::render_thread_ms);
+    timing("gpu_wait_ms", &FrameTelemetry::gpu_wait_ms);
+    timing("gpu_ms", &FrameTelemetry::gpu_frame_ms);
+    UInt64 deferredTicks = 0;
     UInt64 drawCallsSum = 0;
     UInt32 drawCallsMax = 0;
     UInt64 dispatchesSum = 0;
     UInt64 barriersSum = 0;
     UInt64 instancesSum = 0;
     for (const FrameTelemetry& frame : frames) {
-        renderMsSum += frame.render_thread_ms;
-        renderMsMax = std::max(renderMsMax, static_cast<double>(frame.render_thread_ms));
-        gameMsSum += frame.game_thread_ms;
-        deltaMsSum += frame.delta_time_ms;
+        deferredTicks += frame.deferred_ticks;
         drawCallsSum += frame.draw_call_count;
         drawCallsMax = std::max(drawCallsMax, frame.draw_call_count);
         dispatchesSum += frame.dispatch_count;
         barriersSum += frame.barrier_count;
         instancesSum += frame.drawn_instance_count;
     }
-    const double countF = static_cast<double>(frames.size());
-    summary["delta_ms_avg"] = deltaMsSum / countF;
-    summary["render_ms_avg"] = renderMsSum / countF;
-    summary["render_ms_max"] = renderMsMax;
-    summary["game_ms_avg"] = gameMsSum / countF;
+    summary["deferred_ticks"] = deferredTicks;
+    summary["draw_counters_available"] = frames.back().draw_counters_available;
+    if (!frames.back().draw_counters_available) return summary;
     summary["draw_calls_avg"] = static_cast<double>(drawCallsSum) / countF;
     summary["draw_calls_max"] = drawCallsMax;
     summary["dispatches_avg"] = static_cast<double>(dispatchesSum) / countF;
@@ -211,14 +221,11 @@ Json CollectBenchmarkReport(const FrameTelemetryCollector& telemetry,
                                       int framesRequested)
 {
     DynamicArray<FrameTelemetry> measured;
-    const Size_t count = telemetry.getCount();
-    for (Size_t i = 0; i < count; ++i) {
-        const FrameTelemetry& frame = telemetry.previous(static_cast<UInt32>(i));
-        if (frame.frame_number > startFrame && frame.frame_number < maxFrameExclusive) {
+    for (const auto& frame : telemetry.snapshot()) {
+        if (frame.frame_number >= startFrame && frame.frame_number < maxFrameExclusive) {
             measured.push_back(frame);
         }
     }
-    std::reverse(measured.begin(), measured.end());
     Json out = Json::object();
     out["frames_requested"] = framesRequested;
     out["frames_measured"] = measured.size();
@@ -628,7 +635,7 @@ bool RuntimeBackend::handleCommand(const SceneMouseDownCommand& command)
         m_tilePaintActive = true;
         return true;
     }
-    if (command.button == 0 && !command.alt &&
+    if (m_overlays.gizmos && command.button == 0 && !command.alt &&
         m_sceneGizmos.press(sceneGizmoContext(), command.x, command.y)) {
         return true;
     }
@@ -671,7 +678,7 @@ bool RuntimeBackend::handleCommand(const SceneMouseMoveCommand& command)
         if (m_camera) {
             m_camera->onMouseMove(command.x, command.y);
         }
-        if (!m_tilePaintActive) m_sceneGizmos.hover(sceneGizmoContext(), command.x, command.y);
+        if (!m_tilePaintActive && m_overlays.gizmos) m_sceneGizmos.hover(sceneGizmoContext(), command.x, command.y);
         else m_sceneGizmos.resetHover();
     }
     return true;
@@ -789,6 +796,16 @@ bool RuntimeBackend::handleCommand(const GizmoModeCommand& command)
     m_sceneGizmos.cancelDrag(sceneGizmoContext());
     m_sceneGizmos.setMode(gizmoModeName(command.mode));
     m_eventCallback(BackendEventMessage{"gizmo_mode_changed", m_sceneGizmos.mode()});
+    return true;
+}
+
+bool RuntimeBackend::handleCommand(const SceneOverlayCommand& command)
+{
+    if (!command.gizmos && m_overlays.gizmos) {
+        m_sceneGizmos.cancelDrag(sceneGizmoContext());
+        m_sceneGizmos.resetHover();
+    }
+    m_overlays = command;
     return true;
 }
 
@@ -1246,7 +1263,8 @@ bool RuntimeBackend::queryFrameStats(Json& out) const
         return false;
     }
     const FrameTelemetryCollector& telemetry = scheduler->getTelemetry();
-    const Size_t count = telemetry.getCount();
+    auto frames = telemetry.snapshot();
+    const Size_t count = frames.size();
     out = Json::object();
     out["available"] = count > 0;
     out["sample_count"] = count;
@@ -1254,13 +1272,6 @@ bool RuntimeBackend::queryFrameStats(Json& out) const
     if (count == 0) {
         return true;
     }
-
-    DynamicArray<FrameTelemetry> frames;
-    frames.reserve(count);
-    for (Size_t i = 0; i < count; ++i) {
-        frames.push_back(telemetry.previous(static_cast<UInt32>(i)));
-    }
-    std::reverse(frames.begin(), frames.end());
 
     out["summary"] = SummarizeTelemetry(frames);
     constexpr Size_t kRecentFrames = 32;
@@ -1271,6 +1282,15 @@ bool RuntimeBackend::queryFrameStats(Json& out) const
     return true;
 }
 
+bool RuntimeBackend::queryLatestFrame(FrameTelemetry& frame) const
+{
+    auto* render = m_booted && m_app ? m_app->context().getRenderSystem() : nullptr;
+    auto* scheduler = render ? render->getFrameScheduler() : nullptr;
+    if (!scheduler || !scheduler->getTelemetry().getCount()) return false;
+    frame = scheduler->getTelemetry().current();
+    return true;
+}
+
 bool RuntimeBackend::queryFps(int& outFps) const
 {
     outFps = 0;
@@ -1278,7 +1298,7 @@ bool RuntimeBackend::queryFps(int& outFps) const
         return false;
     }
     TimeSystem* timeSystem = m_app->context().getTimeSystem();
-    if (!timeSystem) {
+    if (!timeSystem || timeSystem->getUnscaledDeltaTime() <= 0.0f) {
         return false;
     }
     outFps = timeSystem->getFps();
@@ -1297,7 +1317,7 @@ bool RuntimeBackend::runBenchmark(const int frames, Json& out)
         return false;
     }
     const FrameTelemetryCollector& telemetry = scheduler->getTelemetry();
-    const UInt64 startFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number : 0;
+    const UInt64 startFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number + 1 : 0;
 
     const int clamped = std::clamp(frames, 16, 3600);
     for (int i = 0; i < clamped; ++i) {
@@ -1306,14 +1326,13 @@ bool RuntimeBackend::runBenchmark(const int frames, Json& out)
 
     const UInt64 deadline = TimeSystem::GetSteadyTimeMs() + 5000;
     while (TimeSystem::GetSteadyTimeMs() < deadline) {
-        const UInt64 lastFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number : 0;
-        if (lastFrame >= startFrame + static_cast<UInt64>(clamped)) {
+        if (telemetry.getCount() && telemetry.current().frame_number + 1 >= startFrame + static_cast<UInt64>(clamped)) {
             break;
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
 
-    out = CollectBenchmarkReport(telemetry, startFrame, ~0ULL, clamped);
+    out = CollectBenchmarkReport(telemetry, startFrame, startFrame + static_cast<UInt64>(clamped), clamped);
 
     m_previousBenchmark = std::move(m_lastBenchmark);
     m_lastBenchmark = out;
@@ -1332,7 +1351,7 @@ bool RuntimeBackend::startBenchmark(const int frames)
     }
     const FrameTelemetryCollector& telemetry = scheduler->getTelemetry();
     m_benchmarkFramesRequested = std::clamp(frames, 16, 3600);
-    m_benchmarkStartFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number : 0;
+    m_benchmarkStartFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number + 1 : 0;
     m_benchmarkDeadlineMs = TimeSystem::GetSteadyTimeMs() + 30000;
     m_benchmarkRunning = true;
     return true;
@@ -1351,18 +1370,14 @@ bool RuntimeBackend::pollBenchmark(Json& out)
         return false;
     }
     const FrameTelemetryCollector& telemetry = scheduler->getTelemetry();
-    const UInt64 lastFrame = telemetry.getCount() > 0 ? telemetry.current().frame_number : 0;
-    const bool reached = lastFrame >= m_benchmarkStartFrame +
-                                            static_cast<UInt64>(m_benchmarkFramesRequested);
+    const UInt64 endFrame = m_benchmarkStartFrame + static_cast<UInt64>(m_benchmarkFramesRequested);
+    const bool reached = telemetry.getCount() && telemetry.current().frame_number + 1 >= endFrame;
     const bool expired = TimeSystem::GetSteadyTimeMs() >= m_benchmarkDeadlineMs;
     if (!reached && !expired) {
         return false;
     }
     m_benchmarkRunning = false;
-    out = CollectBenchmarkReport(telemetry, m_benchmarkStartFrame,
-                                 m_benchmarkStartFrame +
-                                     static_cast<UInt64>(m_benchmarkFramesRequested),
-                                 m_benchmarkFramesRequested);
+    out = CollectBenchmarkReport(telemetry, m_benchmarkStartFrame, endFrame, m_benchmarkFramesRequested);
 
     m_previousBenchmark = std::move(m_lastBenchmark);
     m_lastBenchmark = out;
@@ -1518,9 +1533,6 @@ void RuntimeBackend::requestSceneSurfaceResize(const ViewportMetrics& metrics)
     }
     m_pending = metrics;
     m_hasPendingMetrics = true;
-    if (m_booted) {
-        applyPendingMetrics();
-    }
 }
 
 bool RuntimeBackend::detachSceneSurface()
@@ -1542,6 +1554,8 @@ void RuntimeBackend::updateSceneOverlays()
     data.clear();
     if (!m_camera || m_gameViewActive) return;
     configureSceneGrid(*m_camera, data.grid);
+    data.grid.lines = m_overlays.grid;
+    data.grid.axes = m_overlays.axes;
     TilemapEditController& tileEdit = m_session->tilemapEdit();
     if (tileEdit.paint().hasTarget()) {
         Entity tilemap = tileEdit.activeTilemapEntity();
@@ -1552,7 +1566,7 @@ void RuntimeBackend::updateSceneOverlays()
         tileEdit.invalidateTarget();
         m_tilePaintActive = false;
     }
-    m_sceneGizmos.draw(sceneGizmoContext(), data);
+    if (m_overlays.gizmos) m_sceneGizmos.draw(sceneGizmoContext(), data);
 }
 
 void RuntimeBackend::requestScriptReload()
@@ -1628,12 +1642,15 @@ void RuntimeBackend::processScriptReload()
     }
 }
 
-void RuntimeBackend::tickAtSafePoint()
+bool RuntimeBackend::tickAtSafePoint(bool allowDeferral)
 {
     if (!m_booted) {
-        return;
+        return false;
     }
     DO_PROFILE_SCOPE_CATEGORY("Cakery::tickAtSafePoint", "frame");
+    if (allowDeferral && !m_app->context().getRenderSystem()->canStartEditorFrame()) {
+        return false;
+    }
     if (m_hasPendingMetrics) {
         applyPendingMetrics();
     }
@@ -1656,12 +1673,12 @@ void RuntimeBackend::tickAtSafePoint()
     });
 
     auto& pick_channel = GetPickChannel().get<PickChannelData>();
-    if (pick_channel.result.handled && m_pickPending &&
-        pick_channel.result.sequence == m_pick_sequence) {
-        pick_channel.result.handled = false;
+    const auto result = pick_channel.takeResult();
+    if (result.handled && m_pickPending && result.sequence == m_pick_sequence) {
+        pick_channel.request = {};
         m_pickPending = false;
-        if (pick_channel.result.entity_uuid != 0) {
-            setSelectedUuid(pick_channel.result.entity_uuid);
+        if (result.entity_uuid != 0) {
+            setSelectedUuid(result.entity_uuid);
         } else {
             pickAt(m_pickX, m_pickY);
         }
@@ -1671,6 +1688,7 @@ void RuntimeBackend::tickAtSafePoint()
         pick_channel.request = {};
         pickAt(m_pickX, m_pickY, true);
     }
+    return true;
 }
 
 void RuntimeBackend::reportMissingAssetReferences()
@@ -1703,6 +1721,10 @@ void RuntimeBackend::shutdown()
         m_app->teardown();
         m_modulesInitialized = false;
     }
+    // The render thread has drained. No result from this project may reach the next one.
+    auto& pick = GetPickChannel().get<PickChannelData>();
+    pick.request = {};
+    (void)pick.takeResult();
     m_session->tilemapEdit().setCamera(nullptr);
     m_camera.reset();
     m_cameraProvider.reset();
@@ -1728,6 +1750,19 @@ BackendStatus RuntimeBackend::status() const
 String RuntimeBackend::diagnostic() const
 {
     return m_diagnostic;
+}
+
+bool RuntimeBackend::recentLogs(UInt64& revision, DynamicArray<BackendLogEntry>& entries) const
+{
+    const auto current = Log::GetLogRevision();
+    if (revision == current) return false;
+    entries.clear();
+    for (const auto& log : Log::GetRecentLogs(5000)) {
+        entries.push_back({String(log.payload), String(log.logger_name),
+                           ToBackendLogLevel(log.level), log.repeat_count, log.sequence});
+    }
+    revision = current;
+    return true;
 }
 
 bool RuntimeBackend::listLogs(DynamicArray<BackendLogEntry>& entries) const

@@ -85,6 +85,12 @@ struct GizmoModeCommand {
     GizmoMode mode = GizmoMode::None;
 };
 
+struct SceneOverlayCommand {
+    bool grid = true;
+    bool axes = true;
+    bool gizmos = true;
+};
+
 struct GizmoSnapCommand {
     bool enabled = false;
 };
@@ -253,6 +259,7 @@ using EditorOperation = std::variant<
     SceneFocusCommand,
     SelectionChangedCommand,
     GizmoModeCommand,
+    SceneOverlayCommand,
     GizmoSnapCommand,
     GizmoSnapStepCommand,
     GizmoPivotCommand,

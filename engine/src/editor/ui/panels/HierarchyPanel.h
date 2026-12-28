@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include <QWidget>
+#include <QHash>
 
 #include "core/Signal.h"
 
@@ -55,6 +56,7 @@ private:
     Scope<HierarchyViewModel> m_viewModel;
     QLineEdit* m_filter = nullptr;
     QTreeWidget* m_tree = nullptr;
+    QHash<qulonglong, QTreeWidgetItem*> m_items;
     ScopedConnection m_viewModelSubscription;
     ScopedConnection m_selectionSubscription;
 };

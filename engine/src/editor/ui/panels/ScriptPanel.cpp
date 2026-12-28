@@ -38,7 +38,6 @@
 #include <QScrollBar>
 #include <QSignalBlocker>
 #include <QShortcut>
-#include <QSplitter>
 #include <QStackedWidget>
 #include <QStyle>
 #include <QStringListModel>
@@ -327,23 +326,13 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     m_assetSubscription = m_context.assets().subscribeChanged(
         [this]() { scheduleWorkspaceRefresh(); });
 
-    auto* splitter = new QSplitter(Qt::Horizontal, this);
-    splitter->setObjectName(QStringLiteral("scriptSplitter"));
-    splitter->setChildrenCollapsible(false);
-
-    auto* sideSplitter = new QSplitter(Qt::Vertical, splitter);
-    sideSplitter->setObjectName(QStringLiteral("scriptSideSplitter"));
-    sideSplitter->setChildrenCollapsible(false);
-
-    auto* workspaceBody = new QWidget(sideSplitter);
+    // EditorWindow transfers these three tools to separate ADS docks.
+    auto* workspaceBody = m_explorerPanel = new QWidget(this);
     workspaceBody->setObjectName(QStringLiteral("scriptWorkspaceBody"));
     workspaceBody->setAttribute(Qt::WA_StyledBackground, true);
     auto* workspaceLayout = new QVBoxLayout(workspaceBody);
     workspaceLayout->setContentsMargins(3, 3, 3, 3);
     workspaceLayout->setSpacing(3);
-    auto* explorerTitle = new QLabel(tr("EXPLORER"), workspaceBody);
-    explorerTitle->setObjectName(QStringLiteral("scriptSectionTitle"));
-    workspaceLayout->addWidget(explorerTitle);
     m_workspaceFilter = new QLineEdit(workspaceBody);
     m_workspaceFilter->setObjectName(QStringLiteral("scriptWorkspaceFilter"));
     m_workspaceFilter->setPlaceholderText(tr("Filter scripts"));
@@ -395,21 +384,12 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     workspaceLayout->addLayout(workspaceFilterRow);
     workspaceLayout->addWidget(m_workspace, 1);
 
-    auto* outlineBody = new QWidget(sideSplitter);
+    auto* outlineBody = m_outlinePanel = new QWidget(this);
     outlineBody->setObjectName(QStringLiteral("scriptOutlineBody"));
     outlineBody->setAttribute(Qt::WA_StyledBackground, true);
     auto* outlineLayout = new QVBoxLayout(outlineBody);
     outlineLayout->setContentsMargins(3, 3, 3, 3);
     outlineLayout->setSpacing(3);
-    auto* outlineToggle = new QToolButton(outlineBody);
-    outlineToggle->setObjectName(QStringLiteral("scriptOutlineToggle"));
-    outlineToggle->setText(tr("SYMBOLS"));
-    outlineToggle->setToolTip(tr("Classes, methods and fields in the current file. Click a symbol to jump to it."));
-    outlineToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    outlineToggle->setCheckable(true);
-    outlineToggle->setChecked(true);
-    outlineToggle->setArrowType(Qt::DownArrow);
-    outlineLayout->addWidget(outlineToggle);
     m_outlineFilter = new QLineEdit(outlineBody);
     m_outlineFilter->setObjectName(QStringLiteral("scriptOutlineFilter"));
     m_outlineFilter->setPlaceholderText(tr("Find symbol in file"));
@@ -420,13 +400,6 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     m_outline->setHeaderHidden(true);
     m_outline->setRootIsDecorated(true);
     m_outline->setUniformRowHeights(true);
-    connect(outlineToggle, &QToolButton::toggled, this,
-            [this, outlineToggle, outlineBody](bool expanded) {
-        m_outlineFilter->setVisible(expanded);
-        m_outline->setVisible(expanded);
-        outlineToggle->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
-        outlineBody->setMaximumHeight(expanded ? QWIDGETSIZE_MAX : outlineBody->sizeHint().height());
-    });
     connect(m_outline, &QTreeWidget::itemClicked,
             this, &ScriptPanel::jumpToOutlineItem);
     connect(m_outlineFilter, &QLineEdit::textChanged,
@@ -434,14 +407,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     outlineLayout->addWidget(m_outlineFilter);
     outlineLayout->addWidget(m_outline, 1);
 
-    sideSplitter->addWidget(workspaceBody);
-    sideSplitter->addWidget(outlineBody);
-    sideSplitter->setMinimumWidth(180);
-    sideSplitter->setStretchFactor(0, 3);
-    sideSplitter->setStretchFactor(1, 1);
-    sideSplitter->setSizes({420, 220});
-
-    auto* editorBody = new QWidget(splitter);
+    auto* editorBody = new QWidget(this);
     editorBody->setMinimumWidth(300);
     auto* editorLayout = new QVBoxLayout(editorBody);
     editorLayout->setContentsMargins(0, 0, 0, 0);
@@ -520,7 +486,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
         [this](const ScriptReloadStatusEvent& event) { updateScriptReloadStatus(event.state); });
     updateScriptReloadStatus(m_context.session().scriptReloadState());
 
-    m_diagnosticsPanel = new QWidget(editorBody);
+    m_diagnosticsPanel = new QWidget(this);
     m_diagnosticsPanel->setObjectName(QStringLiteral("scriptDiagnosticsPanel"));
     m_diagnosticsPanel->setAttribute(Qt::WA_StyledBackground, true);
     auto* diagnosticsLayout = new QVBoxLayout(m_diagnosticsPanel);
@@ -528,22 +494,13 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     diagnosticsLayout->setSpacing(2);
     auto* diagnosticsHeader = new QHBoxLayout();
     diagnosticsHeader->setSpacing(4);
-    m_diagnosticsToggle = new QToolButton(m_diagnosticsPanel);
-    m_diagnosticsToggle->setObjectName(QStringLiteral("scriptDiagnosticsToggle"));
-    m_diagnosticsToggle->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
-    m_diagnosticsToggle->setAutoRaise(true);
-    m_diagnosticsToggle->setCheckable(true);
-    m_diagnosticsToggle->setChecked(true);
-    m_diagnosticsToggle->setArrowType(Qt::DownArrow);
-    m_diagnosticsToggle->setText(tr("Problems"));
     m_diagnosticsTitle = new QLabel(m_diagnosticsPanel);
     m_diagnosticsTitle->setObjectName(QStringLiteral("scriptDiagnosticsTitle"));
-    diagnosticsHeader->addWidget(m_diagnosticsToggle);
+    m_diagnosticsTitle->setText(tr("No problems"));
     diagnosticsHeader->addWidget(m_diagnosticsTitle, 1);
     diagnosticsLayout->addLayout(diagnosticsHeader);
     m_diagnosticsList = new QListWidget(m_diagnosticsPanel);
     m_diagnosticsList->setObjectName(QStringLiteral("scriptDiagnosticsList"));
-    m_diagnosticsList->setMaximumHeight(120);
     m_diagnosticsList->setSelectionMode(QAbstractItemView::SingleSelection);
     m_diagnosticsList->setUniformItemSizes(false);
     m_diagnosticsList->setWordWrap(false);
@@ -551,14 +508,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
             [this](QListWidgetItem* item) { jumpToDiagnostic(item); });
     connect(m_diagnosticsList, &QListWidget::itemActivated, this,
             [this](QListWidgetItem* item) { jumpToDiagnostic(item); });
-    connect(m_diagnosticsToggle, &QToolButton::toggled, this, [this](bool expanded) {
-        if (m_diagnosticsList) m_diagnosticsList->setVisible(expanded);
-        if (m_diagnosticsToggle) {
-            m_diagnosticsToggle->setArrowType(expanded ? Qt::DownArrow : Qt::RightArrow);
-        }
-    });
     diagnosticsLayout->addWidget(m_diagnosticsList);
-    m_diagnosticsPanel->setVisible(false);
 
     m_diagnosticsSubscription = m_context.events().subscribe<ScriptDiagnosticsEvent>(
         [this](const ScriptDiagnosticsEvent& event) { applyDiagnostics(event.diagnostics); });
@@ -579,14 +529,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
 
     editorLayout->addWidget(toolbar);
     editorLayout->addWidget(m_editorStack, 1);
-    editorLayout->addWidget(m_diagnosticsPanel);
     editorLayout->addWidget(statusBar);
-
-    splitter->addWidget(sideSplitter);
-    splitter->addWidget(editorBody);
-    splitter->setStretchFactor(0, 0);
-    splitter->setStretchFactor(1, 1);
-    splitter->setSizes({220, 940});
 
     m_findBar = new QWidget(this);
     m_findBar->setObjectName(QStringLiteral("scriptFindBar"));
@@ -648,7 +591,7 @@ ScriptPanel::ScriptPanel(EditorWorkspaceContext& context, QWidget* parent)
     auto* mainLayout = new QVBoxLayout(this);
     mainLayout->setContentsMargins(2, 2, 2, 2);
     mainLayout->setSpacing(2);
-    mainLayout->addWidget(splitter, 1);
+    mainLayout->addWidget(editorBody, 1);
     mainLayout->addWidget(m_findBar);
 
     const auto addShortcut = [this](const QKeySequence& sequence, auto&& slot) {
@@ -768,6 +711,7 @@ const ScriptPanel::EditorPage* ScriptPanel::currentPage() const
 
 void ScriptPanel::openFile(const QString& path)
 {
+    emit editorRequested();
     const QString currentRoot = workspaceRoot(m_context);
     if (currentRoot != m_workspaceRoot) {
         rebuildWorkspace();
@@ -1158,7 +1102,7 @@ void ScriptPanel::applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnos
     }
     m_diagnosticsList->clear();
     if (diagnostics.empty()) {
-        m_diagnosticsPanel->setVisible(false);
+        m_diagnosticsTitle->setText(tr("No problems"));
         return;
     }
 
@@ -1226,7 +1170,6 @@ void ScriptPanel::applyDiagnostics(const DynamicArray<ScriptDiagnostic>& diagnos
         m_diagnosticsTitle->setText(
             tr("%1 error(s), %2 warning(s)").arg(errorCount).arg(warningCount));
     }
-    m_diagnosticsPanel->setVisible(true);
 }
 
 void ScriptPanel::jumpToDiagnostic(QListWidgetItem* item)

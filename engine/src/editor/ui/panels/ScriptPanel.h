@@ -41,6 +41,9 @@ class ScriptPanel : public QWidget {
 public:
     explicit ScriptPanel(EditorWorkspaceContext& context, QWidget* parent = nullptr);
 
+    QWidget* explorerPanel() const { return m_explorerPanel; }
+    QWidget* outlinePanel() const { return m_outlinePanel; }
+    QWidget* problemsPanel() const { return m_diagnosticsPanel; }
     void openFile(const QString& path);
     void reopenProject();
     bool hasUnsavedChanges() const;
@@ -50,6 +53,7 @@ public:
 
 signals:
     void dirtyChanged();
+    void editorRequested();
 
 protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
@@ -125,6 +129,8 @@ private:
     QStackedWidget* m_editorStack = nullptr;
     QWidget* m_emptyEditor = nullptr;
     QTabWidget* m_tabs = nullptr;
+    QWidget* m_explorerPanel = nullptr;
+    QWidget* m_outlinePanel = nullptr;
     QTreeWidget* m_workspace = nullptr;
     QLineEdit* m_workspaceFilter = nullptr;
     QTreeWidget* m_outline = nullptr;
@@ -143,7 +149,6 @@ private:
     QStringListModel* m_completionModel = nullptr;
     QWidget* m_diagnosticsPanel = nullptr;
     QLabel* m_diagnosticsTitle = nullptr;
-    QToolButton* m_diagnosticsToggle = nullptr;
     QListWidget* m_diagnosticsList = nullptr;
     QFileSystemWatcher* m_watcher = nullptr;
     QFileSystemWatcher* m_workspaceWatcher = nullptr;

@@ -291,6 +291,15 @@ void InspectorViewModel::rebuildEntity()
     m_entity.valid = true;
     m_entity.uuid = uuid;
     m_entity.name = entity->name;
+    m_entity.kind = entityKind(*entity);
+    if (m_entity.kind == EntityKind::Entity) {
+        const auto& entities = model.entities();
+        if (std::any_of(entities.begin(), entities.end(), [uuid](const EditorEntity& other) {
+                return other.parent == uuid;
+            })) {
+            m_entity.kind = EntityKind::Group;
+        }
+    }
 
     for (UInt64 selectedUuid : selection.selectedAll()) {
         if (selectedUuid != uuid && model.findEntity(selectedUuid)) {

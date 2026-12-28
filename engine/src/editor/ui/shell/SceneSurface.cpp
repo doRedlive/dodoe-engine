@@ -7,6 +7,8 @@
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
 #include "runtime/function/input/key_code.h"
+#include "runtime/function/render/render_frame/frame_telemetry.h"
+#include "runtime/function/render/render_settings.h"
 
 #include <QDragEnterEvent>
 #include <QDragMoveEvent>
@@ -255,6 +257,13 @@ void SceneSurface::mouseReleaseEvent(QMouseEvent* event)
         mode2D->setCheckable(true);
         mode2D->setChecked(m_context.view().is2D());
         connect(mode2D, &QAction::triggered, this, [this](bool checked) { m_context.view().setCamera2D(checked); });
+        auto* timings = menu.addAction(QApplication::translate("SceneSurface", "Frame Timings"));
+        timings->setCheckable(true);
+        timings->setChecked(m_showFrameTimings);
+        connect(timings, &QAction::triggered, this, [this](bool checked) {
+            m_showFrameTimings = checked;
+            refreshFps();
+        });
         menu.exec(event->globalPosition().toPoint());
     }
     event->accept();
@@ -511,8 +520,25 @@ void SceneSurface::refreshFps()
     }
     int fps = 0;
     if (m_context.session().queryFps(fps) && fps > 0) {
-        m_fpsLabel->setText(QStringLiteral("%1 FPS  |  %2 x %3").arg(fps)
-            .arg(qRound(width() * devicePixelRatioF())).arg(qRound(height() * devicePixelRatioF())));
+        auto text = QStringLiteral("%1 FPS  |  %2 x %3").arg(fps)
+            .arg(qRound(width() * devicePixelRatioF())).arg(qRound(height() * devicePixelRatioF()));
+        if (m_showFrameTimings) {
+            text += QStringLiteral("\n") + (dodoe::RenderSettings::IsSingleThread()
+                ? QApplication::translate("SceneSurface", "Single-threaded rendering")
+                : QApplication::translate("SceneSurface", "Dedicated render thread"));
+            dodoe::FrameTelemetry frame;
+            if (m_context.session().queryLatestFrame(frame)) {
+                text += QStringLiteral("\nMain %1 ms   ECS wait %2 ms\nQueue %3 ms   Deferred %4"
+                                       "\nRender %5 ms   GPU wait %6 ms\nGPU %7 ms")
+                    .arg(frame.game_thread_ms, 0, 'f', 2).arg(frame.ecs_wait_ms, 0, 'f', 2)
+                    .arg(frame.queue_ms, 0, 'f', 2).arg(frame.deferred_ticks)
+                    .arg(frame.render_thread_ms, 0, 'f', 2).arg(frame.gpu_wait_ms, 0, 'f', 2)
+                    .arg(frame.gpu_frame_ms, 0, 'f', 2);
+            } else {
+                text += QStringLiteral("\n") + QApplication::translate("SceneSurface", "Frame timings unavailable");
+            }
+        }
+        m_fpsLabel->setText(text);
         m_fpsLabel->adjustSize();
         m_fpsLabel->show();
         positionFpsLabel();

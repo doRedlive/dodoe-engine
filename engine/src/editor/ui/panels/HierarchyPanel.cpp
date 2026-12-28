@@ -9,6 +9,7 @@
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/QtStringInterop.h"
 #include "ui/common/EditorIcons.h"
+#include "ui/common/EntityIcon.h"
 
 #include <QAbstractItemView>
 #include <QDir>
@@ -29,6 +30,9 @@
 #include <QStyleOptionViewItem>
 #include <QStyledItemDelegate>
 #include <QTimer>
+#include <QMouseEvent>
+#include <QCursor>
+#include <QPersistentModelIndex>
 #include <QTreeWidget>
 #include <QTreeWidgetItemIterator>
 #include <QVBoxLayout>
@@ -84,12 +88,14 @@ UInt64 ItemUuid(QTreeWidgetItem* item) {
 class HierarchyItemDelegate final : public QStyledItemDelegate {
 public:
     explicit HierarchyItemDelegate(QObject* parent) : QStyledItemDelegate(parent) {}
+    QPersistentModelIndex hovered;
 
     void paint(QPainter* painter, const QStyleOptionViewItem& option,
                const QModelIndex& index) const override
     {
         QStyleOptionViewItem item(option);
         item.state &= ~QStyle::State_HasFocus;
+        item.state.setFlag(QStyle::State_MouseOver, hovered == index);
         QStyledItemDelegate::paint(painter, item, index);
     }
 };
@@ -101,23 +107,29 @@ public:
     explicit HierarchyTree(ReparentCallback callback, QWidget* parent = nullptr)
         : QTreeWidget(parent), m_reparentCallback(std::move(callback))
     {
-        setItemDelegate(new HierarchyItemDelegate(this));
+        m_delegate = new HierarchyItemDelegate(this);
+        setItemDelegate(m_delegate);
     }
 
 protected:
-    void drawRow(QPainter* painter, const QStyleOptionViewItem& option,
-                 const QModelIndex& index) const override
+    void mouseMoveEvent(QMouseEvent* event) override
     {
-        const QRect itemRect = visualRect(index);
-        QPainterPath clip;
-        clip.addRoundedRect(QRectF(itemRect), 6, 6);
-        // Keep the branch indicators outside the rounded item background visible.
-        clip.addRect(QRectF(option.rect.left(), option.rect.top(),
-                            itemRect.left() - option.rect.left(), option.rect.height()));
-        painter->save();
-        painter->setClipPath(clip, Qt::IntersectClip);
-        QTreeWidget::drawRow(painter, option, index);
-        painter->restore();
+        trackHover(event->position().toPoint());
+        QTreeWidget::mouseMoveEvent(event);
+    }
+
+    bool viewportEvent(QEvent* event) override
+    {
+        if (event->type() == QEvent::Leave) trackHover(QPoint(-1, -1));
+        if (event->type() == QEvent::Enter) trackHover(viewport()->mapFromGlobal(QCursor::pos()));
+        return QTreeWidget::viewportEvent(event);
+    }
+
+    void scrollContentsBy(int dx, int dy) override
+    {
+        QTreeWidget::scrollContentsBy(dx, dy);
+        // A stationary mouse generates no mouseMove when rows scroll beneath it.
+        if (viewport()->underMouse()) trackHover(viewport()->mapFromGlobal(QCursor::pos()));
     }
 
     void drawBranches(QPainter* painter, const QRect& rect, const QModelIndex& index) const override
@@ -151,6 +163,16 @@ protected:
     }
 
 private:
+    void trackHover(const QPoint& pos)
+    {
+        const QModelIndex next = indexAt(pos);
+        if (!m_delegate || m_delegate->hovered == next) return;
+        auto& hovered = m_delegate->hovered;
+        if (hovered.isValid()) viewport()->update(visualRect(hovered));
+        hovered = next;
+        if (hovered.isValid()) viewport()->update(visualRect(hovered));
+    }
+    HierarchyItemDelegate* m_delegate = nullptr;
     ReparentCallback m_reparentCallback;
 };
 
@@ -164,8 +186,8 @@ HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
 {
     auto* layout = new QVBoxLayout(this);
     setObjectName(QStringLiteral("hierarchyPanel"));
-    layout->setContentsMargins(10, 10, 10, 8);
-    layout->setSpacing(8);
+    layout->setContentsMargins(6, 6, 6, 4);
+    layout->setSpacing(4);
 
     m_filter = new QLineEdit(this);
     m_filter->setObjectName(QStringLiteral("hierarchySearch"));
@@ -185,8 +207,12 @@ HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
         [this](UInt64 uuid, UInt64 parent) { onReparentEntity(uuid, parent); }, this);
     m_tree->setHeaderHidden(true);
     m_tree->setObjectName(QStringLiteral("hierarchyTree"));
-    m_tree->setIndentation(18);
+    m_tree->setIndentation(14);
+    m_tree->setIconSize(QSize(16, 16));
     m_tree->setUniformRowHeights(true);
+    m_tree->setMouseTracking(true);
+    m_tree->viewport()->setAttribute(Qt::WA_Hover);
+    m_tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     m_tree->setEditTriggers(QAbstractItemView::EditKeyPressed);
     m_tree->setContextMenuPolicy(Qt::CustomContextMenu);
     m_tree->setSelectionMode(QAbstractItemView::ExtendedSelection);
@@ -199,7 +225,6 @@ HierarchyPanel::HierarchyPanel(EditorWorkspaceContext& context, QWidget* parent)
 
     connect(m_tree, &QTreeWidget::itemSelectionChanged, this, &HierarchyPanel::onTreeSelectionChanged);
     connect(m_tree, &QTreeWidget::itemClicked, this, [this](QTreeWidgetItem*, int) {
-        onTreeSelectionChanged();
         emit inspectSelectionRequested();
     });
     connect(m_tree, &QTreeWidget::itemChanged, this, &HierarchyPanel::onItemEdited);
@@ -269,8 +294,9 @@ void HierarchyPanel::refresh()
     }
 
     QSignalBlocker blocker(m_tree);
+    m_items.clear();
     UnorderedSet<UInt64> seen;
-    const QIcon icon = editorThemedIcon(QStringLiteral("box.svg"));
+    QHash<EntityKind, QIcon> icons;
 
     const auto detachItem = [this](QTreeWidgetItem* item) {
         if (!item) {
@@ -299,13 +325,9 @@ void HierarchyPanel::refresh()
                 item = found->second;
             } else {
                 item = parentItem ? new QTreeWidgetItem() : new QTreeWidgetItem(m_tree);
-                item->setIcon(0, icon);
                 item->setData(0, Qt::UserRole, QString::number(node.uuid));
                 item->setFlags(item->flags() | Qt::ItemIsEditable | Qt::ItemIsDragEnabled | Qt::ItemIsDropEnabled);
                 item->setSelected(m_viewModel->isSelected(node.uuid));
-                if (!node.children.empty()) {
-                    item->setChildIndicatorPolicy(QTreeWidgetItem::ShowIndicator);
-                }
             }
 
             // Move the item to the correct parent and position.
@@ -331,6 +353,12 @@ void HierarchyPanel::refresh()
                 }
             }
 
+            auto& icon = icons[node.kind];
+            if (icon.isNull()) icon = entityIcon(node.kind);
+            if (created || item->icon(0).cacheKey() != icon.cacheKey()) {
+                item->setIcon(0, icon);
+            }
+            m_items.insert(node.uuid, item);
             if (item->text(0) != ToQString(node.name)) {
                 item->setText(0, ToQString(node.name));
             }
@@ -376,12 +404,7 @@ void HierarchyPanel::refresh()
         delete item;
     }
 
-    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
-        if ((*it)->isSelected()) {
-            m_tree->setCurrentItem(*it);
-            break;
-        }
-    }
+    refreshSelection();
     blocker.unblock();
 
     applyFilter();
@@ -419,9 +442,14 @@ void HierarchyPanel::refreshSelection()
 {
     QSignalBlocker blocker(m_tree);
     QTreeWidgetItem* firstSelected = nullptr;
-    for (QTreeWidgetItemIterator it(m_tree); *it; ++it) {
-        (*it)->setSelected(m_viewModel->isSelected(ItemUuid(*it)));
-        if ((*it)->isSelected() && !firstSelected) firstSelected = *it;
+    for (auto* item : m_tree->selectedItems()) {
+        if (!m_viewModel->isSelected(ItemUuid(item))) item->setSelected(false);
+    }
+    for (const auto uuid : m_viewModel->selection()) {
+        auto* item = m_items.value(uuid, nullptr);
+        if (!item) continue;
+        if (!item->isSelected()) item->setSelected(true);
+        if (!firstSelected) firstSelected = item;
     }
     if (firstSelected && !m_tree->hasFocus()) m_tree->scrollToItem(firstSelected, QAbstractItemView::EnsureVisible);
     blocker.unblock();

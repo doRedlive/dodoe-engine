@@ -25,6 +25,7 @@ public:
                    QWidget* parent = nullptr);
 
 private:
+    void buildEditor() override;
     struct TextureSlot {
         QComboBox* combo = nullptr;
         MaterialTextureSlot binding = MaterialTextureSlot::BaseColor;

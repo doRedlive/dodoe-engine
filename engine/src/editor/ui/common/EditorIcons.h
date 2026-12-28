@@ -52,33 +52,35 @@ inline QColor editorIconAccent(const QString& fileName)
 {
     // Color the actual SVG pixels: QSS text colors do not tint QIcon artwork.
     if (QStringList{"play.svg", "plus.svg", "code.svg", "map.svg"}.contains(fileName)) return QColor("#50fa7b");
-    if (QStringList{"pause.svg", "folder.svg", "audio.svg"}.contains(fileName)) return QColor("#f1fa8c");
-    if (QStringList{"square.svg", "rotate-3d.svg", "image.svg"}.contains(fileName)) return QColor("#ff79c6");
-    if (QStringList{"move-3d.svg", "scene.svg", "viewport-2d.svg", "viewport-3d.svg", "copy.svg"}.contains(fileName)) return QColor("#8be9fd");
-    if (QStringList{"scale-3d.svg", "box.svg", "undo.svg", "redo.svg"}.contains(fileName)) return QColor("#ffb86c");
-    if (QStringList{"grid.svg", "material.svg", "pivot.svg", "center.svg"}.contains(fileName)) return QColor("#bd93f9");
+    if (QStringList{"sun.svg", "folder.svg", "audio.svg", "bulb.svg", "particles.svg"}.contains(fileName)) return QColor("#f1fa8c");
+    if (QStringList{"square.svg", "rotate-3d.svg", "image.svg", "shapes.svg"}.contains(fileName)) return QColor("#ff79c6");
+    if (QStringList{"move-3d.svg", "camera.svg", "sky-light.svg", "step-forward.svg", "scene.svg", "viewport-2d.svg", "viewport-3d.svg", "copy.svg"}.contains(fileName)) return QColor("#8be9fd");
+    if (QStringList{"scale-3d.svg", "box.svg", "spot-light.svg", "physics.svg", "undo.svg", "redo.svg"}.contains(fileName)) return QColor("#ffb86c");
+    if (QStringList{"grid.svg", "ui-layout.svg", "animation.svg", "pause.svg", "material.svg", "pivot.svg", "center.svg"}.contains(fileName)) return QColor("#bd93f9");
     if (QStringList{"local.svg", "world.svg", "frame.svg"}.contains(fileName)) return QColor("#8be9fd");
     if (fileName == QStringLiteral("magnet.svg")) return QColor("#ffb86c");
     if (fileName == QStringLiteral("pin.svg")) return QColor("#bfbfd2");
     if (fileName == QStringLiteral("pin-auto-hide.svg")) return QColor("#bd93f9");
     if (fileName == QStringLiteral("trash.svg")) return QColor("#ff5555");
+    if (QStringList{"refresh-ccw.svg", "prefab.svg", "hand.svg"}.contains(fileName)) return QColor("#91baff");
+    if (fileName == QStringLiteral("entity.svg")) return QColor("#bfbfd2");
     return QColor("#f8f8f2");
 }
 
 inline QIcon editorThemedIcon(const QString& fileName)
 {
-    const QIcon source = editorIcon(fileName);
-    if (editorThemeName() == QStringLiteral("cakery-light")) {
-        return source;
-    }
-
+    const QString theme = editorThemeName();
     static QHash<QString, QIcon> cache;
-    const QString cacheKey = editorThemeName() + QLatin1Char('/') + fileName;
+    const QString cacheKey = theme + QLatin1Char('/') + fileName;
     const auto cached = cache.constFind(cacheKey);
     if (cached != cache.constEnd()) return cached.value();
 
     QIcon tinted;
-    const QColor accent = editorIconAccent(fileName);
+    const QIcon source = editorIcon(fileName);
+    QColor accent = editorIconAccent(fileName);
+    if (theme == QStringLiteral("cakery-light")) {
+        accent = accent == QColor("#f8f8f2") ? QColor("#35465f") : accent.darker(190);
+    }
     const QSize iconSizes[] = {QSize(16, 16), QSize(20, 20), QSize(24, 24), QSize(32, 32), QSize(64, 64)};
     for (const QSize& size : iconSizes) {
         const QPixmap sourcePixmap = source.pixmap(size);
@@ -86,19 +88,28 @@ inline QIcon editorThemedIcon(const QString& fileName)
             continue;
         }
 
-        for (const QIcon::Mode mode : {QIcon::Normal, QIcon::Active, QIcon::Selected, QIcon::Disabled}) {
-            const QColor color = mode == QIcon::Disabled ? QColor("#6272a4") : accent;
-            QImage image = sourcePixmap.toImage().convertToFormat(QImage::Format_ARGB32);
-            for (int y = 0; y < image.height(); ++y) {
-                for (int x = 0; x < image.width(); ++x) {
-                    const int alpha = qAlpha(image.pixel(x, y));
-                    if (alpha != 0) image.setPixel(x, y, qRgba(color.red(), color.green(), color.blue(), alpha));
-                }
+        QImage image = sourcePixmap.toImage().convertToFormat(QImage::Format_ARGB32);
+        QImage muted(image.size(), image.format());
+        muted.setDevicePixelRatio(image.devicePixelRatio());
+        for (int y = 0; y < image.height(); ++y) {
+            auto* row = reinterpret_cast<QRgb*>(image.scanLine(y));
+            auto* dim = reinterpret_cast<QRgb*>(muted.scanLine(y));
+            for (int x = 0; x < image.width(); ++x) {
+                const int alpha = qAlpha(row[x]);
+                row[x] = qRgba(accent.red(), accent.green(), accent.blue(), alpha);
+                dim[x] = qRgba(accent.red(), accent.green(), accent.blue(), alpha / 2);
             }
-            const QPixmap pixmap = QPixmap::fromImage(image);
-            tinted.addPixmap(pixmap, mode, QIcon::Off);
-            tinted.addPixmap(pixmap, mode, QIcon::On);
         }
+        const auto normal = QPixmap::fromImage(image);
+        for (const auto mode : {QIcon::Normal, QIcon::Active, QIcon::Selected}) {
+            tinted.addPixmap(normal, mode, QIcon::Off);
+            tinted.addPixmap(normal, mode, QIcon::On);
+        }
+        // Inactive actions retain their hue. Play stays lit while running.
+        const auto disabled = QPixmap::fromImage(muted);
+        tinted.addPixmap(disabled, QIcon::Disabled, QIcon::Off);
+        tinted.addPixmap(fileName == QStringLiteral("play.svg") ? normal : disabled,
+                         QIcon::Disabled, QIcon::On);
     }
 
     if (tinted.isNull()) return source;

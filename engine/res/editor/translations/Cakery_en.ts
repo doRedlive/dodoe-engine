@@ -104,4 +104,11 @@
   <name>ProjectConfig</name>
   <message><source>Missing</source><translation>Missing</translation></message>
 </context>
+<context>
+  <name>SceneSurface</name>
+  <message><source>Single-threaded rendering</source><translation>Single-threaded rendering</translation></message>
+  <message><source>Dedicated render thread</source><translation>Dedicated render thread</translation></message>
+  <message><source>Frame Timings</source><translation>Frame Timings</translation></message>
+  <message><source>Frame timings unavailable</source><translation>Frame timings unavailable</translation></message>
+</context>
 </TS>

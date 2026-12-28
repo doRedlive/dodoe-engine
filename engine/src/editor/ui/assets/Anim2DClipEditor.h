@@ -33,6 +33,7 @@ protected:
     bool eventFilter(QObject* watched, QEvent* event) override;
 
 private:
+    void buildEditor() override;
     void refreshFromViewModel();
     void refreshFrameList();
     void refreshFrameInspector();

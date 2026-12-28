@@ -68,7 +68,10 @@ public:
     DynamicArray<String> deleteAssets(const DynamicArray<String>& paths);
     bool createFolder(const FsPath& parent, const String& name);
     bool createScene(const FsPath& parent, const String& name);
-    String writeScript(const FsPath& parent, const String& fileName, const String& content);
+    String writeTextAsset(const FsPath& parent, const String& fileName, const String& content);
+    String writeScript(const FsPath& parent, const String& fileName, const String& content) {
+        return writeTextAsset(parent, fileName, content);
+    }
 
     UInt64 guidForPath(const String& path) const;
     DynamicArray<String> referenceHolders(UInt64 guid) const;

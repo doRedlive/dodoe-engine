@@ -157,6 +157,11 @@ Anim2DClipEditor::Anim2DClipEditor(Scope<AssetEditorViewModel> viewModel,
     : AssetEditorPanel(std::move(viewModel), parent), m_context(context),
       m_viewModel(*static_cast<Anim2DClipViewModel*>(this->viewModel()))
 {
+    m_viewModel.load();
+}
+
+void Anim2DClipEditor::buildEditor()
+{
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
     root->setSpacing(6);
@@ -329,7 +334,7 @@ Anim2DClipEditor::Anim2DClipEditor(Scope<AssetEditorViewModel> viewModel,
     m_viewModelSubscription = ScopedConnection(m_viewModel.changed,
         m_viewModel.changed.connect([this]() { refreshFromViewModel(); }));
 
-    const bool loaded = m_viewModel.load();
+    const bool loaded = m_viewModel.isLoaded();
     refreshFromViewModel();
     if (!loaded) {
         if (m_statusLabel) {

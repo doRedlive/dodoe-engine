@@ -8,6 +8,8 @@
 #include <QString>
 
 #include <utility>
+#include <future>
+#include <optional>
 #include <vector>
 
 #include "core/Signal.h"
@@ -15,7 +17,6 @@
 
 class QAction;
 class QEvent;
-class QLabel;
 class QMenu;
 class QMenuBar;
 class QPoint;
@@ -99,13 +100,17 @@ private:
     void buildSnapMenu();
     void populateLayoutMenu(QMenu* menu);
     void updateGizmoHandleActions();
-    void createStatusBar();
     void showInspector();
+    AssetEditorPanel* assetEditorFor(const QString& path);
+    QWidget* assetProperties(const QString& path, QWidget* parent);
     void createMenus();
     void createToolsMenu();
     void refreshToolsMenu();
     void createDocks();
     void createPanels();
+    void setupDrawers();
+    void syncScriptWorkspace();
+    void updateViewportMask();
     void createWindowMenu();
     void populatePanelMenus();
     void refreshEditorWindowsMenu();
@@ -137,8 +142,6 @@ private:
     void hideAllViewsExcept(const QString& keepViewId);
     void toggleMaximizeActiveView();
     void setupDockAreaTitleBar(ads::CDockAreaWidget* area);
-    void updateDockAreaMaximizeButtons();
-    void updateMaximizeViewAction();
     void updateWorkspaceTabTitles();
     void refreshLayoutMenu();
     void saveLayoutPresetAs();
@@ -153,6 +156,7 @@ private:
     void maybeAutoSaveWorkspace();
     void saveWorkspaceNow();
     void maybeAutoSaveDraft();
+    void finishDraftWrite();
     void maybeClearDraft();
     void removeCurrentDraft();
     void recoverProjectDrafts(const QString& projectRoot);
@@ -167,6 +171,8 @@ private:
     Scope<EditorViewRegistry> m_viewRegistry;
     Scope<AssetEditorRegistry> m_assetEditorRegistry;
     Scope<DocumentRecovery> m_documentRecovery;
+    std::future<bool> m_draftWrite;
+    std::optional<UInt64> m_draftRevision;
     QHash<QString, ads::CDockWidget*> m_viewDocks;
     QHash<QString, AssetEditorPanel*> m_assetEditors;
     ads::CDockManager* m_dockManager = nullptr;
@@ -184,6 +190,12 @@ private:
     ads::CDockWidget* m_tilePaletteDock = nullptr;
     ads::CDockWidget* m_tileLayersDock = nullptr;
     ads::CDockWidget* m_scriptDock = nullptr;
+    ads::CDockWidget* m_explorerDock = nullptr;
+    ads::CDockWidget* m_outlineDock = nullptr;
+    ads::CDockWidget* m_problemsDock = nullptr;
+    QString m_previousLeft;
+    QString m_previousRight;
+    bool m_scriptWorkspaceActive = false;
     SceneSurface* m_sceneSurface = nullptr;
     GameViewPanel* m_gamePanel = nullptr;
     QWidget* m_sceneViewportHost = nullptr;
@@ -213,7 +225,6 @@ private:
     QTimer* m_editorWindowTimer = nullptr;
     DynamicArray<Pair<QString, ads::CDockWidget*>> m_editorWindowDocks;
 
-    QAction* m_maximizeViewAction = nullptr;
     QTimer* m_layoutAutosaveTimer = nullptr;
     QTimer* m_draftAutosaveTimer = nullptr;
     QString m_maximizedViewId;
@@ -221,7 +232,7 @@ private:
     QString m_currentPresetName;
     QByteArray m_lastSavedWorkspaceState;
     QString m_lastSavedMaximizedView;
-    WorkspaceLayoutMode m_layoutMode = WorkspaceLayoutMode::Classic;
+    WorkspaceLayoutMode m_layoutMode = WorkspaceLayoutMode::Collapsible;
     WorkspaceLayoutMode m_lastSavedLayoutMode = WorkspaceLayoutMode::Classic;
     bool m_inWorkspaceStateApply = false;
     bool m_suppressDraftCleanup = false;
@@ -246,7 +257,6 @@ private:
     QToolButton* m_stepButton = nullptr;
     ads::CElidingLabel* m_projectLabel = nullptr;
     ads::CElidingLabel* m_sceneLabel = nullptr;
-    QLabel* m_runtimeStatus = nullptr;
     QTimer* m_safePointTimer = nullptr;
     QTimer* m_assetImportTimer = nullptr;
     QProgressDialog* m_assetImportDialog = nullptr;

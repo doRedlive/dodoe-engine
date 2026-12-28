@@ -58,6 +58,7 @@ private:
     bool m_rightNavigated = false;
     ScopedConnection m_gizmoSubscription;
     QLabel* m_fpsLabel = nullptr;
+    bool m_showFrameTimings = false;
     QTimer* m_fpsTimer = nullptr;
 };
 

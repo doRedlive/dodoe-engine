@@ -4,6 +4,7 @@
 
 #include "core/Signal.h"
 #include "core/application/DomainEventBus.h"
+#include "presentation/EntityKind.h"
 #include "presentation/ViewModel.h"
 
 namespace cakery {
@@ -15,6 +16,7 @@ class SelectionController;
 struct HierarchyNode {
     UInt64 uuid = 0;
     String name;
+    EntityKind kind = EntityKind::Entity;
     DynamicArray<HierarchyNode> children;
 };
 

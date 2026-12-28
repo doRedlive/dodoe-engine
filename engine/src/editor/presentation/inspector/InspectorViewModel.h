@@ -4,6 +4,7 @@
 
 #include "core/bridge/EditorTypes.h"
 #include "core/application/DomainEventBus.h"
+#include "presentation/EntityKind.h"
 #include "presentation/ViewModel.h"
 
 #include <memory>
@@ -24,6 +25,7 @@ struct InspectorComponentModel {
 };
 
 struct InspectorEntityModel {
+    EntityKind kind = EntityKind::Entity;
     bool valid = false;
     UInt64 uuid = 0;
     String name;

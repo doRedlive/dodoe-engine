@@ -13,13 +13,14 @@
 class QComboBox;
 class QLineEdit;
 class QLabel;
-class QListWidget;
+class QListView;
 class QTimer;
 
 namespace cakery {
 
 class EditorWorkspaceContext;
 class ConsoleViewModel;
+class ConsoleRows;
 
 enum class ConsoleLogLevel {
     Trace,
@@ -37,13 +38,9 @@ public:
     ~ConsolePanel() override;
 
     void append(ConsoleLogLevel level, const QString& message, const QString& source = {});
-    int warningCount() const { return m_warningCount; }
-    int errorCount() const { return m_errorCount; }
-
-signals:
-    void messageCountsChanged(int warnings, int errors);
 
 private:
+    friend class ConsoleRows;
     void onViewModelChanged();
     void refresh();
     void syncBackendLogs();
@@ -54,10 +51,10 @@ private:
 
     QLineEdit* m_search = nullptr;
     QComboBox* m_levelFilter = nullptr;
-    QListWidget* m_list = nullptr;
+    QListView* m_list = nullptr;
+    ConsoleRows* m_rows = nullptr;
+    bool m_refreshPending = false;
     QLabel* m_detail = nullptr;
-    int m_warningCount = 0;
-    int m_errorCount = 0;
     Scope<ConsoleViewModel> m_viewModel;
     ScopedConnection m_viewModelConnection;
     QTimer* m_refreshTimer = nullptr;

@@ -20,7 +20,13 @@
 
 #include <QAbstractButton>
 #include <QApplication>
-#include <QColorDialog>
+#include <QColor>
+#include <QPainter>
+#include <QPointer>
+#include <QScreen>
+#include <QShortcut>
+#include <QSpinBox>
+#include <QTimer>
 #include <QComboBox>
 #include <QEvent>
 #include <QFrame>
@@ -562,26 +568,199 @@ QString requestEditorChoice(QWidget* parent, const QString& title, const QString
     return (result && list->currentItem()) ? list->currentItem()->text() : QString();
 }
 
+namespace {
+
+class ColorField final : public QWidget {
+public:
+    explicit ColorField(QWidget* parent) : QWidget(parent) {
+        setFixedHeight(164);
+        setCursor(Qt::CrossCursor);
+    }
+    QColor color;
+    int hue = 0;
+    std::function<void()> changed;
+
+protected:
+    void paintEvent(QPaintEvent*) override {
+        QPainter p(this);
+        const int h = height() - 24;
+        QLinearGradient saturation(0, 0, width(), 0);
+        saturation.setColorAt(0, Qt::white);
+        saturation.setColorAt(1, QColor::fromHsv(hue, 255, 255));
+        p.fillRect(0, 0, width(), h, saturation);
+        QLinearGradient value(0, 0, 0, h);
+        value.setColorAt(0, Qt::transparent);
+        value.setColorAt(1, Qt::black);
+        p.fillRect(0, 0, width(), h, value);
+        QLinearGradient rainbow(0, 0, width(), 0);
+        for (int i = 0; i <= 6; ++i)
+            rainbow.setColorAt(i / 6.0, QColor::fromHsv(i * 60 % 360, 255, 255));
+        p.fillRect(0, h + 9, width(), 12, rainbow);
+        p.setRenderHint(QPainter::Antialiasing);
+        const QPointF cursor(color.hsvSaturationF() * (width() - 1),
+                             (1 - color.valueF()) * (h - 1));
+        const int x = qRound(hue * (width() - 1) / 359.0);
+        for (int i = 0; i < 2; ++i) {
+            p.setPen(QPen(i ? Qt::white : Qt::black, i ? 2 : 4));
+            p.drawEllipse(cursor, 5.0, 5.0);
+            p.drawRoundedRect(QRect(x - 3, h + 7, 6, 16), 2, 2);
+        }
+    }
+    void mousePressEvent(QMouseEvent* e) override {
+        if (e->button() != Qt::LeftButton) return;
+        pickingHue = e->position().y() >= height() - 20;
+        pick(e->position());
+    }
+    void mouseMoveEvent(QMouseEvent* e) override {
+        if (e->buttons().testFlag(Qt::LeftButton)) pick(e->position());
+    }
+private:
+    bool pickingHue = false;
+    void pick(const QPointF& pos) {
+        const double x = qBound(0.0, pos.x() / qMax(1, width() - 1), 1.0);
+        const double y = qBound(0.0, pos.y() / (height() - 25), 1.0);
+        if (pickingHue) hue = qRound(359 * x);
+        color.setHsv(hue, pickingHue ? color.hsvSaturation() : qRound(x * 255),
+                     pickingHue ? color.value() : qRound((1 - y) * 255), color.alpha());
+        changed();
+    }
+};
+
+class ColorPopup final : public QFrame {
+public:
+    ColorPopup(QWidget* owner, QColor initial, const QString& title, bool alpha,
+               std::function<void(const QColor&)> accept)
+        : QFrame(owner->window(), Qt::Popup | Qt::FramelessWindowHint),
+          anchor(owner), original(initial), commit(std::move(accept)) {
+        setObjectName(QStringLiteral("editorColorPopup"));
+        setFixedWidth(298);
+        setAttribute(Qt::WA_DeleteOnClose);
+        setAttribute(Qt::WA_NoMouseReplay);
+        auto* layout = new QVBoxLayout(this);
+        layout->setContentsMargins(12, 12, 12, 12);
+        layout->setSpacing(8);
+        auto* heading = new QHBoxLayout();
+        heading->addWidget(new QLabel(title, this), 1);
+        preview = new QLabel(this);
+        preview->setFixedSize(68, 22);
+        heading->addWidget(preview);
+        layout->addLayout(heading);
+        field = new ColorField(this);
+        field->color = initial;
+        field->hue = qMax(0, initial.hsvHue());
+        field->changed = [this]() { sync(); };
+        layout->addWidget(field);
+        auto* row = new QHBoxLayout();
+        row->setSpacing(4);
+        for (int i = 0; i < (alpha ? 4 : 3); ++i) {
+            auto* spin = channels[i] = new QSpinBox(this);
+            spin->setRange(0, 255);
+            spin->setButtonSymbols(QAbstractSpinBox::NoButtons);
+            spin->setPrefix(QStringLiteral("RGBA").mid(i, 1) + QStringLiteral(" "));
+            spin->setMinimumWidth(0);
+            row->addWidget(spin, 1);
+            connect(spin, &QSpinBox::valueChanged, this, [this](int) {
+                if (updating) return;
+                field->color.setRgb(channels[0]->value(), channels[1]->value(), channels[2]->value(),
+                                    channels[3] ? channels[3]->value() : 255);
+                sync();
+            });
+        }
+        layout->addLayout(row);
+        auto* footer = new QHBoxLayout();
+        hex = new QLineEdit(this);
+        hex->setMaxLength(7);
+        hex->setToolTip(tr("Hexadecimal RGB"));
+        connect(hex, &QLineEdit::textEdited, this, [this](QString text) {
+            if (text.startsWith(QLatin1Char('#'))) text.remove(0, 1);
+            const QColor c(QStringLiteral("#") + text);
+            if (text.size() != 6 || !c.isValid()) return;
+            const int a = field->color.alpha();
+            field->color = c;
+            field->color.setAlpha(a);
+            sync(false);
+        });
+        connect(hex, &QLineEdit::editingFinished, this, [this]() {
+            hex->setText(field->color.name().toUpper());
+        });
+        auto* reset = new QPushButton(tr("Reset"), this);
+        auto* done = new QPushButton(tr("Done"), this);
+        done->setObjectName(QStringLiteral("projectPrimaryButton"));
+        footer->addWidget(hex, 1);
+        footer->addWidget(reset);
+        footer->addWidget(done);
+        layout->addLayout(footer);
+        connect(reset, &QPushButton::clicked, this, [this]() { field->color = original; sync(); });
+        connect(done, &QPushButton::clicked, this, &QWidget::close);
+        connect(hex, &QLineEdit::returnPressed, this, &QWidget::close);
+        auto* escape = new QShortcut(QKeySequence(Qt::Key_Escape), this);
+        escape->setContext(Qt::WidgetWithChildrenShortcut);
+        connect(escape, &QShortcut::activated, this, [this]() { commit = {}; close(); });
+        connect(owner, &QObject::destroyed, this, [this]() { commit = {}; close(); });
+        sync();
+    }
+protected:
+    void hideEvent(QHideEvent* e) override {
+        QFrame::hideEvent(e);
+        // A single commit avoids rebuilding the inspector on every drag step.
+        if (anchor && commit && original.rgba() != field->color.rgba()) {
+            QTimer::singleShot(0, anchor.data(), [apply = std::move(commit), result = field->color]() {
+                apply(result);
+            });
+        }
+        deleteLater();
+    }
+private:
+    void sync(bool updateHex = true) {
+        updating = true;
+        const auto& c = field->color;
+        if (c.hsvHue() >= 0) field->hue = c.hsvHue();
+        channels[0]->setValue(c.red());
+        channels[1]->setValue(c.green());
+        channels[2]->setValue(c.blue());
+        if (channels[3]) channels[3]->setValue(c.alpha());
+        if (updateHex) hex->setText(c.name().toUpper());
+        QPixmap sample(preview->size());
+        sample.fill(Qt::white);
+        QPainter p(&sample);
+        for (int y = 0; y < sample.height(); y += 5)
+            for (int x = 0; x < sample.width(); x += 5)
+                if ((x + y) % 10) p.fillRect(x, y, 5, 5, QColor(175, 175, 175));
+        p.fillRect(0, 0, 34, 22, original);
+        p.fillRect(34, 0, 34, 22, c);
+        p.end();
+        preview->setPixmap(sample);
+        field->update();
+        updating = false;
+    }
+    QPointer<QWidget> anchor;
+    QColor original;
+    std::function<void(const QColor&)> commit;
+    ColorField* field = nullptr;
+    QLabel* preview = nullptr;
+    QLineEdit* hex = nullptr;
+    QSpinBox* channels[4]{};
+    bool updating = false;
+};
+
+} // namespace
+
 void selectEditorColor(const QColor& initial, QWidget* owner, const QString& title,
                        std::function<void(const QColor&)> onSelected, bool showAlpha)
 {
-    // A property editor can be rebuilt while the dialog is open. Keep the dialog
-    // on the window and bind delivery to the original editor's lifetime.
-    auto* dialog = new QColorDialog(initial, owner ? owner->window() : nullptr);
-    dialog->setAttribute(Qt::WA_DeleteOnClose);
-    dialog->setOption(QColorDialog::DontUseNativeDialog);
-    dialog->setOption(QColorDialog::ShowAlphaChannel, showAlpha);
-    dialog->setWindowTitle(title);
-    dialog->setProperty("editorWorkspace", true);
-    dialog->setObjectName(QStringLiteral("editorColorDialog"));
-    dialog->setWindowFlags(Qt::Dialog | Qt::FramelessWindowHint);
-    dialog->setAttribute(Qt::WA_StyledBackground, true);
-    applyRoundedCorners(dialog, 8);
-    dialog->ensurePolished();
-    dialog->layout()->setMenuBar(new FloatingWindowTitleBar(dialog, false));
-    QObject::connect(dialog, &QColorDialog::colorSelected, owner, std::move(onSelected));
-    QObject::connect(owner, &QObject::destroyed, dialog, &QDialog::reject);
-    dialog->open();
+    if (!owner || !onSelected) return;
+    auto* popup = new ColorPopup(owner, initial.isValid() ? initial : QColor(Qt::white),
+                                 title, showAlpha, std::move(onSelected));
+    popup->adjustSize();
+    const QRect screen = owner->screen()->availableGeometry().adjusted(6, 6, -6, -6);
+    QPoint pos = owner->mapToGlobal(QPoint(0, owner->height() + 4));
+    if (pos.y() + popup->height() > screen.bottom())
+        pos.setY(owner->mapToGlobal(QPoint()).y() - popup->height() - 4);
+    pos.setX(qMax(screen.left(), qMin(pos.x(), screen.right() - popup->width() + 1)));
+    pos.setY(qMax(screen.top(), qMin(pos.y(), screen.bottom() - popup->height() + 1)));
+    applyRoundedCorners(popup, 7);
+    popup->move(pos);
+    popup->show();
 }
 
 ads::CFloatingDockContainer* floatingWindowAncestor(QObject* object)

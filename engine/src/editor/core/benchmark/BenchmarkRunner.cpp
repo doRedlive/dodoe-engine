@@ -43,9 +43,9 @@ void BenchmarkRunner::tick(RuntimeBackend* backend)
     constexpr int kFramesPerTick = 4;
     const int step = std::min(kFramesPerTick, m_frames - m_done);
     for (int i = 0; i < step; ++i) {
-        backend->tickAtSafePoint();
+        if (!backend->tickAtSafePoint(/*allowDeferral=*/true)) break;
+        ++m_done;
     }
-    m_done += step;
     if (m_progress) {
         m_progress(m_done, m_frames);
     }

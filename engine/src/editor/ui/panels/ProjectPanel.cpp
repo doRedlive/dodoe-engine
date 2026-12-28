@@ -462,6 +462,8 @@ ProjectPanel::ProjectPanel(EditorWorkspaceContext& context, QWidget* parent)
     auto* createMenu = new QMenu(createButton);
     createMenu->addAction(tr("Folder"), this, &ProjectPanel::onNewFolder);
     createMenu->addAction(tr("Scene"), this, &ProjectPanel::onNewScene);
+    createMenu->addAction(tr("UI Document"), this, &ProjectPanel::onNewUIDocument);
+    createMenu->addAction(tr("UI Controller (Lua)"), this, [this]() { onCreateScript(QStringLiteral("ui")); });
     createMenu->addAction(tr("C# Script"), this, [this]() { onCreateScript(QStringLiteral("cs")); });
     createMenu->addAction(tr("Lua Script"), this, [this]() { onCreateScript(QStringLiteral("lua")); });
     createMenu->addAction(tr("Python Script"), this, [this]() { onCreateScript(QStringLiteral("py")); });
@@ -926,6 +928,8 @@ void ProjectPanel::openAssetMenu(const QStringList& paths, const QPoint& globalP
     }
     QMenu* createMenu = menu.addMenu(tr("Create"));
     QAction* newSceneAction = createMenu->addAction(tr("Scene"));
+    QAction* newUIAction = createMenu->addAction(tr("UI Document"));
+    QAction* newControllerAction = createMenu->addAction(tr("UI Controller (Lua)"));
     QAction* newFolderAction = createMenu->addAction(tr("Folder"));
     QAction* newScriptAction = createMenu->addAction(tr("C# Script"));
     QAction* newLuaScriptAction = createMenu->addAction(tr("Lua Script"));
@@ -975,6 +979,10 @@ void ProjectPanel::openAssetMenu(const QStringList& paths, const QPoint& globalP
         openAssets(paths);
     } else if (chosen == newSceneAction) {
         onNewScene();
+    } else if (chosen == newUIAction) {
+        onNewUIDocument();
+    } else if (chosen == newControllerAction) {
+        onCreateScript(QStringLiteral("ui"));
     } else if (chosen == newFolderAction) {
         onNewFolder();
     } else if (chosen == newScriptAction) {
@@ -1541,6 +1549,24 @@ void ProjectPanel::onNewScene()
     m_viewModel->createScene(dir, ToDodoeString(name.trimmed()));
 }
 
+void ProjectPanel::onNewUIDocument()
+{
+    bool ok = false;
+    auto name = requestEditorText(this, tr("New UI Document"), tr("Name"), QStringLiteral("MainMenu"), &ok).trimmed();
+    if (!ok || name.isEmpty()) return;
+    if (name.contains('/') || name.contains('\\') || name.contains(':') || name == "." || name == "..") {
+        QMessageBox::warning(this, tr("UI Document"), tr("Please enter a file name."));
+        return;
+    }
+    if (!name.endsWith(".doui", Qt::CaseInsensitive)) name += ".doui";
+    auto dir = selectedDirectory();
+    if (dir.empty()) dir = m_viewModel->root();
+    const String target = m_viewModel->writeTextAsset(dir, ToDodoeString(name),
+        R"({"controller":"","root":{"type":"Panel","id":"Canvas","size":[1280,720],"children":[]}})");
+    if (!target.empty()) emit assetOpenRequested(ToQString(target));
+    else QMessageBox::warning(this, tr("UI Document"), tr("Could not create the document."));
+}
+
 void ProjectPanel::onNewFolder()
 {
     bool ok = false;
@@ -1555,7 +1581,9 @@ void ProjectPanel::onNewFolder()
 
 QString ProjectPanel::loadScriptTemplate(const QString& language) const
 {
-    const QString templateName = language == QLatin1String("lua")
+    const QString templateName = language == QLatin1String("ui")
+        ? QStringLiteral("UIBehaviour.lua.mustache")
+        : language == QLatin1String("lua")
         ? QStringLiteral("CakeBehaviour.lua.mustache")
         : language == QLatin1String("py")
             ? QStringLiteral("CakeBehaviour.py.mustache")
@@ -1588,12 +1616,27 @@ void ProjectPanel::onCreateScript(const QString& language)
         dir = m_viewModel->root();
     }
     QString scriptTemplate = loadScriptTemplate(language);
+    if (language == QLatin1String("ui")) {
+        if (name.contains('/') || name.contains('\\') || name.contains(':') || name.contains('.')) {
+            QMessageBox::warning(this, tr("UI Controller"), tr("Enter a module name without a path or extension."));
+            return;
+        }
+        auto scripts = m_viewModel->root() / "Scripts";
+        const auto relative = dir.lexically_relative(scripts);
+        if (relative.empty() || *relative.begin() == "..") dir = scripts;
+        std::error_code ec;
+        std::filesystem::create_directories(dir, ec);
+        if (ec) {
+            QMessageBox::warning(this, tr("UI Controller"), tr("Could not create the Scripts folder."));
+            return;
+        }
+    }
     if (scriptTemplate.isEmpty()) {
         QMessageBox::warning(this, tr("New Script"),
                              tr("Could not load the script template."));
         return;
     }
-    const QString extension = language == QLatin1String("lua")
+    const QString extension = language == QLatin1String("lua") || language == QLatin1String("ui")
         ? QStringLiteral(".lua")
         : language == QLatin1String("py")
             ? QStringLiteral(".py")

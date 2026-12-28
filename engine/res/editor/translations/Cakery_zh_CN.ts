@@ -232,4 +232,11 @@
   <message><source>Arguments JSON:</source><translation>参数 JSON：</translation></message>
   <message><source>Invalid arguments JSON.</source><translation>参数 JSON 无效。</translation></message>
 </context>
+<context>
+  <name>SceneSurface</name>
+  <message><source>Single-threaded rendering</source><translation>单线程渲染</translation></message>
+  <message><source>Dedicated render thread</source><translation>独立渲染线程</translation></message>
+  <message><source>Frame Timings</source><translation>帧耗时</translation></message>
+  <message><source>Frame timings unavailable</source><translation>暂无帧耗时数据</translation></message>
+</context>
 </TS>

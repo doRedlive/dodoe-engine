@@ -58,6 +58,7 @@ private:
     void onGridContextMenu(const QPoint& pos);
     void openAssetMenu(const QStringList& paths, const QPoint& globalPos);
     void onNewScene();
+    void onNewUIDocument();
     void onNewFolder();
     void onCreateScript(const QString& language);
     QString loadScriptTemplate(const QString& language) const;

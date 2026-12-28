@@ -451,6 +451,11 @@ bool EditorSession::queryFrameStats(Json& out) const
     return m_backend->queryFrameStats(out);
 }
 
+bool EditorSession::queryLatestFrame(dodoe::FrameTelemetry& frame) const
+{
+    return m_backend && m_backend->queryLatestFrame(frame);
+}
+
 bool EditorSession::queryFps(int& out) const
 {
     out = 0;
@@ -582,7 +587,7 @@ void EditorSession::tick()
             m_backend->requestSceneSurfaceResize(m_pendingViewportMetrics);
             m_hasPendingViewportMetrics = false;
         }
-        m_backend->tickAtSafePoint();
+        m_backend->tickAtSafePoint(/*allowDeferral=*/true);
     }
 }
 
@@ -715,6 +720,11 @@ BackendStatus EditorSession::status() const
 String EditorSession::diagnostic() const
 {
     return m_backend ? m_backend->diagnostic() : "No editor backend is available.";
+}
+
+bool EditorSession::recentLogs(UInt64& revision, DynamicArray<BackendLogEntry>& entries) const
+{
+    return m_backend && m_backend->recentLogs(revision, entries);
 }
 
 bool EditorSession::listLogs(DynamicArray<BackendLogEntry>& entries) const

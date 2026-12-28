@@ -30,6 +30,7 @@
 #include "ui/common/DocumentRecovery.h"
 #include "ui/common/QtStringInterop.h"
 #include "core/document/EditorDocumentSerializer.h"
+#include "runtime/core/async/task_scheduler.h"
 #include "ui/common/EditorWorkspaceContext.h"
 #include "ui/common/EditorIcons.h"
 #include "core/document/EditorDocumentModel.h"
@@ -46,7 +47,10 @@
 #include "ui/inspector/EditorRemoteWidget.h"
 
 #include <algorithm>
+#include <chrono>
+#include <QDebug>
 #include <functional>
+#include <initializer_list>
 
 #include <DockAreaWidget.h>
 #include <DockAreaTitleBar.h>
@@ -65,6 +69,7 @@
 #include <QBoxLayout>
 #include <QCloseEvent>
 #include <QComboBox>
+#include <QCursor>
 #include <QByteArray>
 #include <QDir>
 #include <QDialog>
@@ -98,16 +103,18 @@
 #include <QScrollBar>
 #include <QScrollArea>
 #include <QScopedValueRollback>
+#include <QShortcut>
 #include <QSignalBlocker>
 #include <QStyle>
 #include <QGridLayout>
 #include <QTimer>
 #include <QToolBar>
 #include <QToolButton>
+#include <QToolTip>
 #include <QStandardPaths>
-#include <QStatusBar>
 #include <QUrl>
 #include <QVariant>
+#include <QVariantAnimation>
 #include <QStringList>
 #include <QVBoxLayout>
 #include <QWheelEvent>
@@ -147,8 +154,8 @@ QWidget* makeToolbarGroup(QWidget* parent)
     group->setObjectName(QStringLiteral("toolbarGroup"));
     group->setAttribute(Qt::WA_StyledBackground, true);
     auto* layout = new QHBoxLayout(group);
-    layout->setContentsMargins(2, 2, 2, 2);
-    layout->setSpacing(2);
+    layout->setContentsMargins(1, 1, 1, 1);
+    layout->setSpacing(1);
     return group;
 }
 
@@ -233,9 +240,9 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     ads::CDockManager::setConfigFlag(ads::CDockManager::AlwaysShowTabs, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::HideSingleCentralWidgetTitleBar, false);
     ads::CDockManager::setConfigFlag(ads::CDockManager::ActiveTabHasCloseButton, false);
-    ads::CDockManager::setConfigFlag(ads::CDockManager::AllTabsHaveCloseButton, true);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::AllTabsHaveCloseButton, false);
     ads::CDockManager::setConfigFlag(ads::CDockManager::MiddleMouseButtonClosesTab, true);
-    ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasCloseButton, true);
+    ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasCloseButton, false);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaCloseButtonClosesTab, true);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasUndockButton, false);
     ads::CDockManager::setConfigFlag(ads::CDockManager::DockAreaHasTabsMenuButton, true);
@@ -255,7 +262,7 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::AutoHideButtonCheckable, true);
     ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::AutoHideCloseOnOutsideMouseClick, true);
     m_dockManager = new ads::CDockManager(this);
-    m_dockManager->setContentsMargins(8, 8, 8, 8);
+    m_dockManager->setContentsMargins(4, 4, 4, 3);
     connect(m_dockManager, &ads::CDockManager::floatingWidgetCreated,
             this, &EditorWindow::setupFloatingDockWindow);
     connect(m_dockManager, &ads::CDockManager::dockAreaCreated,
@@ -271,8 +278,12 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
     createDocks();
     createPanels();
     registerViews();
+    setupDrawers();
     createWindowMenu();
-    createStatusBar();
+    auto* maximizeShortcut = new QShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space), this);
+    maximizeShortcut->setAutoRepeat(false);
+    connect(maximizeShortcut, &QShortcut::activated, this, &EditorWindow::toggleMaximizeActiveView);
+
     const QString safeName = QApplication::applicationName().toLower().replace(
         QRegularExpression(QStringLiteral("[^a-z0-9]+")), QStringLiteral("_"));
     m_layoutController = create_scope<EditorLayoutController>(m_dockManager, safeName);
@@ -353,9 +364,8 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
                                                                  : ConsoleLogLevel::Info,
                                   message, QStringLiteral("Scripts"));
             }
-            if (m_consoleDock) {
-                m_consoleDock->toggleView(true);
-            }
+            // Background diagnostics update counts without opening a drawer
+            // or stealing the active script tab.
         });
 
     m_context.confirmUnsavedChanges = [this]() { return promptUnsavedChanges(); };
@@ -371,6 +381,7 @@ EditorWindow::EditorWindow(EditorWorkspaceContext& context, QWidget* parent)
 
 EditorWindow::~EditorWindow()
 {
+    finishDraftWrite();
     m_context.confirmUnsavedChanges = {};
     qApp->removeEventFilter(this);
     if (m_layoutAutosaveTimer) {
@@ -397,9 +408,23 @@ void EditorWindow::createMenus()
         if (!path.isEmpty()) enterWorkspace(path);
     });
 
-    auto* save = file->addAction(tr("Save Scene"));
+    auto* save = file->addAction(tr("Save"));
     save->setShortcut(configuredShortcut("scene.save", QKeySequence(QKeySequence::Save)));
     connect(save, &QAction::triggered, this, [this]() {
+        // Route Save to a focused property sheet or the active asset tab.
+        const auto* focus = focusWidget();
+        auto* sheet = focus;
+        while (sheet && sheet->objectName() != QStringLiteral("assetProperties"))
+            sheet = sheet->parentWidget();
+        for (auto* editor : m_assetEditors) {
+            if (!editor) continue;
+            if ((sheet && sheet->property("assetPath").toString() == editor->assetPath())
+                || (!sheet && editor->isVisible() && focus && editor->isAncestorOf(focus))) {
+                if (editor->isEnabled() && editor->isDirty() && !editor->save())
+                    QMessageBox::warning(this, tr("Save Asset"), ToQString(editor->viewModel()->lastError()));
+                return;
+            }
+        }
         if (!m_shellViewModel->hasDocument()) {
             return;
         }
@@ -438,7 +463,9 @@ void EditorWindow::createMenus()
         if (!m_context.session().setStartScene(ToDodoeString(path))) {
             QMessageBox::warning(this, tr("Set Start Scene"),
                 tr("Choose a saved scene inside this project's Assets/Scenes folder while in Edit mode."));
-        } else statusBar()->showMessage(tr("Start scene: %1").arg(path), 5000);
+            return;
+        }
+        QToolTip::showText(QCursor::pos(), tr("Start scene: %1").arg(path), this, QRect(), 3000);
     });
     auto* useCurrentScene = file->addAction(tr("Use Current Scene as Start Scene"));
     connect(useCurrentScene, &QAction::triggered, this, [this]() {
@@ -449,7 +476,8 @@ void EditorWindow::createMenus()
                 tr("Save the current scene inside Assets/Scenes first, then set it as the start scene in Edit mode."));
             return;
         }
-        statusBar()->showMessage(tr("Start scene: %1").arg(ToQString(model.path().string())), 5000);
+        QToolTip::showText(QCursor::pos(), tr("Start scene: %1").arg(ToQString(model.path().string())),
+                           this, QRect(), 3000);
     });
     file->addSeparator();
     auto* back = file->addAction(tr("Return to Project Manager"));
@@ -603,11 +631,6 @@ void EditorWindow::createWindowMenu()
     m_layoutMenu = m_windowMenu->addMenu(tr("Layout"));
     connect(m_layoutMenu, &QMenu::aboutToShow, this, &EditorWindow::refreshLayoutMenu);
 
-    m_maximizeViewAction = m_windowMenu->addAction(tr("Maximize View"));
-    m_maximizeViewAction->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_Space));
-    connect(m_maximizeViewAction, &QAction::triggered, this, &EditorWindow::toggleMaximizeActiveView);
-    m_windowMenu->addSeparator();
-
     m_themeMenu = m_windowMenu->addMenu(tr("Theme"));
     const StaticArray<Pair<const char*, const char*>, 3> themeChoices = {{
         {"cakery-light", QT_TR_NOOP("Light")},
@@ -642,22 +665,19 @@ void EditorWindow::createWindowMenu()
 
 void EditorWindow::populatePanelMenus()
 {
-    const StaticArray<ads::CDockWidget*, 12> panelDocks = {
-        m_hierarchyDock, m_inspectorDock, m_projectDock, m_consoleDock,
-        m_terminalDock, m_historyDock, m_workflowDock, m_gameSettingsDock,
-        m_engineSettingsDock, m_tilePaletteDock, m_tileLayersDock, m_scriptDock,
-    };
-    QList<QAction*> toggleActions;
-    for (ads::CDockWidget* dock : panelDocks) {
-        if (!dock) {
-            continue;
-        }
-        setupPanelToggle(dock);
-        toggleActions.push_back(dock->toggleViewAction());
-    }
     if (m_windowMenu && m_themeMenu) {
-        m_windowMenu->insertActions(m_themeMenu->menuAction(), toggleActions);
-        m_windowMenu->insertSeparator(m_themeMenu->menuAction());
+        const auto addSection = [this](std::initializer_list<ads::CDockWidget*> docks) {
+            for (auto* dock : docks) {
+                if (!dock) continue;
+                setupPanelToggle(dock);
+                m_windowMenu->insertAction(m_themeMenu->menuAction(), dock->toggleViewAction());
+            }
+            m_windowMenu->insertSeparator(m_themeMenu->menuAction());
+        };
+        addSection({m_hierarchyDock, m_inspectorDock, m_projectDock});
+        addSection({m_scriptDock, m_explorerDock, m_outlineDock, m_problemsDock});
+        addSection({m_consoleDock, m_historyDock, m_workflowDock, m_terminalDock});
+        addSection({m_tilePaletteDock, m_tileLayersDock, m_gameSettingsDock, m_engineSettingsDock});
     }
     if (m_settingsMenu) {
         if (m_gameSettingsDock) m_settingsMenu->addAction(m_gameSettingsDock->toggleViewAction());
@@ -824,6 +844,9 @@ void EditorWindow::registerViews()
     addTool(QStringLiteral("hierarchy"), tr("Hierarchy"), m_hierarchyDock);
     addTool(QStringLiteral("inspector"), tr("Inspector"), m_inspectorDock);
     addTool(QStringLiteral("project"), tr("Project"), m_projectDock);
+    addTool(QStringLiteral("scriptExplorer"), tr("Script Explorer"), m_explorerDock);
+    addTool(QStringLiteral("scriptOutline"), tr("Outline"), m_outlineDock);
+    addTool(QStringLiteral("problems"), tr("Problems"), m_problemsDock);
     addTool(QStringLiteral("console"), tr("Console"), m_consoleDock);
     addTool(QStringLiteral("terminal"), tr("Terminal"), m_terminalDock);
     addTool(QStringLiteral("history"), tr("History"), m_historyDock);
@@ -840,7 +863,7 @@ void EditorWindow::registerViews()
     script.closable = true;
     script.movable = true;
     script.floatable = true;
-    script.pinnable = true;
+    script.pinnable = false;
     script.autoHideable = false;
     script.maximizable = true;
     registerView(script, m_scriptDock);
@@ -917,29 +940,27 @@ void EditorWindow::showTabContextMenu(ads::CDockWidget* dock, const QPoint& glob
         : nullptr;
 
     QMenu menu(this);
-    const bool isMaximized = !m_maximizedViewId.isEmpty() && m_maximizedViewId == viewId;
-
-    auto* maximizeAction = menu.addAction(isMaximized ? tr("Restore View") : tr("Maximize View"));
-    maximizeAction->setEnabled(!descriptor || descriptor->maximizable);
-    connect(maximizeAction, &QAction::triggered, this, [this, viewId]() {
-        if (viewId.isEmpty()) {
-            toggleMaximizeActiveView();
-        } else {
-            toggleMaximizeView(viewId);
-        }
-    });
-
     if (!viewId.isEmpty() && isAutoHideAvailable(viewId)
         && dock->features().testFlag(ads::CDockWidget::DockWidgetPinnable)) {
-        auto* autoHideAction = menu.addAction(tr("Auto Hide"));
+        auto* autoHideAction = menu.addAction(dock->isAutoHide() ? tr("Pin") : tr("Auto Hide"));
         connect(autoHideAction, &QAction::triggered, this, [this, viewId]() {
             toggleAutoHideView(viewId);
         });
+        auto* edge = menu.addMenu(tr("Move to Drawer"));
+        const auto addEdge = [dock, edge](const QString& name, ads::SideBarLocation location) {
+            edge->addAction(name, dock, [dock, location]() {
+                dock->setPreferredAutoHideSideBarLocation(location);
+                dock->setAutoHide(true, location);
+            });
+        };
+        addEdge(tr("Left"), ads::SideBarLeft);
+        addEdge(tr("Right"), ads::SideBarRight);
+        addEdge(tr("Bottom"), ads::SideBarBottom);
     }
 
     const bool closable = !descriptor || descriptor->closable;
     if (closable) {
-        menu.addSeparator();
+        if (!menu.isEmpty()) menu.addSeparator();
         auto* closeAction = menu.addAction(tr("Close"));
         connect(closeAction, &QAction::triggered, this, [this, dock, viewId]() {
             if (!viewId.isEmpty()) {
@@ -1030,9 +1051,6 @@ bool EditorWindow::openView(const QString& viewId)
     }
     dock->toggleView(true);
     dock->setAsCurrentTab();
-    if (auto* autoHide = dock->autoHideDockContainer()) {
-        autoHide->collapseView(false);
-    }
     dock->raise();
     QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
     return true;
@@ -1086,6 +1104,7 @@ bool EditorWindow::closeView(const QString& viewId)
             m_viewRegistry->unregisterView(viewId);
         }
         dock->deleteDockWidget();
+        if (m_inspector) m_inspector->refresh();
     }
     QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
     return true;
@@ -1098,24 +1117,37 @@ bool EditorWindow::openAssetEditor(const QString& path)
     }
     // Asset edits bypass the document command path, so block them explicitly while Play is active.
     if (m_shellViewModel && m_shellViewModel->playState() != PlayState::Edit) {
-        statusBar()->showMessage(tr("Stop Play Mode before editing assets."), 2500);
+        QToolTip::showText(QCursor::pos(), tr("Stop Play Mode before editing assets."), this, QRect(), 2500);
         return false;
     }
     const QString viewId = m_assetEditorRegistry->viewIdForPath(path);
     if (m_viewDocks.contains(viewId)) {
         return openView(viewId);
     }
-    AssetEditorPanel* editor = m_assetEditorRegistry->createEditor(path, m_context, nullptr);
+    auto* editor = assetEditorFor(path);
     if (!editor) {
         return false;
     }
+    editor->ensureEditor();
     const QString title = QFileInfo(path).fileName();
     ads::CDockWidget* dock = openDocumentTab(viewId, title, QString(), editor);
-    if (!dock) {
-        delete editor;
-        return false;
-    }
+    if (!dock) return false;
+    editor->show();
+    setDocumentDirty(viewId, editor->isDirty());
+    return true;
+}
+
+AssetEditorPanel* EditorWindow::assetEditorFor(const QString& path)
+{
+    if (!m_assetEditorRegistry->hasEditorForPath(path) || !QFileInfo(path).isFile()) return nullptr;
+    const auto viewId = m_assetEditorRegistry->viewIdForPath(path);
+    if (auto* existing = m_assetEditors.value(viewId, nullptr)) return existing;
+    auto* editor = m_assetEditorRegistry->createEditor(path, m_context, this);
+    if (!editor) return nullptr;
+    editor->hide();
+    editor->setEnabled(m_shellViewModel->playState() == PlayState::Edit);
     m_assetEditors.insert(viewId, editor);
+    connect(editor, &AssetEditorPanel::openRequested, this, [this, path]() { openAssetEditor(path); });
     connect(editor, &AssetEditorPanel::dirtyChanged, this, [this, viewId](bool dirty) {
         setDocumentDirty(viewId, dirty);
     });
@@ -1125,8 +1157,31 @@ bool EditorWindow::openAssetEditor(const QString& path)
             m_projectPanel->refresh();
         }
     });
-    statusBar()->showMessage(tr("Opened %1").arg(title), 2000);
-    return true;
+    return editor;
+}
+
+QWidget* EditorWindow::assetProperties(const QString& path, QWidget* parent)
+{
+    auto* editor = assetEditorFor(path);
+    if (!editor) return nullptr;
+    const QString id = m_assetEditorRegistry->viewIdForPath(path);
+    auto* box = editor->createInspector(parent);
+    box->setObjectName(QStringLiteral("assetProperties"));
+    box->setProperty("assetPath", editor->assetPath());
+    box->setEnabled(m_shellViewModel->playState() == PlayState::Edit);
+    // Inspector rebuilds can overlap until the next event turn. Only evict
+    // a clean, tabless editor when its last property sheet goes away.
+    editor->setProperty("propertySheets", editor->property("propertySheets").toInt() + 1);
+    connect(box, &QObject::destroyed, this, [this, id, editor]() {
+        if (m_assetEditors.value(id) != editor) return;
+        const int count = editor->property("propertySheets").toInt() - 1;
+        editor->setProperty("propertySheets", count);
+        if (!count && !editor->isDirty() && !m_viewDocks.contains(id)) {
+            m_assetEditors.remove(id);
+            editor->deleteLater();
+        }
+    });
+    return box;
 }
 
 void EditorWindow::hideView(const QString& viewId)
@@ -1162,9 +1217,18 @@ void EditorWindow::setLayoutMode(WorkspaceLayoutMode mode)
     if (m_layoutMode == mode) {
         return;
     }
+    if (!m_maximizedViewId.isEmpty()) restoreMaximizedView();
     m_layoutMode = mode;
     m_currentPresetName.clear();
     applyLayoutModeCapabilities();
+    if (mode == WorkspaceLayoutMode::Collapsible) {
+        setupDrawers();
+    } else {
+        for (auto* dock : {m_hierarchyDock, m_inspectorDock, m_consoleDock})
+            if (!dock->isClosed()) dock->setAsCurrentTab();
+    }
+    m_scriptWorkspaceActive = false;
+    syncScriptWorkspace();
     if (m_console) {
         m_console->append(ConsoleLogLevel::Info,
             mode == WorkspaceLayoutMode::Collapsible
@@ -1183,6 +1247,9 @@ void EditorWindow::applyLayoutModeCapabilities()
     const auto applyToDock = [collapsible](ads::CDockWidget* dock, bool pinnable) {
         if (!dock) {
             return;
+        }
+        if (auto* drawer = dock->autoHideDockContainer()) {
+            dock->setPreferredAutoHideSideBarLocation(drawer->sideBarLocation());
         }
         if (!collapsible && dock->isAutoHide()) {
             if (ads::CDockAreaWidget* area = dock->dockAreaWidget()) {
@@ -1305,7 +1372,6 @@ void EditorWindow::maximizeView(const QString& viewId)
     target->raise();
     m_maximizedViewId = viewId;
     m_inWorkspaceStateApply = false;
-    updateMaximizeViewAction();
     updateViewportHostGeometry();
     QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
 }
@@ -1324,86 +1390,43 @@ void EditorWindow::restoreMaximizedView()
         m_inWorkspaceStateApply = false;
         applyLayoutModeCapabilities();
     }
-    updateMaximizeViewAction();
     updateViewportHostGeometry();
     QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
 }
 
 void EditorWindow::setupDockAreaTitleBar(ads::CDockAreaWidget* area)
 {
-    if (!area || area->property("cakeryMaximizeButtonInstalled").toBool()) {
+    if (!area || area->property("cakeryDockAreaConfigured").toBool()) {
         return;
     }
     ads::CDockAreaTitleBar* titleBar = area->titleBar();
     if (!titleBar) {
         return;
     }
-    area->setProperty("cakeryMaximizeButtonInstalled", true);
-    auto* button = new QToolButton(titleBar);
-    button->setObjectName(QStringLiteral("dockAreaMaximizeButton"));
-    button->setIcon(editorThemedIcon(QStringLiteral("maximize-2.svg")));
-    button->setIconSize(QSize(12, 12));
-    button->setToolTip(tr("Maximize View"));
-    button->setAutoRaise(true);
-    button->setProperty("cakeryDockArea", QVariant::fromValue<qulonglong>(
-        static_cast<qulonglong>(reinterpret_cast<quintptr>(area))));
-
-    int insertIndex = -1;
-    if (ads::CTitleBarButton* closeButton = titleBar->button(ads::TitleBarButtonClose)) {
-        insertIndex = titleBar->indexOf(closeButton);
-    }
-    titleBar->insertWidget(insertIndex, button);
-
-    connect(button, &QToolButton::clicked, this, [this, area]() {
-        ads::CDockWidget* current = area ? area->currentDockWidget() : nullptr;
-        const QString viewId = viewIdForDock(current);
-        if (!viewId.isEmpty()) {
-            toggleMaximizeView(viewId);
-        } else if (!m_maximizedViewId.isEmpty()) {
-            restoreMaximizedView();
-        } else {
-            maximizeView(QStringLiteral("scene"));
+    area->setProperty("cakeryDockAreaConfigured", true);
+    applyRoundedCorners(area, 8);
+    // The edge tab already names an open drawer. Keep the title bar's
+    // drag area and pin controls, without repeating the same text.
+    titleBar->autoHideTitleLabel()->setFixedWidth(0);
+    // Keep the real draggable tabs below bottom tools. Mixed groups and
+    // floating windows retain the standard title bar at the top.
+    const auto syncTabs = [area]() {
+        auto* layout = qobject_cast<QBoxLayout*>(area->layout());
+        if (!layout) return;
+        const auto docks = area->openedDockWidgets();
+        bool bottom = !docks.isEmpty() && !area->isAutoHide();
+        for (const auto* dock : docks) {
+            if (dock->preferredAutoHideSideBarLocation() != ads::SideBarBottom
+                || dock->isInFloatingContainer()) {
+                bottom = false;
+                break;
+            }
         }
-    });
-    connect(area, &ads::CDockAreaWidget::currentChanged, button, [this, button, area](int) {
-        if (!area || !button) {
-            return;
-        }
-        const QString viewId = viewIdForDock(area->currentDockWidget());
-        const bool maximized = !viewId.isEmpty() && m_maximizedViewId == viewId;
-        button->setIcon(editorThemedIcon(maximized ? QStringLiteral("minimize-2.svg")
-                                                    : QStringLiteral("maximize-2.svg")));
-        button->setToolTip(maximized ? tr("Restore View") : tr("Maximize View"));
-    });
-}
-
-void EditorWindow::updateDockAreaMaximizeButtons()
-{
-    const QList<QToolButton*> buttons = findChildren<QToolButton*>(
-        QStringLiteral("dockAreaMaximizeButton"));
-    for (QToolButton* button : buttons) {
-        if (!button) {
-            continue;
-        }
-        const qulonglong rawArea = button->property("cakeryDockArea").value<qulonglong>();
-        auto* area = reinterpret_cast<ads::CDockAreaWidget*>(static_cast<quintptr>(rawArea));
-        if (!area) {
-            continue;
-        }
-        const QString viewId = viewIdForDock(area->currentDockWidget());
-        const bool maximized = !viewId.isEmpty() && m_maximizedViewId == viewId;
-        button->setIcon(editorThemedIcon(maximized ? QStringLiteral("minimize-2.svg")
-                                                    : QStringLiteral("maximize-2.svg")));
-        button->setToolTip(maximized ? tr("Restore View") : tr("Maximize View"));
-    }
-}
-
-void EditorWindow::updateMaximizeViewAction()
-{
-    if (m_maximizeViewAction) {
-        m_maximizeViewAction->setText(m_maximizedViewId.isEmpty() ? tr("Maximize View") : tr("Restore View"));
-    }
-    updateDockAreaMaximizeButtons();
+        layout->setDirection(bottom ? QBoxLayout::BottomToTop : QBoxLayout::TopToBottom);
+    };
+    connect(area, &ads::CDockAreaWidget::currentChanged, area, syncTabs, Qt::QueuedConnection);
+    connect(area, &ads::CDockAreaWidget::viewToggled, area, syncTabs, Qt::QueuedConnection);
+    connect(m_dockManager, &ads::CDockManager::stateRestored, area, syncTabs, Qt::QueuedConnection);
 }
 
 ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QString& title,
@@ -1435,7 +1458,7 @@ ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QSt
     descriptor.closable = true;
     descriptor.movable = true;
     descriptor.floatable = true;
-    descriptor.pinnable = true;
+    descriptor.pinnable = false;
     descriptor.autoHideable = false;
     descriptor.maximizable = true;
     registerView(descriptor, dock);
@@ -1483,8 +1506,8 @@ void EditorWindow::populateLayoutMenu(QMenu* menu)
 
     auto* defaultLayoutAction = menu->addAction(tr("Default Layout"));
     connect(defaultLayoutAction, &QAction::triggered, this, [this]() {
-        setLayoutMode(WorkspaceLayoutMode::Classic);
-        m_currentPresetName.clear();
+        if (!m_maximizedViewId.isEmpty()) restoreMaximizedView();
+        m_layoutMode = WorkspaceLayoutMode::Collapsible;
         resetLayout();
     });
 
@@ -1551,7 +1574,7 @@ void EditorWindow::saveLayoutPresetAs()
         return;
     }
     m_currentPresetName = name;
-    statusBar()->showMessage(tr("Layout saved: %1").arg(name), 3000);
+    QToolTip::showText(QCursor::pos(), tr("Layout saved: %1").arg(name), this, QRect(), 3000);
 }
 
 bool EditorWindow::loadLayoutPreset(const QString& name)
@@ -1584,7 +1607,7 @@ void EditorWindow::restoreWorkspaceLayout()
     if (m_layoutController->loadLast(adsState, maximizedView, mode)) {
         applyWorkspaceLayoutState(adsState, maximizedView, mode);
     } else {
-        m_layoutMode = WorkspaceLayoutMode::Classic;
+        m_layoutMode = WorkspaceLayoutMode::Collapsible;
         applyLayoutModeCapabilities();
     }
     m_lastSavedWorkspaceState = captureWorkspaceAdsState();
@@ -1622,6 +1645,9 @@ void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const Q
     m_inWorkspaceStateApply = true;
     m_maximizedViewId.clear();
     m_preMaximizeState.clear();
+    m_scriptWorkspaceActive = false;
+    m_previousLeft.clear();
+    m_previousRight.clear();
     m_layoutMode = mode;
     ads::CDockManager::setAutoHideConfigFlag(ads::CDockManager::DockAreaHasAutoHideButton,
                                              mode == WorkspaceLayoutMode::Collapsible);
@@ -1632,7 +1658,7 @@ void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const Q
         if (m_layoutController) {
             const QByteArray defaultState = m_layoutController->defaultState();
             if (!defaultState.isEmpty() && adsState != defaultState) {
-                applyWorkspaceLayoutState(defaultState, QString(), WorkspaceLayoutMode::Classic);
+                applyWorkspaceLayoutState(defaultState, QString(), WorkspaceLayoutMode::Collapsible);
             } else if (!defaultState.isEmpty()) {
                 m_inWorkspaceStateApply = true;
                 m_layoutMode = WorkspaceLayoutMode::Classic;
@@ -1644,10 +1670,22 @@ void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const Q
             }
         }
         applyLayoutModeCapabilities();
-        updateMaximizeViewAction();
         return;
     }
 
+    // Layouts saved before the script tools existed have no areas for them.
+    const auto restoreTool = [this](ads::CDockWidget* dock, ads::CDockWidget* anchor,
+                                    ads::DockWidgetArea edge) {
+        if (dock->dockAreaWidget()) return;
+        if (anchor->dockAreaWidget() && !anchor->isAutoHide())
+            m_dockManager->addDockWidgetTabToArea(dock, anchor->dockAreaWidget());
+        else
+            m_dockManager->addDockWidget(edge, dock);
+        dock->toggleView(false);
+    };
+    restoreTool(m_explorerDock, m_hierarchyDock, ads::LeftDockWidgetArea);
+    restoreTool(m_outlineDock, m_inspectorDock, ads::RightDockWidgetArea);
+    restoreTool(m_problemsDock, m_consoleDock, ads::BottomDockWidgetArea);
     applyLayoutModeCapabilities();
     if (!maximizedView.isEmpty()) {
         const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(maximizedView) : nullptr;
@@ -1655,9 +1693,11 @@ void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const Q
             maximizeView(maximizedView);
         }
     }
-    updateMaximizeViewAction();
     updateWorkspaceTabTitles();
-    QTimer::singleShot(0, this, [this]() { updateViewportHostGeometry(); });
+    QTimer::singleShot(0, this, [this]() {
+        syncScriptWorkspace();
+        updateViewportHostGeometry();
+    });
 }
 
 void EditorWindow::updateViewportHostGeometry()
@@ -1695,11 +1735,6 @@ void EditorWindow::updateViewportHostGeometry()
                            fitWidth, fitHeight);
         }
     }
-    // Leave a 2px gutter for the play-state border painted on the placeholder.
-    if (m_shellViewModel->playState() != PlayState::Edit
-        && target.width() > 6 && target.height() > 6) {
-        target.adjust(2, 2, -2, -2);
-    }
     const QPoint topLeft = placeholder->mapTo(this, QPoint(0, 0));
     const QRect hostRect(topLeft.x() + target.x(), topLeft.y() + target.y(),
                          qMax(1, target.width()), qMax(1, target.height()));
@@ -1711,6 +1746,34 @@ void EditorWindow::updateViewportHostGeometry()
         m_sceneSurface->show();
     }
     m_sceneSurface->raise();
+    updateViewportMask();
+}
+
+// The native render surface is a sibling of the ADS host. Carve out exposed
+// drawers so that both painting and hit testing reach the tool underneath.
+void EditorWindow::updateViewportMask()
+{
+    if (!m_sceneSurface || !m_sceneSurface->isVisible() || !m_dockManager || !m_sceneDock) return;
+    const QRect surface = m_sceneSurface->geometry();
+    QRegion visible(surface);
+    // The native surface is not a child of the masked dock area.
+    if (auto* area = m_sceneDock->dockAreaWidget(); area && !area->mask().isEmpty()
+        && area->window() == this) {
+        visible &= area->mask().translated(area->mapTo(this, QPoint()));
+    }
+    for (auto* drawer : m_dockManager->autoHideWidgets()) {
+        if (!drawer->isVisible() || drawer->window() != this) continue;
+        const auto region = drawer->mask().isEmpty() ? QRegion(drawer->rect()) : drawer->mask();
+        visible -= region.translated(drawer->mapTo(this, QPoint()));
+    }
+    if (visible == QRegion(surface)) {
+        if (!m_sceneSurface->mask().isEmpty()) m_sceneSurface->clearMask();
+    } else {
+        // An empty QWidget mask means unrestricted, even on full occlusion.
+        const QRegion clip = visible.isEmpty() ? QRegion(-2, -2, 1, 1)
+                                              : visible.translated(-surface.topLeft());
+        if (clip != m_sceneSurface->mask()) m_sceneSurface->setMask(clip);
+    }
 }
 
 void EditorWindow::setViewportPresentation(bool gameView)
@@ -1772,6 +1835,17 @@ void EditorWindow::saveWorkspaceNow()
     }
 }
 
+void EditorWindow::finishDraftWrite()
+{
+    if (!m_draftWrite.valid()) return;
+    try {
+        if (m_draftWrite.get()) return;
+    } catch (const std::exception& error) {
+        qWarning() << "Draft autosave failed:" << error.what();
+    }
+    m_draftRevision.reset(); // Retry on the next timer even without another edit.
+}
+
 void EditorWindow::maybeAutoSaveDraft()
 {
     if (!m_documentRecovery || !m_shellViewModel || m_suppressDraftCleanup) {
@@ -1789,10 +1863,21 @@ void EditorWindow::maybeAutoSaveDraft()
     if (projectRoot.isEmpty() || documentPath.isEmpty()) {
         return;
     }
+    if (m_draftWrite.valid() &&
+        m_draftWrite.wait_for(std::chrono::seconds(0)) != std::future_status::ready) {
+        return;
+    }
+    finishDraftWrite();
+    if (m_draftRevision == model.revision()) return;
     try {
-        const Json document = EditorDocumentSerializer::toJson(model.document());
-        m_documentRecovery->saveDraft(projectRoot, documentPath, document);
-    } catch (const std::exception&) {
+        // Take an owning snapshot here. The worker must never access the live model or Qt widgets.
+        m_draftWrite = dodoe::TaskScheduler::Self().async(
+            [recovery = *m_documentRecovery, projectRoot, documentPath, snapshot = model.document()] {
+                return recovery.saveDraft(projectRoot, documentPath, EditorDocumentSerializer::toJson(snapshot));
+            });
+        m_draftRevision = model.revision();
+    } catch (const std::exception& error) {
+        qWarning() << "Could not schedule draft autosave:" << error.what();
     }
 }
 
@@ -1809,6 +1894,9 @@ void EditorWindow::maybeClearDraft()
 
 void EditorWindow::removeCurrentDraft()
 {
+    // A late QSaveFile commit must not recreate a discarded draft.
+    finishDraftWrite();
+    m_draftRevision.reset();
     if (!m_documentRecovery || !m_shellViewModel) {
         return;
     }
@@ -1901,6 +1989,13 @@ void EditorWindow::createTitleBar()
     m_projectLabel->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
     m_projectLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
     titleBarLayout->addWidget(m_projectLabel);
+    m_sceneLabel = new ads::CElidingLabel(m_titleBar);
+    m_sceneLabel->setObjectName(QStringLiteral("workspaceSceneName"));
+    m_sceneLabel->setElideMode(Qt::ElideMiddle);
+    m_sceneLabel->setMinimumWidth(0);
+    m_sceneLabel->setMaximumWidth(260);
+    m_sceneLabel->setAttribute(Qt::WA_TransparentForMouseEvents);
+    titleBarLayout->addWidget(m_sceneLabel);
 
     auto* minButton = new QToolButton(m_titleBar);
     minButton->setObjectName(QStringLiteral("windowMinButton"));
@@ -2048,7 +2143,7 @@ void EditorWindow::createToolbar()
     m_editorToolbar->setMovable(false);
     m_editorToolbar->setFloatable(false);
     m_editorToolbar->setIconSize(QSize(16, 16));
-    m_editorToolbar->setMinimumHeight(44);
+    m_editorToolbar->setMinimumHeight(36);
 
     // Native insets keep the end widgets clear of the frameless window edges.
     const auto addInset = [this]() {
@@ -2131,10 +2226,11 @@ void EditorWindow::createToolbar()
     snapMenuButton->setMenu(snapMenu);
     m_editorToolbar->addWidget(snapGroup);
 
-    // Keep the play controls near the visual center between two expanding spacers.
+    // The runtime group is positioned independently of the tool widths.
     m_editorToolbar->addWidget(makeToolbarSpacer(m_editorToolbar));
 
     auto* playGroup = makeToolbarGroup(m_editorToolbar);
+    playGroup->setObjectName(QStringLiteral("runtimeGroup"));
     struct RuntimeButton {
         QString tooltip;
         QString icon;
@@ -2144,7 +2240,7 @@ void EditorWindow::createToolbar()
     const RuntimeButton runtimeButtons[] = {
         {tr("Play (F5)"), QStringLiteral("play.svg"), PlayAction::Play, "play"},
         {tr("Pause (F6)"), QStringLiteral("pause.svg"), PlayAction::Pause, "pause"},
-        {tr("Step (F10)"), QStringLiteral("chevron-right.svg"), PlayAction::Step, "step"},
+        {tr("Step (F10)"), QStringLiteral("step-forward.svg"), PlayAction::Step, "step"},
         {tr("Restart (Ctrl+F5)"), QStringLiteral("refresh-ccw.svg"), PlayAction::Restart, "restart"},
         {tr("Stop (Shift+F5)"), QStringLiteral("square.svg"), PlayAction::Stop, "stop"},
     };
@@ -2153,11 +2249,11 @@ void EditorWindow::createToolbar()
         button->setObjectName(QStringLiteral("runtimeToolButton"));
         button->setProperty("runtimeCommand", QString::fromLatin1(runtimeButton.name));
         button->setIcon(editorThemedIcon(runtimeButton.icon));
-        button->setCheckable(true);
+        button->setCheckable(runtimeButton.action == PlayAction::Play || runtimeButton.action == PlayAction::Pause);
         button->setFocusPolicy(Qt::NoFocus);
         button->setAccessibleName(runtimeButton.tooltip);
         button->setIconSize(QSize(18, 18));
-        button->setFixedSize(34, 34);
+        button->setFixedSize(30, 28);
         button->setAutoRaise(true);
         button->setToolTip(runtimeButton.tooltip);
         connect(button, &QToolButton::clicked, this, [this, action = runtimeButton.action]() {
@@ -2197,9 +2293,8 @@ void EditorWindow::createToolbar()
         }
         addGroupWidget(playGroup, button);
     }
-    m_editorToolbar->addWidget(playGroup);
-
-    m_editorToolbar->addWidget(makeToolbarSpacer(m_editorToolbar));
+    playGroup->adjustSize();
+    playGroup->show();
 
     // Right side: layout menu and settings menu.
     m_toolbarLayoutMenu = new QMenu(this);
@@ -2249,40 +2344,12 @@ void EditorWindow::createToolbar()
 
 void EditorWindow::showInspector()
 {
-    if (!m_inspectorDock) return;
+    if (!m_inspectorDock || m_inspectorDock->isVisible()) return;
+    if (m_inspectorDock->isAutoHide() && m_projectDock && m_projectDock->isAutoHide()
+        && m_projectDock->isVisible()) return;
     m_inspectorDock->toggleView(true);
     m_inspectorDock->setAsCurrentTab();
     if (m_inspectorDock->isInFloatingContainer()) m_inspectorDock->window()->raise();
-    if (auto* autoHide = m_inspectorDock->autoHideDockContainer()) {
-        autoHide->collapseView(false);
-    }
-}
-
-void EditorWindow::createStatusBar()
-{
-    auto* bar = statusBar();
-    bar->setObjectName(QStringLiteral("workspaceStatusBar"));
-    bar->setSizeGripEnabled(false);
-    m_runtimeStatus = new QLabel(bar);
-    m_runtimeStatus->setObjectName(QStringLiteral("workspaceRuntimeStatus"));
-    bar->addPermanentWidget(m_runtimeStatus);
-    auto* counts = new QToolButton(bar);
-    counts->setObjectName(QStringLiteral("workspaceLogCounts"));
-    counts->setToolTip(tr("Open Console"));
-    const auto updateCounts = [counts](int warnings, int errors) {
-        counts->setText(tr("%1 warnings  /  %2 errors").arg(warnings).arg(errors));
-        counts->setProperty("severity", errors > 0 ? QStringLiteral("error")
-            : warnings > 0 ? QStringLiteral("warning") : QStringLiteral("none"));
-        counts->style()->unpolish(counts);
-        counts->style()->polish(counts);
-    };
-    connect(m_console, &ConsolePanel::messageCountsChanged, counts, updateCounts);
-    updateCounts(m_console->warningCount(), m_console->errorCount());
-    connect(counts, &QToolButton::clicked, this, [this]() {
-        m_consoleDock->toggleView(true);
-        m_consoleDock->raise();
-    });
-    bar->addPermanentWidget(counts);
 }
 
 void EditorWindow::toggleMaximize()
@@ -2307,6 +2374,9 @@ void EditorWindow::updateMaximizeButton()
 
 void EditorWindow::changeEvent(QEvent* event)
 {
+    if (event->type() == QEvent::WindowStateChange && m_safePointTimer && !isMinimized()) {
+        m_safePointTimer->setInterval(16);
+    }
     if (event->type() == QEvent::WindowStateChange && m_maxButton) {
         updateMaximizeButton();
         applyWindowsFrameAttributes(this);
@@ -2316,6 +2386,15 @@ void EditorWindow::changeEvent(QEvent* event)
 
 bool EditorWindow::eventFilter(QObject* watched, QEvent* event)
 {
+    if (watched == m_editorToolbar && m_playButton
+        && (event->type() == QEvent::Resize || event->type() == QEvent::Show
+            || event->type() == QEvent::LayoutRequest)) {
+        auto* group = m_playButton->parentWidget();
+        group->adjustSize();
+        group->move((m_editorToolbar->width() - group->width()) / 2,
+                    (m_editorToolbar->height() - group->height()) / 2);
+        group->raise();
+    }
     if (event->type() == QEvent::Resize || event->type() == QEvent::Move
         || event->type() == QEvent::Show || event->type() == QEvent::Hide) {
         if (watched == m_sceneViewportHost
@@ -2324,17 +2403,61 @@ bool EditorWindow::eventFilter(QObject* watched, QEvent* event)
             updateViewportHostGeometry();
         }
     }
-    if (event->type() == QEvent::Show || event->type() == QEvent::Resize) {
-        if (auto* area = qobject_cast<ads::CDockAreaWidget*>(watched);
-            area && area->dockManager() == m_dockManager) {
-            // Stylesheet radii do not clip child viewports or native-painted backgrounds.
-            QPainterPath outline;
-            outline.addRoundedRect(QRectF(area->rect()), 8, 8);
-            area->setMask(QRegion(outline.toFillPolygon().toPolygon()));
+    if (event->type() == QEvent::MouseButtonDblClick
+        && static_cast<QMouseEvent*>(event)->button() == Qt::LeftButton) {
+        if (auto* tab = qobject_cast<ads::CDockWidgetTab*>(watched)) {
+            const auto id = viewIdForDock(tab->dockWidget());
+            if (!id.isEmpty()) {
+                QTimer::singleShot(0, this, [this, id]() { toggleMaximizeView(id); });
+                return true;
+            }
+        }
+    }
+    if (event->type() == QEvent::Show || event->type() == QEvent::Hide
+        || event->type() == QEvent::Move || event->type() == QEvent::Resize) {
+        if (auto* drawer = qobject_cast<ads::CAutoHideDockContainer*>(watched);
+            drawer && drawer->window() == this) {
+            if (event->type() == QEvent::Show && !m_inWorkspaceStateApply) {
+                for (auto* other : m_dockManager->autoHideWidgets()) {
+                    if (other != drawer && other->isVisible()) other->collapseView(true);
+                }
+                auto* reveal = new QVariantAnimation(drawer);
+                reveal->setObjectName(QStringLiteral("drawerReveal"));
+                reveal->setDuration(115);
+                reveal->setStartValue(0.0);
+                reveal->setEndValue(1.0);
+                reveal->setEasingCurve(QEasingCurve::OutCubic);
+                connect(reveal, &QVariantAnimation::valueChanged, this, [this, drawer](const QVariant& v) {
+                    QRect clip = drawer->rect();
+                    const int w = qMax(1, qRound(clip.width() * v.toDouble()));
+                    const int h = qMax(1, qRound(clip.height() * v.toDouble()));
+                    switch (drawer->sideBarLocation()) {
+                    case ads::SideBarLeft: clip.setWidth(w); break;
+                    case ads::SideBarRight: clip.setLeft(clip.width() - w); break;
+                    case ads::SideBarBottom: clip.setTop(clip.height() - h); break;
+                    default: clip.setHeight(h); break;
+                    }
+                    if (v.toDouble() >= 1.0) drawer->clearMask();
+                    else drawer->setMask(QRegion(clip));
+                    updateViewportMask();
+                });
+                drawer->setMask(QRegion(-2, -2, 1, 1));
+                reveal->start(QAbstractAnimation::DeleteWhenStopped);
+            } else if (event->type() == QEvent::Hide) {
+                for (auto* anim : drawer->findChildren<QVariantAnimation*>(QStringLiteral("drawerReveal")))
+                    anim->stop();
+                drawer->clearMask();
+            }
+            updateViewportMask();
         }
     }
 
     if (event->type() == QEvent::Show) {
+        if (auto* menu = qobject_cast<QMenu*>(watched);
+            menu && isAncestorOf(menu) && !menu->property("editorMenuMask").toBool()) {
+            menu->setProperty("editorMenuMask", true);
+            applyRoundedCorners(menu, 8);
+        }
         if (auto* messageBox = qobject_cast<QMessageBox*>(watched)) {
             setupFramelessMessageBox(messageBox);
         }
@@ -2342,6 +2465,13 @@ bool EditorWindow::eventFilter(QObject* watched, QEvent* event)
 
     if (event->type() == QEvent::MouseButtonPress) {
         auto* watchedWidget = qobject_cast<QWidget*>(watched);
+        // ADS only handles clicks inside its own hierarchy. The native scene,
+        // main toolbar and status strip live outside that tree.
+        if (watchedWidget && watchedWidget->window() == this && watchedWidget != m_dockManager
+            && !m_dockManager->isAncestorOf(watchedWidget)) {
+            for (auto* drawer : m_dockManager->autoHideWidgets())
+                if (drawer->isVisible()) drawer->collapseView(true);
+        }
         auto* mouse = static_cast<QMouseEvent*>(event);
         if (watchedWidget && watchedWidget->window() == this
             && mouse->button() == Qt::LeftButton) {
@@ -2482,35 +2612,20 @@ void EditorWindow::createDocks()
     m_sceneDock = sceneDock;
     auto* sceneBody = new QWidget(sceneDock);
     auto* sceneLayout = new QVBoxLayout(sceneBody);
-    sceneLayout->setContentsMargins(1, 0, 1, 8);
+    sceneLayout->setContentsMargins(0, 0, 0, 0);
     sceneLayout->setSpacing(0);
 
-    auto* sceneToolbar = new QWidget(sceneBody);
-    sceneToolbar->setObjectName(QStringLiteral("sceneToolbar"));
-    sceneToolbar->setAttribute(Qt::WA_StyledBackground);
-    sceneToolbar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Maximum);
-    auto* sceneToolsLayout = new QHBoxLayout(sceneToolbar);
-    sceneToolsLayout->setContentsMargins(8, 3, 8, 3);
-    sceneToolsLayout->setSpacing(4);
+    m_sceneSurface = new SceneSurface(m_context, this);
+    m_sceneSurface->hide();
 
-    auto* viewGroup = makeToolbarGroup(sceneToolbar);
-    const auto addViewAction = [viewGroup](const QIcon& icon, const QString& tool) {
-        auto* action = new QAction(icon, QString(), viewGroup);
-        auto* button = new QToolButton(viewGroup);
-        button->setObjectName(QStringLiteral("sceneToolButton"));
-        button->setProperty("sceneTool", tool);
-        button->setDefaultAction(action);
-        button->setIconSize(QSize(16, 16));
-        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        button->setFocusPolicy(Qt::NoFocus);
-        button->setAutoRaise(true);
-        button->setFixedSize(28, 28);
-        addGroupWidget(viewGroup, button);
+    // ADS recreates title buttons on tab changes. The actions and menu
+    // belong to the scene dock so they also survive layout restoration.
+    const auto sceneAction = [sceneDock](const QString& icon, const QString& text) {
+        auto* action = new QAction(editorThemedIcon(icon), text, sceneDock);
+        action->setObjectName(QStringLiteral("sceneToolButton"));
         return action;
     };
-
-    m_camera2DAction = addViewAction(
-        editorThemedIcon(QStringLiteral("viewport-3d.svg")), QStringLiteral("camera"));
+    m_camera2DAction = sceneAction(QStringLiteral("viewport-3d.svg"), tr("2D view"));
     m_camera2DAction->setCheckable(true);
     m_camera2DAction->setChecked(false);
     m_camera2DAction->setToolTip(tr("Switch to 2D view (orthographic)"));
@@ -2518,24 +2633,29 @@ void EditorWindow::createDocks()
         m_shellViewModel->setCamera2D(checked);
     });
 
-    auto* frameAction = addViewAction(
-        editorThemedIcon(QStringLiteral("frame.svg")), QStringLiteral("frame"));
+    auto* frameAction = sceneAction(QStringLiteral("frame.svg"), tr("Frame selected"));
     frameAction->setToolTip(tr("Frame selected (F)"));
     connect(frameAction, &QAction::triggered, this, [this]() {
         m_context.session().execute(SceneKeyCommand{Qt::Key_F, true});
         if (m_sceneSurface) m_sceneSurface->setFocus(Qt::OtherFocusReason);
     });
-    sceneToolsLayout->addWidget(viewGroup, 0, Qt::AlignVCenter);
-
-    sceneToolsLayout->addStretch();
-    m_sceneLabel = new ads::CElidingLabel(sceneToolbar);
-    m_sceneLabel->setObjectName(QStringLiteral("workspaceSceneName"));
-    m_sceneLabel->setElideMode(Qt::ElideMiddle);
-    m_sceneLabel->setMinimumWidth(0);
-    m_sceneLabel->setMaximumWidth(180);
-    sceneToolsLayout->addWidget(m_sceneLabel, 0, Qt::AlignVCenter);
-
-    sceneLayout->addWidget(sceneToolbar);
+    auto* overlays = sceneAction(QStringLiteral("grid.svg"), tr("Scene overlays"));
+    auto* menu = new QMenu(sceneDock);
+    overlays->setMenu(menu);
+    const auto overlay = [menu](const QString& label) {
+        auto* action = menu->addAction(label);
+        action->setCheckable(true);
+        action->setChecked(true);
+        return action;
+    };
+    auto* grid = overlay(tr("Grid"));
+    auto* axes = overlay(tr("World axes"));
+    auto* gizmos = overlay(tr("Gizmos"));
+    connect(menu, &QMenu::triggered, this, [this, grid, axes, gizmos](QAction*) {
+        m_context.session().execute(SceneOverlayCommand{
+            grid->isChecked(), axes->isChecked(), gizmos->isChecked()});
+    });
+    sceneDock->setTitleBarActions({m_camera2DAction, frameAction, overlays});
 
     m_sceneViewportHost = new QWidget(sceneBody);
     m_sceneViewportHost->setObjectName(QStringLiteral("sceneViewportHost"));
@@ -2543,8 +2663,6 @@ void EditorWindow::createDocks()
     m_sceneViewportHost->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
     m_sceneViewportHost->setMinimumSize(280, 200);
     sceneLayout->addWidget(m_sceneViewportHost, 1);
-    m_sceneSurface = new SceneSurface(m_context, this);
-    m_sceneSurface->hide();
     sceneDock->setWidget(sceneBody, ads::CDockWidget::ForceNoScrollArea);
     // Scene is the single central work area. Tool panels may be moved or
     // pinned, but the scene itself must never turn into a floating island.
@@ -2591,6 +2709,9 @@ void EditorWindow::createPanels()
     m_inspectorDock = new ads::CDockWidget(tr("Inspector"));
     m_inspectorDock->setObjectName(QStringLiteral("Inspector"));
     m_inspector = new InspectorPanel(m_context, m_inspectorDock);
+    m_inspector->setAssetProperties([this](const QString& path, QWidget* parent) {
+        return assetProperties(path, parent);
+    });
     m_inspectorDock->setWidget(m_inspector, ads::CDockWidget::ForceNoScrollArea);
     m_inspectorDock->setFeature(ads::CDockWidget::DockWidgetPinnable, true);
     m_dockManager->addDockWidget(ads::RightDockWidgetArea, m_inspectorDock);
@@ -2624,6 +2745,27 @@ void EditorWindow::createPanels()
     m_scriptDock->setFeature(ads::CDockWidget::DockWidgetPinnable, true);
     m_dockManager->addDockWidgetTabToArea(m_scriptDock, m_sceneDock->dockAreaWidget());
     m_scriptDock->toggleView(false);
+    const auto scriptTool = [this](const QString& id, const QString& title, QWidget* body,
+                                   ads::CDockWidget* anchor) {
+        auto* dock = new ads::CDockWidget(title);
+        dock->setObjectName(id);
+        dock->setWidget(body, ads::CDockWidget::ForceNoScrollArea);
+        m_dockManager->addDockWidgetTabToArea(dock, anchor->dockAreaWidget());
+        dock->toggleView(false);
+        return dock;
+    };
+    m_explorerDock = scriptTool(QStringLiteral("ScriptExplorer"), tr("Script Explorer"),
+                                m_scriptPanel->explorerPanel(), m_hierarchyDock);
+    m_outlineDock = scriptTool(QStringLiteral("ScriptOutline"), tr("Outline"),
+                               m_scriptPanel->outlinePanel(), m_inspectorDock);
+    connect(m_scriptPanel, &ScriptPanel::editorRequested, this, [this]() {
+        if (!m_scriptDock->isVisible()) openView(QStringLiteral("script"));
+        if (auto* drawer = m_problemsDock->autoHideDockContainer(); drawer && drawer->isVisible())
+            drawer->collapseView(true);
+    });
+    connect(m_scriptDock, &ads::CDockWidget::visibilityChanged, this, [this](bool) {
+        QTimer::singleShot(0, this, &EditorWindow::syncScriptWorkspace);
+    });
     connect(m_projectPanel, &ProjectPanel::scriptOpenRequested, this, [this](const QString& path) {
         m_scriptDock->toggleView(true);
         m_scriptDock->raise();
@@ -2642,8 +2784,10 @@ void EditorWindow::createPanels()
                       QStringLiteral("Backend"));
     m_consoleDock->setWidget(m_console, ads::CDockWidget::ForceNoScrollArea);
     m_consoleDock->setFeature(ads::CDockWidget::DockWidgetPinnable, true);
-    m_dockManager->addDockWidget(ads::BottomDockWidgetArea, m_consoleDock, m_sceneDock->dockAreaWidget());
+    m_dockManager->addDockWidget(ads::BottomDockWidgetArea, m_consoleDock);
 
+    m_problemsDock = scriptTool(QStringLiteral("ScriptProblems"), tr("Problems"),
+                                m_scriptPanel->problemsPanel(), m_consoleDock);
     m_terminalDock = new ads::CDockWidget(tr("Terminal"));
     m_terminalDock->setObjectName(QStringLiteral("Terminal"));
     m_terminalDock->setWidget(unavailablePanel(tr("Terminal unavailable"),
@@ -2737,10 +2881,69 @@ void EditorWindow::createPanels()
 
     // Establish the single-Scene authoring layout before the user resizes any dock.
     m_dockManager->setSplitterSizes(m_inspectorDock->dockAreaWidget(), QList<int>{270, 790, 350});
+    // ADS uses preferred locations when pinning to merge peers into a tab
+    // group instead of adding a splitter for every drawer.
+    for (auto* dock : {m_hierarchyDock, m_projectDock, m_explorerDock})
+        dock->setPreferredAutoHideSideBarLocation(ads::SideBarLeft);
+    for (auto* dock : {m_inspectorDock, m_tileLayersDock, m_outlineDock,
+                       m_engineSettingsDock, m_gameSettingsDock})
+        dock->setPreferredAutoHideSideBarLocation(ads::SideBarRight);
+    for (auto* dock : {m_consoleDock, m_problemsDock, m_historyDock, m_workflowDock,
+                       m_terminalDock, m_tilePaletteDock})
+        dock->setPreferredAutoHideSideBarLocation(ads::SideBarBottom);
     m_dockManager->setSplitterSizes(m_consoleDock->dockAreaWidget(), QList<int>{570, 220});
     m_hierarchyDock->raise();
     m_inspectorDock->raise();
     m_consoleDock->raise();
+}
+
+void EditorWindow::setupDrawers()
+{
+    const auto place = [](ads::CDockWidget* dock, ads::SideBarLocation edge, int size) {
+        if (!dock->dockAreaWidget() || dock->isInFloatingContainer() || dock->isAutoHide()) return;
+        dock->toggleView(true);
+        dock->setPreferredAutoHideSideBarLocation(edge);
+        dock->setAutoHide(true, edge);
+        if (auto* drawer = dock->autoHideDockContainer()) {
+            drawer->setSize(size);
+            drawer->collapseView(true);
+        }
+    };
+    place(m_projectDock, ads::SideBarLeft, 320);
+    place(m_tileLayersDock, ads::SideBarRight, 300);
+    for (auto* dock : {m_consoleDock, m_problemsDock, m_historyDock, m_workflowDock,
+                       m_tilePaletteDock}) {
+        place(dock, ads::SideBarBottom, 240);
+    }
+}
+
+void EditorWindow::syncScriptWorkspace()
+{
+    if (m_inWorkspaceStateApply || !m_maximizedViewId.isEmpty() || !isVisible() || isMinimized()) return;
+    const bool editing = m_scriptDock->isVisible() && !m_scriptDock->isInFloatingContainer();
+    if (editing == m_scriptWorkspaceActive) return;
+    m_scriptWorkspaceActive = editing;
+    const auto switchTool = [this, editing](ads::CDockWidget* tool, ads::CDockWidget* anchor,
+                                            QString& previous) {
+        auto* area = tool->dockAreaWidget();
+        // Respect a tool that the user detached, moved or placed in a drawer.
+        if (!area || area != anchor->dockAreaWidget() || tool->isAutoHide()
+            || tool->isInFloatingContainer()) return;
+        if (editing) {
+            previous = viewIdForDock(area->currentDockWidget());
+            tool->toggleView(true);
+            tool->setAsCurrentTab();
+        } else {
+            auto* target = dockForView(previous);
+            if (!target || target == tool) target = anchor;
+            if (area->currentDockWidget() == tool && target->dockAreaWidget() == area
+                && !target->isClosed()) target->setAsCurrentTab();
+            tool->toggleView(false);
+            previous.clear();
+        }
+    };
+    switchTool(m_explorerDock, m_hierarchyDock, m_previousLeft);
+    switchTool(m_outlineDock, m_inspectorDock, m_previousRight);
 }
 
 void EditorWindow::startSafePointTimer()
@@ -2748,6 +2951,10 @@ void EditorWindow::startSafePointTimer()
     m_safePointTimer = new QTimer(this);
     m_safePointTimer->setInterval(16);
     connect(m_safePointTimer, &QTimer::timeout, this, [this]() {
+        const bool idle = isMinimized() && m_shellViewModel->playState() == PlayState::Edit
+            && !m_context.session().benchmarkActive();
+        const int interval = idle ? 100 : 16;
+        if (m_safePointTimer->interval() != interval) m_safePointTimer->setInterval(interval);
         m_shellViewModel->tick();
     });
     m_safePointTimer->start();
@@ -2793,8 +3000,7 @@ void EditorWindow::updateRuntimeControls()
         const bool paused = state == PlayState::Paused;
         m_pauseButton->setEnabled(state != PlayState::Edit);
         m_pauseButton->setChecked(paused);
-        m_pauseButton->setIcon(editorThemedIcon(
-            paused ? QStringLiteral("play.svg") : QStringLiteral("pause.svg")));
+        m_pauseButton->setIcon(editorThemedIcon(QStringLiteral("pause.svg")));
         m_pauseButton->setToolTip(paused ? tr("Resume (F6)") : tr("Pause (F6)"));
     }
     if (m_stopButton) {
@@ -2825,14 +3031,6 @@ void EditorWindow::updateRuntimeControls()
     if (m_stepAction) {
         m_stepAction->setEnabled(state == PlayState::Paused);
     }
-    if (m_runtimeStatus) {
-        m_runtimeStatus->setText(state == PlayState::Edit ? tr("Ready")
-            : state == PlayState::Paused ? tr("Paused") : tr("Playing"));
-        m_runtimeStatus->setProperty("runtimeState", state == PlayState::Paused ? QStringLiteral("paused")
-            : state == PlayState::Edit ? QStringLiteral("edit") : QStringLiteral("playing"));
-        m_runtimeStatus->style()->unpolish(m_runtimeStatus);
-        m_runtimeStatus->style()->polish(m_runtimeStatus);
-    }
     const QString playProperty = state == PlayState::Edit ? QStringLiteral("edit")
         : state == PlayState::Paused ? QStringLiteral("paused") : QStringLiteral("playing");
     const auto applyPlayState = [&playProperty](QWidget* host) {
@@ -2845,6 +3043,10 @@ void EditorWindow::updateRuntimeControls()
     };
     applyPlayState(m_sceneViewportHost);
     if (m_gamePanel) applyPlayState(m_gamePanel->viewportHost());
+    if (m_inspector) {
+        for (auto* sheet : m_inspector->findChildren<QWidget*>(QStringLiteral("assetProperties")))
+            sheet->setEnabled(state == PlayState::Edit);
+    }
     for (AssetEditorPanel* editor : m_assetEditors) {
         if (editor) {
             editor->setEnabled(state == PlayState::Edit);
@@ -2895,7 +3097,7 @@ void EditorWindow::updateWindowTitle()
     setWindowTitle(ToQString(m_shellViewModel->windowTitle()));
     if (m_sceneLabel) {
         const QString path = ToQString(m_shellViewModel->documentPath());
-        m_sceneLabel->setText((path.isEmpty() ? tr("Untitled Scene") : QFileInfo(path).fileName())
+        m_sceneLabel->setText(QStringLiteral(" /  ") + (path.isEmpty() ? tr("Untitled Scene") : QFileInfo(path).fileName())
             + (m_shellViewModel->isDirty() ? QStringLiteral(" *") : QString()));
         m_sceneLabel->setToolTip(path);
     }
@@ -2930,8 +3132,25 @@ bool EditorWindow::promptUnsavedChanges()
             }
         }
     }
-    if (!promptUnsavedScripts()) {
-        return false;
+    if (!promptUnsavedScripts()) return false;
+    const auto ids = m_assetEditors.keys();
+    QStringList discarded;
+    for (const auto& id : ids) {
+        auto* editor = m_assetEditors.value(id, nullptr);
+        if (!editor || !editor->isDirty()) continue;
+        const auto choice = QMessageBox::question(this, tr("Unsaved Asset"),
+            tr("Save changes to %1?").arg(QFileInfo(editor->assetPath()).fileName()),
+            QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel, QMessageBox::Save);
+        if (choice == QMessageBox::Cancel) return false;
+        if (choice == QMessageBox::Discard) {
+            discarded.push_back(id);
+        } else if (!editor->save()) {
+            QMessageBox::warning(this, tr("Save Asset"), ToQString(editor->viewModel()->lastError()));
+            return false;
+        }
+    }
+    for (const auto& id : discarded) {
+        if (auto* editor = m_assetEditors.value(id, nullptr)) editor->viewModel()->load();
     }
     return true;
 }
@@ -2986,9 +3205,8 @@ UInt64 EditorWindow::createGameObject(const QString& name, const QString& compon
         if (m_hierarchyDock) {
             m_hierarchyDock->toggleView(true);
         }
-        statusBar()->showMessage(tr("Created %1").arg(name), 2000);
     } else if (m_shellViewModel->playState() != PlayState::Edit) {
-        statusBar()->showMessage(tr("Cannot create GameObjects while in Play mode"), 2500);
+        QToolTip::showText(QCursor::pos(), tr("Cannot create GameObjects while in Play mode"), this, QRect(), 2500);
     }
     return uuid;
 }
@@ -3035,6 +3253,8 @@ bool EditorWindow::enterWorkspace(const QString& projectPath)
     if (projectInfo.isFile()) {
         project.projectFile = ToDodoeString(projectPath);
     }
+    finishDraftWrite();
+    m_draftRevision.reset();
     m_suppressDraftCleanup = true;
     if (!m_shellViewModel->openProject(project)) {
         m_suppressDraftCleanup = false;

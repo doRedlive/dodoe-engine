@@ -55,17 +55,18 @@ QWidget[editorWorkspace="true"] QMenu,
 QWidget[editorWorkspace="true"] QWidget QMenu {
     background: palette(base);
     color: palette(text);
-    border: 1px solid palette(midlight);
-    border-radius: 6px;
-    padding: 6px;
+    border: 1px solid palette(mid);
+    border-radius: 8px;
+    padding: 5px;
 }
 QMenu::item,
 QWidget[editorWorkspace="true"] QMenu::item,
 QWidget[editorWorkspace="true"] QWidget QMenu::item {
     background: transparent;
     color: palette(text);
-    min-height: 20px;
-    padding: 6px 24px 6px 14px;
+    min-width: 156px;
+    min-height: 18px;
+    padding: 5px 26px 5px 12px;
     margin: 0;
     border: 0;
     border-radius: 4px;
@@ -84,10 +85,10 @@ QWidget[editorWorkspace="true"] QWidget QMenu::item:disabled {
 QMenu::separator,
 QWidget[editorWorkspace="true"] QMenu::separator,
 QWidget[editorWorkspace="true"] QWidget QMenu::separator {
-    background: palette(window);
+    background: palette(mid);
     border: 0;
     height: 1px;
-    margin: 5px 6px;
+    margin: 4px 7px;
 }
 
 QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox,
@@ -329,4 +330,33 @@ QLabel#sceneFpsOverlay {
     padding: 4px 10px;
     font-family: Consolas;
     font-size: 11px;
+}
+
+QMenuBar::item { padding: 4px 8px; border: 0; border-radius: 4px; }
+QMenuBar::item:pressed, QMenuBar::item:selected { background: palette(midlight); }
+QFrame#editorColorPopup {
+    background: palette(base); border: 1px solid palette(mid); border-radius: 7px;
+}
+QFrame#editorColorPopup QLabel { background: transparent; color: palette(text); border: 0; }
+QFrame#editorColorPopup QSpinBox { padding: 4px 2px; min-width: 0; }
+QFrame#editorColorPopup QPushButton { padding: 4px 9px; }
+QWidget[editorWorkspace="true"] ads--CAutoHideSideBar { background: palette(window); border: 0; }
+QWidget[editorWorkspace="true"] ads--CAutoHideTab {
+    background: transparent; color: palette(text); border: 1px solid transparent;
+    padding: 5px 10px; margin: 1px; border-radius: 5px;
+}
+QWidget[editorWorkspace="true"] ads--CAutoHideTab:hover {
+    background: palette(button); border-color: transparent; color: palette(text);
+}
+QWidget[editorWorkspace="true"] ads--CAutoHideTab[activeTab="true"] {
+    background: palette(midlight); color: palette(text); border-color: palette(highlight);
+}
+QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer {
+    background: palette(base); border: 1px solid palette(mid); border-radius: 8px;
+}
+QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer ads--CDockAreaTitleBar {
+    background: palette(window); border-bottom: 1px solid palette(mid);
+}
+QWidget[editorWorkspace="true"] ads--CAutoHideDockContainer ads--CResizeHandle:hover {
+    background: palette(highlight);
 }

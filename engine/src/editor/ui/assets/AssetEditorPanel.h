@@ -22,12 +22,18 @@ public:
     [[nodiscard]] QString assetPath() const;
     [[nodiscard]] bool isDirty() const;
     bool save();
+    QWidget* createInspector(QWidget* parent);
+    void ensureEditor();
 
 signals:
+    void openRequested();
+    void propertiesChanged();
     void dirtyChanged(bool dirty);
     void saved();
 
 protected:
+    void showEvent(QShowEvent* event) override;
+    virtual void buildEditor() {}
     QLabel* createHeaderTitle(QHBoxLayout* header);
     QLabel* createHeaderStatus(const QString& placeholder, QHBoxLayout* header);
     QPushButton* createHeaderSaveButton(QHBoxLayout* header);
@@ -35,7 +41,9 @@ protected:
     [[nodiscard]] QLabel* headerStatus() const { return m_headerStatusLabel; }
 
 private:
+    bool m_editorReady = false;
     Scope<AssetEditorViewModel> m_viewModel;
+    ScopedConnection m_changeSubscription;
     ScopedConnection m_dirtySubscription;
     ScopedConnection m_savedSubscription;
     QLabel* m_headerStatusLabel = nullptr;

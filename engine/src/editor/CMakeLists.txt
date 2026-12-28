@@ -61,6 +61,7 @@ set(EDITOR_CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/console/mcp/McpRpc.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AssetEditorViewModel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AssetEditorViewModel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/UIDocumentViewModel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/AssetJsonHelpers.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/MaterialViewModel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/assets/MaterialViewModel.cpp
@@ -176,11 +177,13 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/DocumentRecovery.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/DocumentRecovery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/EditorIcons.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/EntityIcon.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/QtStringInterop.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/AssetThumbnail.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/ThemeController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/common/ThemeController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/ViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/EntityKind.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/shell/ShellViewModel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/shell/ShellViewModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/presentation/hierarchy/HierarchyViewModel.h
@@ -207,6 +210,8 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/GameViewPanel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorPanel.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorPanel.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/UIDocumentEditor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/UIDocumentEditor.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorRegistry.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorRegistry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/assets/AssetEditorFactories.h

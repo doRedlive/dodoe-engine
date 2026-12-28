@@ -18,6 +18,7 @@
 #include <future>
 
 namespace dodoe {
+    struct FrameTelemetry;
     class Application;
     class EditorCameraProvider;
     class IndexedCameraProvider;
@@ -51,6 +52,7 @@ public:
                           DynamicArray<InspectorFieldMetadata>& fields) const;
     bool listAssets(DynamicArray<AssetBrowserEntry>& entries) const;
     bool getAssetImportSettings(const String& path, AssetImportSettings& settings) const;
+    bool recentLogs(UInt64& revision, DynamicArray<BackendLogEntry>& entries) const;
     bool listLogs(DynamicArray<BackendLogEntry>& entries) const;
     bool clearLogs();
     bool listToolActions(DynamicArray<String>& actions) const;
@@ -74,6 +76,7 @@ public:
     void assetRefreshProgress(Size_t& done, Size_t& total) const;
     bool queryAssetThumbnail(const String& path, int size, Json& out) const;
     bool queryFrameStats(Json& out) const;
+    bool queryLatestFrame(dodoe::FrameTelemetry& frame) const;
     bool queryFps(int& outFps) const;
     bool queryRenderGraphSnapshot(Json& out) const;
     bool queryRenderSettings(Json& out) const;
@@ -87,7 +90,7 @@ public:
     bool queryBenchmarkComparison(Json& out) const;
     void requestSceneSurfaceResize(const ViewportMetrics& metrics);
     bool detachSceneSurface();
-    void tickAtSafePoint();
+    bool tickAtSafePoint(bool allowDeferral = false);
     void requestScriptReload();
     void shutdown();
     BackendStatus status() const;
@@ -103,6 +106,7 @@ private:
     bool handleCommand(const SceneFocusCommand& command);
     bool handleCommand(const SelectionChangedCommand& command);
     bool handleCommand(const GizmoModeCommand& command);
+    bool handleCommand(const SceneOverlayCommand& command);
     bool handleCommand(const GizmoSnapCommand& command);
     bool handleCommand(const GizmoSnapStepCommand& command);
     bool handleCommand(const GizmoPivotCommand& command);
@@ -157,6 +161,7 @@ private:
     float m_pickY = 0.0f;
     bool m_pickToggle = false;
     bool m_pickAdd = false;
+    SceneOverlayCommand m_overlays;
     SceneGizmoController m_sceneGizmos;
     bool m_ctrlHeld = false;
     bool m_shiftHeld = false;

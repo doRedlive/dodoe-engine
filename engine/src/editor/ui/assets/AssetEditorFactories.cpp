@@ -5,6 +5,8 @@
 #include "AssetEditorFactories.h"
 
 #include "AssetEditorRegistry.h"
+#include "UIDocumentEditor.h"
+#include "presentation/assets/UIDocumentViewModel.h"
 #include "Anim2DClipEditor.h"
 #include "AnimatorControllerEditor.h"
 #include "MaterialEditor.h"
@@ -19,6 +21,13 @@ namespace cakery {
 
 void RegisterBuiltinAssetEditors(AssetEditorRegistry& registry)
 {
+    registry.registerEditor(QStringLiteral("doui"),
+        [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
+            return create_scope<UIDocumentViewModel>(path);
+        },
+        [](Scope<AssetEditorViewModel> model, EditorWorkspaceContext&, QWidget* parent) -> AssetEditorPanel* {
+            return new UIDocumentEditor(std::move(model), parent);
+        });
     registry.registerEditor(QString::fromLatin1(dodoe::Asset::assetTypeToExtension(dodoe::AssetType::AnimatorController)).mid(1),
         [](EditorWorkspaceContext&, const String& path) -> Scope<AssetEditorViewModel> {
             return create_scope<AnimatorControllerViewModel>(path);

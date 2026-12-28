@@ -33,6 +33,7 @@ public:
                          QWidget* parent = nullptr);
 
 private:
+    void buildEditor() override;
     struct NumberBinding {
         QDoubleSpinBox* spin = nullptr;
         QString path;

@@ -124,6 +124,11 @@ AnimatorControllerEditor::AnimatorControllerEditor(Scope<AssetEditorViewModel> v
       m_context(context),
       m_viewModel(*static_cast<AnimatorControllerViewModel*>(this->viewModel()))
 {
+    m_viewModel.load();
+}
+
+void AnimatorControllerEditor::buildEditor()
+{
     auto* root = new QVBoxLayout(this);
     root->setContentsMargins(8, 8, 8, 8);
     root->setSpacing(6);
@@ -153,7 +158,7 @@ AnimatorControllerEditor::AnimatorControllerEditor(Scope<AssetEditorViewModel> v
     m_layoutSubscription = ScopedConnection(m_viewModel.layoutChanged,
         m_viewModel.layoutChanged.connect([this]() { updateTransitionEdges(); }));
 
-    const bool loaded = m_viewModel.load();
+    const bool loaded = m_viewModel.isLoaded();
     refreshFromViewModel();
     if (!loaded) {
         if (m_statusLabel) {

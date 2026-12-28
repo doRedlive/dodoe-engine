@@ -8,6 +8,7 @@
 #include "core/bridge/EditorTypes.h"
 #include "core/Signal.h"
 
+#include <functional>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -15,6 +16,7 @@
 #include <vector>
 
 
+class QLabel;
 class QLineEdit;
 class QScrollArea;
 class QVBoxLayout;
@@ -29,6 +31,8 @@ class InspectorPanel : public QWidget {
 public:
     explicit InspectorPanel(EditorWorkspaceContext& context, QWidget* parent = nullptr);
     ~InspectorPanel() override;
+    using AssetProperties = std::function<QWidget*(const QString&, QWidget*)>;
+    void setAssetProperties(AssetProperties factory) { m_assetProperties = std::move(factory); }
     void inspectPath(const QString& path);
     void refresh();
 
@@ -41,6 +45,7 @@ private:
     bool canUpdateComponentSections() const;
     void updateSectionsSnapshot();
 
+    AssetProperties m_assetProperties;
     EditorWorkspaceContext& m_context;
     Scope<InspectorViewModel> m_viewModel;
     QVBoxLayout* m_layout = nullptr;
@@ -50,6 +55,7 @@ private:
     QString m_browserPath;
     bool m_filterFocused = false;
     int m_scrollPosition = 0;
+    QPointer<QLabel> m_objectIcon;
     QPointer<QLineEdit> m_nameEdit = nullptr;
     DynamicArray<QPointer<QWidget>> m_nativeSections;
     DynamicArray<QPointer<QWidget>> m_managedSections;
