@@ -1,0 +1,56 @@
+{
+  "guid": 7164028000000005,
+  "importer": "TextureImporter",
+  "settings": {
+    "pixelsPerUnit": 1,
+    "flipVertical": true,
+    "generateMipmaps": true
+  },
+  "sprites": [
+    {
+      "name": "marks0",
+      "local_id": 1,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        1,
+        1,
+        127,
+        127
+      ]
+    },
+    {
+      "name": "marks1",
+      "local_id": 2,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        129,
+        1,
+        255,
+        127
+      ]
+    },
+    {
+      "name": "marks2",
+      "local_id": 3,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        257,
+        1,
+        383,
+        127
+      ]
+    }
+  ]
+}

@@ -1,0 +1,146 @@
+{
+  "guid": 7164028000000002,
+  "importer": "TextureImporter",
+  "settings": {
+    "pixelsPerUnit": 1,
+    "flipVertical": true,
+    "generateMipmaps": true
+  },
+  "sprites": [
+    {
+      "name": "grove0",
+      "local_id": 1,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        42,
+        827,
+        378,
+        1252
+      ]
+    },
+    {
+      "name": "grove1",
+      "local_id": 2,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        425,
+        826,
+        820,
+        1254
+      ]
+    },
+    {
+      "name": "grove2",
+      "local_id": 3,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        832,
+        828,
+        1254,
+        1254
+      ]
+    },
+    {
+      "name": "grove3",
+      "local_id": 4,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        0,
+        448,
+        412,
+        794
+      ]
+    },
+    {
+      "name": "grove4",
+      "local_id": 5,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        423,
+        447,
+        827,
+        808
+      ]
+    },
+    {
+      "name": "grove5",
+      "local_id": 6,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        856,
+        447,
+        1229,
+        785
+      ]
+    },
+    {
+      "name": "grove6",
+      "local_id": 7,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        10,
+        12,
+        406,
+        421
+      ]
+    },
+    {
+      "name": "grove7",
+      "local_id": 8,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        470,
+        29,
+        794,
+        382
+      ]
+    },
+    {
+      "name": "grove8",
+      "local_id": 9,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        881,
+        6,
+        1234,
+        430
+      ]
+    }
+  ]
+}

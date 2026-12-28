@@ -1,0 +1,812 @@
+{
+  "controller": "Emberwild.Hud",
+  "root": {
+    "type": "Panel",
+    "id": "GameHUD",
+    "size": [1280, 720],
+    "children": [
+      {
+        "type": "Panel",
+        "id": "InGame",
+        "anchor_max": [1, 1],
+        "props": {
+          "visible": true
+        },
+        "children": [
+          {
+            "type": "Panel",
+            "id": "Supplies",
+            "anchor_min": [0, 0],
+            "anchor_max": [0, 0],
+            "pivot": [0.5, 0.5],
+            "position": [152, 35],
+            "size": [280, 46],
+            "props": {
+              "backgroundColor": [0.078, 0.095, 0.11, 0.94]
+            },
+            "children": [
+              {
+                "type": "Image",
+                "id": "WoodIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [-116, 0],
+                "size": [28, 28],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "Wood",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [-74, 0],
+                "size": [54, 28],
+                "props": {
+                  "text": "0",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Image",
+                "id": "StoneIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [-24, 0],
+                "size": [28, 28],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "Stone",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [18, 0],
+                "size": [54, 28],
+                "props": {
+                  "text": "0",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Image",
+                "id": "FangIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [68, 0],
+                "size": [28, 28],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "Fang",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [110, 0],
+                "size": [54, 28],
+                "props": {
+                  "text": "0",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Panel",
+            "id": "DayPanel",
+            "anchor_min": [0.5, 0],
+            "anchor_max": [0.5, 0],
+            "pivot": [0.5, 0.5],
+            "position": [0, 35],
+            "size": [126, 46],
+            "props": {
+              "backgroundColor": [0.078, 0.095, 0.11, 0.94]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "Day",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 0],
+                "size": [124, 28],
+                "props": {
+                  "text": "白昼  1",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Button",
+            "id": "Map",
+            "anchor_min": [1, 0],
+            "anchor_max": [1, 0],
+            "pivot": [0.5, 0.5],
+            "position": [-228, 35],
+            "size": [80, 42],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+              "label": "地图 M",
+              "fontSize": 17
+            },
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "Help",
+            "anchor_min": [1, 0],
+            "anchor_max": [1, 0],
+            "pivot": [0.5, 0.5],
+            "position": [-142, 35],
+            "size": [80, 42],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+              "label": "手册 H",
+              "fontSize": 17
+            },
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "Pause",
+            "anchor_min": [1, 0],
+            "anchor_max": [1, 0],
+            "pivot": [0.5, 0.5],
+            "position": [-56, 35],
+            "size": [80, 42],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+              "label": "暂停 P",
+              "fontSize": 17
+            },
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Panel",
+            "id": "HintPanel",
+            "anchor_min": [0, 1],
+            "anchor_max": [0, 1],
+            "pivot": [0.5, 0.5],
+            "position": [153, -44],
+            "size": [278, 44],
+            "props": {
+              "backgroundColor": [0.078, 0.095, 0.11, 0.94]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "Hint",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 0],
+                "size": [274, 28],
+                "props": {
+                  "text": "WASD 移动   E 采集   H 手册",
+                  "fontSize": 16,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Panel",
+            "id": "NoticePanel",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [0, -114],
+            "size": [464, 36],
+            "props": {
+              "backgroundColor": [0.078, 0.095, 0.11, 0.94]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "Notice",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 0],
+                "size": [458, 30],
+                "props": {
+                  "text": "寻找空地    按 1 扎营",
+                  "fontSize": 17,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Button",
+            "id": "Fire",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [-135, -49],
+            "size": [84, 74],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97]
+            },
+            "children": [
+              {
+                "type": "Image",
+                "id": "FireIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -11],
+                "size": [40, 40],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "FireCaption",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 22],
+                "size": [84, 20],
+                "props": {
+                  "text": "1 营火",
+                  "fontSize": 16,
+                  "raycastTarget": false
+                }
+              }
+            ],
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "Tower",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [-45, -49],
+            "size": [84, 74],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97]
+            },
+            "children": [
+              {
+                "type": "Image",
+                "id": "TowerIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -11],
+                "size": [40, 40],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "TowerCaption",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 22],
+                "size": [84, 20],
+                "props": {
+                  "text": "2 弩塔",
+                  "fontSize": 16,
+                  "raycastTarget": false
+                }
+              }
+            ],
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "Lamp",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [45, -49],
+            "size": [84, 74],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97]
+            },
+            "children": [
+              {
+                "type": "Image",
+                "id": "LampIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -11],
+                "size": [40, 40],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "LampCaption",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 22],
+                "size": [84, 20],
+                "props": {
+                  "text": "3 寒枝灯",
+                  "fontSize": 16,
+                  "raycastTarget": false
+                }
+              }
+            ],
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Button",
+            "id": "Bait",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [135, -49],
+            "size": [84, 74],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97]
+            },
+            "children": [
+              {
+                "type": "Image",
+                "id": "BaitIcon",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -11],
+                "size": [40, 40],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "BaitCaption",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 22],
+                "size": [84, 20],
+                "props": {
+                  "text": "4 诱饵",
+                  "fontSize": 16,
+                  "raycastTarget": false
+                }
+              }
+            ],
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          },
+          {
+            "type": "Panel",
+            "id": "CampPanel",
+            "anchor_min": [1, 1],
+            "anchor_max": [1, 1],
+            "pivot": [0.5, 0.5],
+            "position": [-134, -50],
+            "size": [244, 80],
+            "props": {
+              "backgroundColor": [0.078, 0.095, 0.11, 0.94]
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "Stats",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -20],
+                "size": [240, 28],
+                "props": {
+                  "text": "火力  100   守住  0",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Button",
+                "id": "Strong",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [-59, 18],
+                "size": [112, 34],
+                "props": {
+                  "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+                  "label": "淡饵 8",
+                  "fontSize": 17
+                },
+                "events": {
+                  "onClick": [
+                    {
+                      "method": "onAction"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "Button",
+                "id": "Auto",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [59, 18],
+                "size": [112, 34],
+                "props": {
+                  "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+                  "label": "自动守夜",
+                  "fontSize": 17
+                },
+                "events": {
+                  "onClick": [
+                    {
+                      "method": "onAction"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "type": "Panel",
+            "id": "Selection",
+            "anchor_min": [0.5, 1],
+            "anchor_max": [0.5, 1],
+            "pivot": [0.5, 0.5],
+            "position": [0, -162],
+            "size": [304, 40],
+            "props": {
+              "visible": false
+            },
+            "children": [
+              {
+                "type": "Button",
+                "id": "Upgrade",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [-77, 0],
+                "size": [146, 38],
+                "props": {
+                  "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+                  "label": "强化 4 兽牙",
+                  "fontSize": 17
+                },
+                "events": {
+                  "onClick": [
+                    {
+                      "method": "onAction"
+                    }
+                  ]
+                }
+              },
+              {
+                "type": "Button",
+                "id": "Remove",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [77, 0],
+                "size": [146, 38],
+                "props": {
+                  "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+                  "label": "收营搬迁",
+                  "fontSize": 17
+                },
+                "events": {
+                  "onClick": [
+                    {
+                      "method": "onAction"
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "Panel",
+        "id": "Overlay",
+        "anchor_min": [0.5, 0.5],
+        "anchor_max": [0.5, 0.5],
+        "pivot": [0.5, 0.5],
+        "position": [0, 0],
+        "size": [606, 448],
+        "props": {
+          "backgroundColor": [0.078, 0.095, 0.11, 0.94],
+          "visible": false
+        },
+        "children": [
+          {
+            "type": "Panel",
+            "id": "Manual",
+            "anchor_max": [1, 1],
+            "props": {
+              "visible": true
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "HelpLine0",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -183],
+                "size": [590, 38],
+                "props": {
+                  "text": "余烬荒野    野外手册",
+                  "fontSize": 25,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine1",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -138],
+                "size": [590, 38],
+                "props": {
+                  "text": "WASD 移动    Shift 跑步    滚轮缩放    E 采集木石",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine2",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -93],
+                "size": [590, 38],
+                "props": {
+                  "text": "数字键选建筑    左键放置或查看    右键取消",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine3",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -48],
+                "size": [590, 38],
+                "props": {
+                  "text": "先按 1 扎营    用两座弩塔覆盖狼群经过的道路",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine4",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -3],
+                "size": [590, 38],
+                "props": {
+                  "text": "按 4 引狼    B 切换诱饵    R 自动守夜",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine5",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 42],
+                "size": [590, 38],
+                "props": {
+                  "text": "漏过五只狼即失守    失守保留建筑和物资",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine6",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 87],
+                "size": [590, 38],
+                "props": {
+                  "text": "休整时点击弩塔强化或拆除    点击营火搬迁",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Label",
+                "id": "HelpLine7",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 132],
+                "size": [590, 38],
+                "props": {
+                  "text": "P 暂停    M 地图    H 手册    Esc 返回",
+                  "fontSize": 19,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Panel",
+            "id": "Survey",
+            "anchor_max": [1, 1],
+            "props": {
+              "visible": false
+            },
+            "children": [
+              {
+                "type": "Label",
+                "id": "MapTitle",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -184],
+                "size": [576, 28],
+                "props": {
+                  "text": "勘察图   白点为旅人   边缘火种指示回营方向",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "GridLayout",
+                "id": "MapGrid",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -24],
+                "size": [456, 264],
+                "columns": 19,
+                "cell_size": [24, 24]
+              },
+              {
+                "type": "Image",
+                "id": "CampMarker",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -24],
+                "size": [26, 26],
+                "props": {
+                  "preserveAspect": true,
+                  "raycastTarget": false
+                }
+              },
+              {
+                "type": "Panel",
+                "id": "Player",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, -24],
+                "size": [9, 9],
+                "props": {
+                  "backgroundColor": [1, 1, 1, 1]
+                }
+              },
+              {
+                "type": "Label",
+                "id": "Coordinates",
+                "anchor_min": [0.5, 0.5],
+                "anchor_max": [0.5, 0.5],
+                "pivot": [0.5, 0.5],
+                "position": [0, 138],
+                "size": [480, 28],
+                "props": {
+                  "text": "0, 0",
+                  "fontSize": 18,
+                  "raycastTarget": false
+                }
+              }
+            ]
+          },
+          {
+            "type": "Button",
+            "id": "Cancel",
+            "anchor_min": [0.5, 0.5],
+            "anchor_max": [0.5, 0.5],
+            "pivot": [0.5, 0.5],
+            "position": [0, 186],
+            "size": [144, 38],
+            "props": {
+              "backgroundColor": [0.25, 0.18, 0.115, 0.97],
+              "label": "返回荒野",
+              "fontSize": 17
+            },
+            "events": {
+              "onClick": [
+                {
+                  "method": "onAction"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

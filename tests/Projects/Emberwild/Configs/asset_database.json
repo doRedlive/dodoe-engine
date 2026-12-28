@@ -1,0 +1,103 @@
+{
+    "assets": {
+        "7164028000000001": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000001,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "ground",
+            "source_file_mtime": 13442735790,
+            "source_path": "Textures/ground.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000002": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000002,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "grove",
+            "source_file_mtime": 13442735750,
+            "source_path": "Textures/grove.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000003": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000003,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "walker",
+            "source_file_mtime": 13442735845,
+            "source_path": "Textures/walker.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000004": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000004,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "camp",
+            "source_file_mtime": 13442735911,
+            "source_path": "Textures/camp.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000005": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000005,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "marks",
+            "source_file_mtime": 13442783874,
+            "source_path": "Textures/marks.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000006": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000006,
+            "dependencies": [],
+            "import_signature": 2115421157,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "text",
+            "source_file_mtime": 13442782879,
+            "source_path": "Textures/text.png",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Texture"
+        },
+        "7164028000000101": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000101,
+            "dependencies": [],
+            "import_signature": 0,
+            "is_builtin": false,
+            "meta_file_mtime": 13442783874,
+            "name": "Wilderness",
+            "source_file_mtime": 0,
+            "source_path": "Scenes/Wilderness.doscn",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "Scene"
+        }
+    },
+    "version": 1
+}

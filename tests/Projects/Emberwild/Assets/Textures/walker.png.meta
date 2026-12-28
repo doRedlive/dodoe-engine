@@ -1,0 +1,146 @@
+{
+  "guid": 7164028000000003,
+  "importer": "TextureImporter",
+  "settings": {
+    "pixelsPerUnit": 1,
+    "flipVertical": true,
+    "generateMipmaps": true
+  },
+  "sprites": [
+    {
+      "name": "walker0",
+      "local_id": 1,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        31,
+        865,
+        350,
+        1254
+      ]
+    },
+    {
+      "name": "walker1",
+      "local_id": 2,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        433,
+        866,
+        763,
+        1250
+      ]
+    },
+    {
+      "name": "walker2",
+      "local_id": 3,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        857,
+        875,
+        1220,
+        1245
+      ]
+    },
+    {
+      "name": "walker3",
+      "local_id": 4,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        49,
+        451,
+        367,
+        854
+      ]
+    },
+    {
+      "name": "walker4",
+      "local_id": 5,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        447,
+        447,
+        779,
+        857
+      ]
+    },
+    {
+      "name": "walker5",
+      "local_id": 6,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        868,
+        449,
+        1198,
+        858
+      ]
+    },
+    {
+      "name": "walker6",
+      "local_id": 7,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        42,
+        11,
+        364,
+        440
+      ]
+    },
+    {
+      "name": "walker7",
+      "local_id": 8,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        430,
+        13,
+        763,
+        440
+      ]
+    },
+    {
+      "name": "walker8",
+      "local_id": 9,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        860,
+        19,
+        1189,
+        450
+      ]
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+{
+    "Project": {
+        "Name": "Emberwild",
+        "ProjectPath": "Emberwild.doproj",
+        "AssetDirectory": "Assets",
+        "StartSceneName": "Wilderness"
+    }
+}
+

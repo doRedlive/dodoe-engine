@@ -1,0 +1,146 @@
+{
+  "guid": 7164028000000004,
+  "importer": "TextureImporter",
+  "settings": {
+    "pixelsPerUnit": 1,
+    "flipVertical": true,
+    "generateMipmaps": true
+  },
+  "sprites": [
+    {
+      "name": "camp0",
+      "local_id": 1,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        12,
+        785,
+        390,
+        1215
+      ]
+    },
+    {
+      "name": "camp1",
+      "local_id": 2,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        424,
+        748,
+        844,
+        1254
+      ]
+    },
+    {
+      "name": "camp2",
+      "local_id": 3,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        902,
+        745,
+        1206,
+        1254
+      ]
+    },
+    {
+      "name": "camp3",
+      "local_id": 4,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        0,
+        449,
+        398,
+        678
+      ]
+    },
+    {
+      "name": "camp4",
+      "local_id": 5,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        399,
+        418,
+        897,
+        744
+      ]
+    },
+    {
+      "name": "camp5",
+      "local_id": 6,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        902,
+        413,
+        1254,
+        708
+      ]
+    },
+    {
+      "name": "camp6",
+      "local_id": 7,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        10,
+        29,
+        412,
+        365
+      ]
+    },
+    {
+      "name": "camp7",
+      "local_id": 8,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        421,
+        56,
+        815,
+        358
+      ]
+    },
+    {
+      "name": "camp8",
+      "local_id": 9,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        858,
+        15,
+        1214,
+        365
+      ]
+    }
+  ]
+}

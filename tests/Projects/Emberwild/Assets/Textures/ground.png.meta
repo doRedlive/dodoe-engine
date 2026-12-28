@@ -1,0 +1,26 @@
+{
+  "guid": 7164028000000001,
+  "importer": "TextureImporter",
+  "settings": {
+    "pixelsPerUnit": 1,
+    "flipVertical": true,
+    "generateMipmaps": true
+  },
+  "sprites": [
+    {
+      "name": "ground0",
+      "local_id": 1,
+      "ppu": 1,
+      "pivot": [
+        0.5,
+        0.5
+      ],
+      "slice": [
+        0,
+        0,
+        1254,
+        1254
+      ]
+    }
+  ]
+}
