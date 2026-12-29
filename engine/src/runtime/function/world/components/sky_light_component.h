@@ -15,7 +15,7 @@ namespace dodoe {
     STRUCT(SkyLightComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(SkyLightComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<TextureCubemap> cubemap{};
         META(Enable)
         Float intensity{1.0f};

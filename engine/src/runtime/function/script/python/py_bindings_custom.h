@@ -32,20 +32,23 @@ namespace dodoe::py_bindings {
     void CustomizeComponentBinding(py::class_<T>&) {}
 
     template <typename Owner, typename Target>
-    inline void BindPPtrProperty(py::class_<Owner>& cls, const char* name, PPtr<Target> Owner::* member) {
+    inline void BindPPtrProperty(py::class_<Owner>& cls, const char* name, PPtr<Target> Owner::* member,
+                                 void (Owner::*setter)(const PPtr<Target>&) = nullptr) {
         cls.def_property(name,
             [member](const Owner& owner) -> py::object {
                 Target* object = (owner.*member).get();
                 if (!object) return py::none();
                 return py::cast(object, py::return_value_policy::reference);
             },
-            [member](Owner& owner, py::object value) {
-                if (value.is_none()) {
-                    owner.*member = {};
+            [member, setter](Owner& owner, py::object value) {
+                Target* object = value.is_none() ? nullptr : value.cast<Target*>();
+                const auto ref = object ? PPtr<Target>(object) : PPtr<Target>{};
+                if (setter) {
+                    (owner.*setter)(ref);
                     return;
                 }
-                Target* object = value.cast<Target*>();
-                owner.*member = object ? PPtr<Target>(object) : PPtr<Target>{};
+                owner.*member = ref;
+                if constexpr (requires { owner.dirty = true; }) owner.dirty = true;
             });
     }
 
@@ -53,7 +56,10 @@ namespace dodoe::py_bindings {
     inline void BindUuidProperty(py::class_<Owner>& cls, const char* name, UUID Owner::* member) {
         cls.def_property(name,
             [member](const Owner& owner) { return static_cast<UInt64>(owner.*member); },
-            [member](Owner& owner, UInt64 value) { owner.*member = UUID(value); });
+            [member](Owner& owner, UInt64 value) {
+                owner.*member = UUID(value);
+                if constexpr (requires { owner.dirty = true; }) owner.dirty = true;
+            });
     }
 
     inline void CustomizeComponentBinding(py::class_<Rigidbody2DComponent>& cls) {
@@ -80,7 +86,7 @@ namespace dodoe::py_bindings {
     }
 
     inline void CustomizeComponentBinding(py::class_<AudioSourceComponent>& cls) {
-        BindPPtrProperty(cls, "clip", &AudioSourceComponent::clip);
+        BindPPtrProperty(cls, "clip", &AudioSourceComponent::clip, &AudioSourceComponent::setClip);
         cls.def("play", &AudioSourceComponent::play)
             .def("stop", &AudioSourceComponent::stop)
             .def("pause", &AudioSourceComponent::pause)

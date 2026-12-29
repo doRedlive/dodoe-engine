@@ -17,7 +17,7 @@ namespace dodoe {
     STRUCT(AudioSourceComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(AudioSourceComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<AudioClip> clip{};
         META(Enable)
         Float volume{1.0f};

@@ -149,7 +149,10 @@ namespace dodoe {
 
         if (engine_mode != EngineMode::GUI) {
             if (m_init_info.spec.enable_script_system) {
-                m_script_system = ScriptSystem::Create({});
+                m_script_system = ScriptSystem::Create({
+                    [this] { if (m_plugin_manager) m_plugin_manager->beforeAssemblyReload(); },
+                    [this] { if (m_plugin_manager) m_plugin_manager->afterAssemblyReload(); }
+                });
                 DO_ASSERT(m_script_system, "ScriptSystem init failed");
                 DO_INFO("ScriptSystem initialized.");
             }
@@ -194,6 +197,12 @@ namespace dodoe {
         Scene* start_scene = m_world->loadScene(start_scene_name, LoadSceneMode::Single);
         DO_ASSERT(start_scene, "World failed to load start scene '{}'", start_scene_name);
 
+        auto* engine = m_script_system ? m_script_system->getScriptEngine() : nullptr;
+        m_plugin_manager = PluginManager::Create({
+            FileSystem::GetEngineRootPath(), Project::ProjectDirectory(),
+            engine ? engine->getCallFn() : nullptr, m_init_info.spec.app_mode == AppMode::Editor
+        });
+
         DO_PROFILE_MARK("SystemContext::startRuntime.startWorld", "startup");
         m_world->start();
         DO_INFO("Runtime startup completed with scene '{}'.", start_scene_name);
@@ -211,6 +220,7 @@ namespace dodoe {
             m_world->finalize();
         }
 
+        PluginManager::Destroy(m_plugin_manager);
         World::Destroy(m_world);
         ScriptSystem::Destroy(m_script_system);
         PhysicsSystem::Destroy(m_physics_system);

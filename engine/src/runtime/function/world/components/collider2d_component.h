@@ -25,9 +25,9 @@ namespace dodoe {
         META(Enable)
         bool is_sensor{ false };
 
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
 
         META(Enable)
@@ -53,9 +53,9 @@ namespace dodoe {
         META(Enable)
         bool is_sensor{ false };
 
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
 
         META(Enable)
@@ -83,9 +83,9 @@ namespace dodoe {
         META(Enable)
         bool is_sensor{ false };
 
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
 
         META(Enable)
@@ -111,9 +111,9 @@ namespace dodoe {
         META(Enable)
         bool is_sensor{ false };
 
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
 
         META(Enable)
@@ -138,9 +138,9 @@ namespace dodoe {
         META(Enable)
         bool is_sensor{ false };
 
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
 
         META(Enable)

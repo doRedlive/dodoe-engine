@@ -36,7 +36,7 @@ namespace dodoe {
     STRUCT(FoliageRendererComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(FoliageRendererComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<Mesh> mesh;
         META(Enable)
         DynamicArray<PPtr<Material>> override_materials{};

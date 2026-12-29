@@ -28,7 +28,7 @@ namespace dodoe {
         UInt32 layer_width{0};
         META(Enable)
         UInt32 layer_height{0};
-        META(Enable)
+        META(Enable, PythonCustom)
         DynamicArray<UInt32> tiles;
         META(Enable)
         Bool visible{true};

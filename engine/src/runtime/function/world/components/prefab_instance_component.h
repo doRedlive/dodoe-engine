@@ -14,7 +14,7 @@ namespace dodoe {
     STRUCT(PrefabInstanceComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(PrefabInstanceComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<Prefab> prefab{};
         META(Enable)
         Vector3f position{ 0.0f, 0.0f, 0.0f };

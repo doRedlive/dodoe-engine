@@ -25,7 +25,7 @@ namespace dodoe {
 
         META(Enable)
         JointType type{ JointType::Fixed };
-        META(Enable)
+        META(Enable, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector3f local_anchor_a{ 0.0f, 0.0f, 0.0f };

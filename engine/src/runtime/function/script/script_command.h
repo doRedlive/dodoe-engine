@@ -58,6 +58,9 @@ namespace dodoe {
         EditorDispatchEvent,
         GetComponentDefaults,
         GetComponentMetadata,
+        LoadPlugin,
+        UnloadPlugin,
+        PluginEvent,
     };
 
     using ScriptCallFn = int (*)(ScriptCommand command, void** args, void** result);

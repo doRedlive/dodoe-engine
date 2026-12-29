@@ -21,7 +21,7 @@ namespace dodoe {
 	STRUCT(MeshRendererComponent, WhiteListFields, ScriptBind) {
 		REFLECTION_BODY(MeshRendererComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<Mesh> mesh;
         META(Enable)
         Int32 section_index{0};

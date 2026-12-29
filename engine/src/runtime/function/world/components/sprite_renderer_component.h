@@ -17,7 +17,7 @@ namespace dodoe {
     STRUCT(SpriteRendererComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(SpriteRendererComponent)
 
-        META(Enable)
+        META(Enable, LuaCustom, PythonCustom)
         PPtr<Sprite> sprite{};
         META(Enable)
         bool flip{ false };

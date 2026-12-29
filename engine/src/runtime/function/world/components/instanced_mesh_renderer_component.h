@@ -34,7 +34,7 @@ namespace dodoe {
     STRUCT(InstancedMeshRendererComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(InstancedMeshRendererComponent)
 
-        META(Enable)
+        META(Enable, LuaCustom, PythonCustom)
         PPtr<Mesh> mesh;
         META(Enable)
         Int32 section_index{-1};
@@ -46,7 +46,7 @@ namespace dodoe {
         bool visible{true};
         META(Enable)
         bool cast_shadow{true};
-        META(Enable)
+        META(Enable, LuaCustom, PythonCustom)
         DynamicArray<InstancedMeshRendererInstance> instances{};
         bool dirty{true};
     };

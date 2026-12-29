@@ -15,7 +15,7 @@ namespace dodoe {
     STRUCT(TagComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(TagComponent)
 
-        META(Enable)
+        META(Enable, Tooltip("Changing the tag also updates its hash"))
         String tag{"default"};
 
         identifier id{string2hash("default")};

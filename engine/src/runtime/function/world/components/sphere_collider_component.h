@@ -24,9 +24,9 @@ namespace dodoe {
         float radius{ 0.5f };
         META(Enable)
         bool is_sensor{ false };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t layer{ 1 };
-        META(Enable)
+        META(Enable, LayerMask)
         uint32_t mask{ 0xFFFFFFFF };
         META(Enable)
         float density{ 1.0f };

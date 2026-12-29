@@ -164,17 +164,20 @@ namespace dodoe {
     Bool ScriptSystem::reloadBuiltAssembly() {
 #if defined(DODOE_SCRIPTING_ENABLED)
         m_script_runtime->snapshotFields();
+        if (m_callbacks.before_assembly_reload) m_callbacks.before_assembly_reload();
         m_script_runtime->clearRuntimeState();
         m_script_engine->unloadAppAssembly();
 
         if (!m_script_engine->loadAppAssembly()) {
             DO_ERROR("load app assembly failed");
+            if (m_callbacks.after_assembly_reload) m_callbacks.after_assembly_reload();
             return false;
         }
         ScriptGlue::Register();
 
         m_script_runtime->reloadAssemblyClasses();
         m_script_runtime->restoreFields();
+        if (m_callbacks.after_assembly_reload) m_callbacks.after_assembly_reload();
         m_script_engine->commitScriptFingerprint();
         return true;
 #else
@@ -185,6 +188,7 @@ namespace dodoe {
 
     Bool ScriptSystem::initialize(const ScriptSystemCreateInfo& create_info) {
         DO_PROFILE_SCOPE_CATEGORY("ScriptSystem::initialize", "startup");
+        m_callbacks = create_info;
 #if defined(DODOE_SCRIPTING_ENABLED)
         m_script_engine = ScriptEngine::Create({});
         if (!m_script_engine) {

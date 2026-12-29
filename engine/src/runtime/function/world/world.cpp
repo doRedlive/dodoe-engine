@@ -513,6 +513,7 @@ namespace dodoe {
                 if (ScriptSystem* script_system = GetScriptSystem()) {
                     script_system->onRuntimeFinalize();
                 }
+                if (auto* plugins = GetPluginManager()) plugins->onRuntimeFinalize();
                 for (auto& scene : m_active_scenes) {
                     scene->onRuntimeStop();
                 }
@@ -542,6 +543,7 @@ namespace dodoe {
         switch (m_state) {
             case WorldState::Runtime:
                 if (!m_active_scenes.empty()) {
+                    if (auto* plugins = GetPluginManager()) plugins->onRuntimeUpdate(dt);
                     if (ScriptSystem* script_system = GetScriptSystem()) {
                         script_system->onRuntimeUpdate(dt);
                     }
@@ -581,6 +583,7 @@ namespace dodoe {
             physics_system->stepFixed();
         }
         if (!m_active_scenes.empty()) {
+            if (auto* plugins = GetPluginManager()) plugins->onRuntimeUpdate(frame_dt);
             if (ScriptSystem* script_system = GetScriptSystem()) {
                 script_system->onRuntimeUpdate(frame_dt);
             }
@@ -617,6 +620,7 @@ namespace dodoe {
         DO_PROFILE_SCOPE_CATEGORY("World::notifyFixedUpdate", "frame");
         PhysicsSystem* physics_system = GetPhysicsSystem();
         const float fixed_dt = physics_system ? physics_system->getFixedDt() : 1.0f / 60.0f;
+        if (auto* plugins = GetPluginManager()) plugins->onRuntimeFixedUpdate(fixed_dt);
         if (ScriptSystem* script_system = GetScriptSystem()) {
             script_system->onRuntimeFixedUpdate(fixed_dt);
         }
@@ -826,6 +830,7 @@ namespace dodoe {
     void World::onRuntimeStart(Registry& reg) {
         DO_PROFILE_SCOPE_CATEGORY("World::onRuntimeStart", "startup");
         ResourceManager::Self().resolveRuntimeReferences(reg);
+        if (auto* plugins = GetPluginManager()) plugins->onRuntimeStart();
         if (ScriptSystem* script_system = GetScriptSystem()) {
             script_system->onRuntimeStart();
         }

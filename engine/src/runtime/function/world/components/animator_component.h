@@ -16,7 +16,7 @@ namespace dodoe {
     STRUCT(AnimatorComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(AnimatorComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom)
         PPtr<AnimatorController> controller{};
         META(Enable)
         Float speed{1.0f};

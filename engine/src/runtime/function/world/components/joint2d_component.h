@@ -19,7 +19,7 @@ namespace dodoe {
     STRUCT(DistanceJoint2DComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(DistanceJoint2DComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector2f local_anchor_a{ 0.0f, 0.0f };
@@ -38,7 +38,7 @@ namespace dodoe {
     STRUCT(FixedJoint2DComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(FixedJoint2DComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector2f local_anchor_a{ 0.0f, 0.0f };
@@ -55,7 +55,7 @@ namespace dodoe {
     STRUCT(RevoluteJoint2DComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(RevoluteJoint2DComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector2f local_anchor_a{ 0.0f, 0.0f };
@@ -80,7 +80,7 @@ namespace dodoe {
     STRUCT(SliderJoint2DComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(SliderJoint2DComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector2f local_anchor_a{ 0.0f, 0.0f };
@@ -107,7 +107,7 @@ namespace dodoe {
     STRUCT(WheelJoint2DComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(WheelJoint2DComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID target_entity{};
         META(Enable)
         Vector2f local_anchor_a{ 0.0f, 0.0f };

@@ -19,9 +19,9 @@ namespace dodoe {
             Kinematic = 2
         };
 
-        META(Enable)
+        META(Enable, LuaCustom, PythonCustom)
         BodyType type{ BodyType::Static };
-        META(Enable)
+        META(Enable, Range(0,10), Tooltip("Multiplier for world gravity"))
         float gravity_scale{1.0f};
         META(Enable)
         float linear_damping{0.0f};

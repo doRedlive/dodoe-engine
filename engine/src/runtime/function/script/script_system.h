@@ -14,7 +14,8 @@ namespace dodoe {
     class PythonScriptExtension;
 
     struct ScriptSystemCreateInfo {
-
+        std::function<void()> before_assembly_reload;
+        std::function<void()> after_assembly_reload;
     };
 
     class ScriptSystem : public Managed<ScriptSystem, ScriptSystemCreateInfo> {
@@ -23,6 +24,7 @@ namespace dodoe {
         Scope<ScriptRuntime> m_script_runtime;
         DynamicArray<Scope<ScriptExtensionHandle>> m_extensions;
         Bool m_runtime_started{false};
+        ScriptSystemCreateInfo m_callbacks;
 
     public:
         ~ScriptSystem();

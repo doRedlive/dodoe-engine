@@ -3,6 +3,9 @@
 #include "reflection.h"
 
 #include <algorithm>
+#include <cmath>
+#include <locale>
+#include <sstream>
 #include <cstring>
 #include <unordered_map>
 #include <string>
@@ -339,11 +342,15 @@ namespace dodoe {
         bool FieldAccessor::attributeRange(float& min, float& max) const {
             const char* val = attribute("Range");
             if (!val || !val[0]) return false;
-            String s(val);
-            auto comma = s.find(',');
-            if (comma == String::npos) return false;
-            min = std::stof(s.substr(0, comma).c_str());
-            max = std::stof(s.substr(comma + 1).c_str());
+            std::istringstream input(val);
+            input.imbue(std::locale::classic());
+            float lower, upper;
+            char comma;
+            if (!(input >> lower >> comma >> upper) || comma != ',' ||
+                !std::isfinite(lower) || !std::isfinite(upper) || lower > upper) return false;
+            if (!(input >> std::ws).eof()) return false;
+            min = lower;
+            max = upper;
             return true;
         }
 

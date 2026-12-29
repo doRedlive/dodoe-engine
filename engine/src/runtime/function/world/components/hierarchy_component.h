@@ -14,7 +14,7 @@ namespace dodoe {
     STRUCT(HierarchyComponent, WhiteListFields, ScriptBind) {
         REFLECTION_BODY(HierarchyComponent)
 
-        META(Enable)
+        META(Enable, PythonCustom, EntityReference)
         UUID parent_uuid{};
         META(Enable)
         int child_count{0};

@@ -11,6 +11,7 @@
 #include "runtime/function/world/world.h"
 #include "runtime/function/input/input_manager.h"
 #include "runtime/function/physics/physics_system.h"
+#include "runtime/function/plugin/plugin_manager.h"
 #include "runtime/function/audio/audio_system.h"
 #include "runtime/function/render/render_system.h"
 #include "runtime/function/script/script_system.h"
@@ -35,6 +36,7 @@ namespace dodoe {
         Scope<InputManager>  m_input_manager  {nullptr};
         Scope<AudioSystem>   m_audio_system   {nullptr};
         Scope<ScriptSystem>  m_script_system  {nullptr};
+        Scope<PluginManager> m_plugin_manager {nullptr};
         Scope<TimeSystem>    m_time_system    {nullptr};
         Scope<UIManager>     m_ui_manager     {nullptr};
 
@@ -51,6 +53,7 @@ namespace dodoe {
         [[nodiscard]] InputManager*  getInputManager()  const { return m_input_manager.get(); }
         [[nodiscard]] AudioSystem*   getAudioSystem()   const { return m_audio_system.get(); }
         [[nodiscard]] ScriptSystem*  getScriptSystem()  const { return m_script_system.get(); }
+        [[nodiscard]] PluginManager* getPluginManager() const { return m_plugin_manager.get(); }
         [[nodiscard]] TimeSystem*    getTimeSystem()    const { return m_time_system.get(); }
         [[nodiscard]] UIManager*     getUIManager()     const { return m_ui_manager.get(); }
         [[nodiscard]] World*         getWorld()         const { return m_world.get(); }
@@ -83,6 +86,7 @@ namespace dodoe {
     inline TimeSystem*    GetTimeSystem()    { return Application::Self().context().getTimeSystem(); }
     inline World*         GetWorld()         { return Application::Self().context().getWorld(); }
     inline ScriptSystem*  GetScriptSystem()  { return Application::Self().context().getScriptSystem(); }
+    inline PluginManager* GetPluginManager() { return Application::Self().context().getPluginManager(); }
     inline PhysicsSystem* GetPhysicsSystem() { return Application::Self().context().getPhysicsSystem(); }
     inline InputManager*  GetInputManager()  { return Application::Self().context().getInputManager(); }
     inline AudioSystem*   GetAudioSystem()   { return Application::Self().context().getAudioSystem(); }
