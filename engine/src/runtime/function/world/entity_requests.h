@@ -101,6 +101,15 @@ namespace dodoe {
         reg.emplace_or_replace<PlayAnimationRequest>(entity, PlayAnimationRequest{ name });
     }
 
+    inline void animatorCrossFade(Entity entity, const String& name, const Float duration) {
+        if (!entity) return;
+        auto* scene = entity.getScene();
+        if (!scene) return;
+        auto& reg = scene->registry();
+        if (!reg.all_of<AnimatorComponent>(entity)) return;
+        reg.emplace_or_replace<PlayAnimationRequest>(entity, PlayAnimationRequest{ name, duration });
+    }
+
     inline void animatorStop(Entity entity) {
         if (!entity) return;
         auto* scene = entity.getScene();

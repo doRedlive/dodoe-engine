@@ -45,6 +45,8 @@ bool AnimatorControllerViewModel::parseDocument(const Json& root)
             state.name = ReadString(entry, "name");
             state.loop = ReadBool(entry, "loop", true);
             state.speed = ReadNumber(entry, "speed", 1.0f);
+            state.speedParameter = ReadString(entry, "speed_parameter");
+            state.useBlendTree = ReadBool(entry, "use_blend_tree", false);
             if (entry.is_object() && entry.contains("clip") && entry.at("clip").is_object()) {
                 const auto& clip = entry.at("clip");
                 state.clipType = ReadInt(clip, "type", 0);
@@ -54,6 +56,33 @@ bool AnimatorControllerViewModel::parseDocument(const Json& root)
                 } else if (clip.contains("clip_3d") && clip.at("clip_3d").is_object()) {
                     state.clipAssetId = ReadU64(clip.at("clip_3d"), "asset_id");
                     state.clipSubObjectId = ReadU64(clip.at("clip_3d"), "sub_object_id");
+                }
+            }
+            if (entry.is_object() && entry.contains("blend_tree") && entry.at("blend_tree").is_object()) {
+                const auto& tree = entry.at("blend_tree");
+                state.blendTree.mode = ReadInt(tree, "mode", 0);
+                state.blendTree.parameter = ReadString(tree, "parameter");
+                state.blendTree.parameterY = ReadString(tree, "parameter_y");
+                if (tree.contains("children") && tree.at("children").is_array()) {
+                    for (const auto& child_entry : tree.at("children")) {
+                        AnimatorBlendTreeChildModel child;
+                        child.threshold = ReadNumber(child_entry, "threshold", 0.0f);
+                        child.thresholdY = ReadNumber(child_entry, "threshold_y", 0.0f);
+                        child.speed = ReadNumber(child_entry, "speed", 1.0f);
+                        child.parameter = ReadString(child_entry, "parameter");
+                        if (child_entry.is_object() && child_entry.contains("clip") && child_entry.at("clip").is_object()) {
+                            const auto& clip = child_entry.at("clip");
+                            child.clipType = ReadInt(clip, "type", 0);
+                            if (clip.contains("clip_2d") && clip.at("clip_2d").is_object()) {
+                                child.clipAssetId = ReadU64(clip.at("clip_2d"), "asset_id");
+                                child.clipSubObjectId = ReadU64(clip.at("clip_2d"), "sub_object_id");
+                            } else if (clip.contains("clip_3d") && clip.at("clip_3d").is_object()) {
+                                child.clipAssetId = ReadU64(clip.at("clip_3d"), "asset_id");
+                                child.clipSubObjectId = ReadU64(clip.at("clip_3d"), "sub_object_id");
+                            }
+                        }
+                        state.blendTree.children.push_back(std::move(child));
+                    }
                 }
             }
             states.push_back(std::move(state));
@@ -78,6 +107,10 @@ bool AnimatorControllerViewModel::parseDocument(const Json& root)
             AnimatorTransitionModel transition;
             transition.from = ReadInt(entry, "from_state", 0);
             transition.to = ReadInt(entry, "to_state", 0);
+            transition.layer = ReadInt(entry, "layer", 0);
+            transition.anyState = ReadBool(entry, "any_state", false);
+            transition.interruptionSource = ReadInt(entry, "interruption_source", 0);
+            transition.orderedInterruption = ReadBool(entry, "ordered_interruption", true);
             transition.hasExitTime = ReadBool(entry, "has_exit_time", false);
             transition.exitTime = ReadNumber(entry, "exit_time", 1.0f);
             transition.duration = ReadNumber(entry, "duration", 0.0f);
@@ -100,9 +133,42 @@ bool AnimatorControllerViewModel::parseDocument(const Json& root)
         defaultState = 0;
     }
 
+    DynamicArray<AnimatorLayerModel> layers;
+    if (root.contains("layers") && root.at("layers").is_array()) {
+        for (const auto& entry : root.at("layers")) {
+            AnimatorLayerModel layer;
+            layer.name = ReadString(entry, "name");
+            layer.weight = ReadNumber(entry, "weight", 1.0f);
+            layer.speed = ReadNumber(entry, "speed", 1.0f);
+            layer.blendMode = ReadInt(entry, "blend_mode", 0);
+            layer.maskIndex = ReadInt(entry, "mask_index", -1);
+            layer.defaultState = ReadInt(entry, "default_state", 0);
+            layers.push_back(std::move(layer));
+        }
+    }
+
+    DynamicArray<AvatarMaskModel> masks;
+    if (root.contains("masks") && root.at("masks").is_array()) {
+        for (const auto& entry : root.at("masks")) {
+            AvatarMaskModel mask;
+            mask.name = ReadString(entry, "name");
+            mask.useAllBones = ReadBool(entry, "use_all_bones", true);
+            if (entry.is_object() && entry.contains("bones") && entry.at("bones").is_array()) {
+                for (const auto& bone : entry.at("bones")) {
+                    if (bone.is_string()) {
+                        mask.bones.push_back(String(bone.get<std::string>()));
+                    }
+                }
+            }
+            masks.push_back(std::move(mask));
+        }
+    }
+
     m_parameters = std::move(parameters);
     m_states = std::move(states);
     m_transitions = std::move(transitions);
+    m_layers = std::move(layers);
+    m_masks = std::move(masks);
     m_defaultState = defaultState;
     assignAutoPositions();
     return true;
@@ -151,6 +217,35 @@ Json AnimatorControllerViewModel::serializeDocument() const
         entry["clip"] = std::move(clip);
         entry["loop"] = state.loop;
         entry["speed"] = state.speed;
+        entry["speed_parameter"] = std::string(state.speedParameter.c_str(), state.speedParameter.size());
+        entry["use_blend_tree"] = state.useBlendTree;
+        if (state.useBlendTree) {
+            Json tree = Json::object();
+            tree["mode"] = state.blendTree.mode;
+            tree["parameter"] = std::string(state.blendTree.parameter.c_str(), state.blendTree.parameter.size());
+            tree["parameter_y"] = std::string(state.blendTree.parameterY.c_str(), state.blendTree.parameterY.size());
+            Json children = Json::array();
+            for (const AnimatorBlendTreeChildModel& child : state.blendTree.children) {
+                Json child_entry = Json::object();
+                Json child_clip = Json::object();
+                child_clip["type"] = child.clipType;
+                if (child.clipType == 1) {
+                    child_clip["clip_2d"] = Json{{"asset_id", child.clipAssetId},
+                                                 {"sub_object_id", child.clipSubObjectId}};
+                } else if (child.clipType == 2) {
+                    child_clip["clip_3d"] = Json{{"asset_id", child.clipAssetId},
+                                                 {"sub_object_id", child.clipSubObjectId}};
+                }
+                child_entry["clip"] = std::move(child_clip);
+                child_entry["threshold"] = child.threshold;
+                child_entry["threshold_y"] = child.thresholdY;
+                child_entry["speed"] = child.speed;
+                child_entry["parameter"] = std::string(child.parameter.c_str(), child.parameter.size());
+                children.push_back(std::move(child_entry));
+            }
+            tree["children"] = std::move(children);
+            entry["blend_tree"] = std::move(tree);
+        }
         states.push_back(std::move(entry));
         positions.push_back(Json::array({state.editorX, state.editorY}));
     }
@@ -162,6 +257,10 @@ Json AnimatorControllerViewModel::serializeDocument() const
         Json entry = Json::object();
         entry["from_state"] = transition.from;
         entry["to_state"] = transition.to;
+        entry["layer"] = transition.layer;
+        entry["any_state"] = transition.anyState;
+        entry["interruption_source"] = transition.interruptionSource;
+        entry["ordered_interruption"] = transition.orderedInterruption;
         Json conditions = Json::array();
         for (const AnimatorConditionModel& condition : transition.conditions) {
             Json item = Json::object();
@@ -177,6 +276,34 @@ Json AnimatorControllerViewModel::serializeDocument() const
         transitions.push_back(std::move(entry));
     }
     root["transitions"] = std::move(transitions);
+
+    Json layers = Json::array();
+    for (const AnimatorLayerModel& layer : m_layers) {
+        Json entry = Json::object();
+        entry["name"] = std::string(layer.name.c_str(), layer.name.size());
+        entry["weight"] = layer.weight;
+        entry["speed"] = layer.speed;
+        entry["blend_mode"] = layer.blendMode;
+        entry["mask_index"] = layer.maskIndex;
+        entry["default_state"] = layer.defaultState;
+        layers.push_back(std::move(entry));
+    }
+    root["layers"] = std::move(layers);
+
+    Json masks = Json::array();
+    for (const AvatarMaskModel& mask : m_masks) {
+        Json entry = Json::object();
+        entry["name"] = std::string(mask.name.c_str(), mask.name.size());
+        entry["use_all_bones"] = mask.useAllBones;
+        Json bones = Json::array();
+        for (const String& bone : mask.bones) {
+            bones.push_back(std::string(bone.c_str(), bone.size()));
+        }
+        entry["bones"] = std::move(bones);
+        masks.push_back(std::move(entry));
+    }
+    root["masks"] = std::move(masks);
+
     root["default_state"] = m_defaultState < 0 ? 0 : m_defaultState;
     return root;
 }
@@ -191,7 +318,8 @@ void AnimatorControllerViewModel::validateDocument(DynamicArray<String>& outMess
     }
     for (Size_t i = 0; i < m_transitions.size(); ++i) {
         const AnimatorTransitionModel& transition = m_transitions[i];
-        if (transition.from < 0 || transition.from >= static_cast<int>(m_states.size())
+        if ((!transition.anyState
+             && (transition.from < 0 || transition.from >= static_cast<int>(m_states.size())))
             || transition.to < 0 || transition.to >= static_cast<int>(m_states.size())) {
             outMessages.push_back("transition " + ToString(static_cast<long long>(i))
                 + " references an invalid state");
@@ -454,6 +582,16 @@ bool AnimatorControllerViewModel::removeState(int index)
         filtered.push_back(std::move(transition));
     }
     m_transitions = std::move(filtered);
+    for (AnimatorLayerModel& layer : m_layers) {
+        if (layer.defaultState == removed) {
+            layer.defaultState = 0;
+        } else if (layer.defaultState > removed) {
+            --layer.defaultState;
+        }
+        if (layer.defaultState >= static_cast<int>(m_states.size())) {
+            layer.defaultState = 0;
+        }
+    }
     markDirty();
     notifyChanged();
     return true;
@@ -514,6 +652,21 @@ bool AnimatorControllerViewModel::setTransitionTo(int index, int to)
         return false;
     }
     transition.to = to;
+    markDirty();
+    notifyChanged();
+    return true;
+}
+
+bool AnimatorControllerViewModel::setTransitionAnyState(int index, bool anyState)
+{
+    if (index < 0 || index >= static_cast<int>(m_transitions.size())) {
+        return false;
+    }
+    AnimatorTransitionModel& transition = m_transitions[static_cast<Size_t>(index)];
+    if (transition.anyState == anyState) {
+        return false;
+    }
+    transition.anyState = anyState;
     markDirty();
     notifyChanged();
     return true;

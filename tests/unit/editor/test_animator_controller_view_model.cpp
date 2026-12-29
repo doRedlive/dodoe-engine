@@ -172,6 +172,9 @@ TEST(AnimatorControllerViewModel, TransitionAndConditionIntents)
     EXPECT_FALSE(viewModel.setTransitionFrom(1, 0));
     EXPECT_FALSE(viewModel.setTransitionFrom(1, 9));
     EXPECT_TRUE(viewModel.setTransitionTo(1, 1));
+    EXPECT_TRUE(viewModel.setTransitionAnyState(1, true));
+    EXPECT_FALSE(viewModel.setTransitionAnyState(1, true));
+    EXPECT_TRUE(viewModel.transitions()[1].anyState);
     EXPECT_TRUE(viewModel.setTransitionHasExitTime(1, true));
     EXPECT_TRUE(viewModel.setTransitionExitTime(1, 20.0f));
     EXPECT_FLOAT_EQ(viewModel.transitions()[1].exitTime, 10.0f);
@@ -240,6 +243,58 @@ TEST(AnimatorControllerViewModel, SavesAndReloadsAtomically)
 
     std::filesystem::remove(path + ".bak", ec);
     std::filesystem::remove(path, ec);
+}
+
+TEST(AnimatorControllerViewModel, PreservesLayersMasksAndBlendTrees)
+{
+    nlohmann::json root = SampleController();
+    root["states"].at(0)["speed_parameter"] = "Speed";
+    root["states"].at(0)["use_blend_tree"] = true;
+    root["states"].at(0)["blend_tree"] = {
+        {"mode", 0}, {"parameter", "Speed"}, {"parameter_y", ""},
+        {"children", nlohmann::json::array({
+            {{"clip", {{"type", 2}, {"clip_3d", {{"asset_id", 7}, {"sub_object_id", 2}}}}},
+             {"threshold", 0.0}, {"threshold_y", 0.0}, {"speed", 1.0}, {"parameter", ""}},
+            {{"clip", {{"type", 2}, {"clip_3d", {{"asset_id", 7}, {"sub_object_id", 3}}}}},
+             {"threshold", 1.0}, {"threshold_y", 0.0}, {"speed", 2.0}, {"parameter", ""}},
+        })},
+    };
+    root["transitions"].at(0)["layer"] = 1;
+    root["transitions"].at(0)["interruption_source"] = 3;
+    root["transitions"].at(0)["ordered_interruption"] = false;
+    root["layers"] = nlohmann::json::array({
+        {{"name", "Base"}, {"weight", 1.0}, {"speed", 1.0}, {"blend_mode", 0}, {"mask_index", -1}, {"default_state", 0}},
+        {{"name", "Upper"}, {"weight", 0.5}, {"speed", 1.0}, {"blend_mode", 1}, {"mask_index", 0}, {"default_state", 1}},
+    });
+    root["masks"] = nlohmann::json::array({
+        {{"name", "UpperBody"}, {"use_all_bones", false}, {"bones", nlohmann::json::array({"spine", "arm"})}},
+    });
+
+    cakery::AnimatorControllerViewModel viewModel(ToDodoe("unused.doanim"));
+    ASSERT_TRUE(viewModel.loadFromJson(root));
+    ASSERT_EQ(viewModel.layers().size(), 2u);
+    EXPECT_EQ(viewModel.layers()[1].name, "Upper");
+    EXPECT_FLOAT_EQ(viewModel.layers()[1].weight, 0.5f);
+    EXPECT_EQ(viewModel.layers()[1].maskIndex, 0);
+    EXPECT_EQ(viewModel.layers()[1].blendMode, 1);
+    ASSERT_EQ(viewModel.masks().size(), 1u);
+    EXPECT_FALSE(viewModel.masks()[0].useAllBones);
+    ASSERT_EQ(viewModel.masks()[0].bones.size(), 2u);
+    EXPECT_EQ(viewModel.masks()[0].bones[1], "arm");
+    EXPECT_EQ(viewModel.states()[0].speedParameter, "Speed");
+    EXPECT_TRUE(viewModel.states()[0].useBlendTree);
+    ASSERT_EQ(viewModel.states()[0].blendTree.children.size(), 2u);
+    EXPECT_EQ(viewModel.states()[0].blendTree.children[1].clipAssetId, 7u);
+    EXPECT_FLOAT_EQ(viewModel.states()[0].blendTree.children[1].speed, 2.0f);
+    EXPECT_EQ(viewModel.transitions()[0].layer, 1);
+    EXPECT_EQ(viewModel.transitions()[0].interruptionSource, 3);
+    EXPECT_FALSE(viewModel.transitions()[0].orderedInterruption);
+
+    const nlohmann::json saved = viewModel.toJson();
+    EXPECT_EQ(saved.at("layers").at(1).at("name").get<std::string>(), "Upper");
+    EXPECT_EQ(saved.at("masks").at(0).at("bones").at(1).get<std::string>(), "arm");
+    EXPECT_EQ(saved.at("states").at(0).at("blend_tree").at("children").size(), 2u);
+    EXPECT_EQ(saved.at("transitions").at(0).at("interruption_source").get<int>(), 3);
 }
 
 TEST(AnimatorControllerViewModel, ReportsErrorsAndExtensions)

@@ -90,6 +90,7 @@ private:
     QPushButton* m_removeTransitionButton = nullptr;
     QComboBox* m_transitionFrom = nullptr;
     QComboBox* m_transitionTo = nullptr;
+    QCheckBox* m_transitionAnyState = nullptr;
     QCheckBox* m_exitTimeCheck = nullptr;
     QDoubleSpinBox* m_exitTimeSpin = nullptr;
     QDoubleSpinBox* m_durationSpin = nullptr;

@@ -14,10 +14,30 @@ struct AnimatorParameterModel {
     bool defaultBool = false;
 };
 
+struct AnimatorBlendTreeChildModel {
+    int clipType = 0;
+    UInt64 clipAssetId = 0;
+    UInt64 clipSubObjectId = 0;
+    Float threshold = 0.0f;
+    Float thresholdY = 0.0f;
+    Float speed = 1.0f;
+    String parameter;
+};
+
+struct AnimatorBlendTreeModel {
+    int mode = 0;
+    String parameter;
+    String parameterY;
+    DynamicArray<AnimatorBlendTreeChildModel> children;
+};
+
 struct AnimatorStateModel {
     String name;
     bool loop = true;
     Float speed = 1.0f;
+    String speedParameter;
+    bool useBlendTree = false;
+    AnimatorBlendTreeModel blendTree;
     int clipType = 0;
     UInt64 clipAssetId = 0;
     UInt64 clipSubObjectId = 0;
@@ -34,10 +54,29 @@ struct AnimatorConditionModel {
 struct AnimatorTransitionModel {
     int from = 0;
     int to = 0;
+    int layer = 0;
+    bool anyState = false;
+    int interruptionSource = 0;
+    bool orderedInterruption = true;
     bool hasExitTime = false;
     Float exitTime = 1.0f;
     Float duration = 0.0f;
     DynamicArray<AnimatorConditionModel> conditions;
+};
+
+struct AnimatorLayerModel {
+    String name;
+    Float weight = 1.0f;
+    Float speed = 1.0f;
+    int blendMode = 0;
+    int maskIndex = -1;
+    int defaultState = 0;
+};
+
+struct AvatarMaskModel {
+    String name;
+    bool useAllBones = true;
+    DynamicArray<String> bones;
 };
 
 class AnimatorControllerViewModel final : public AssetEditorViewModel {
@@ -47,6 +86,8 @@ public:
     [[nodiscard]] const DynamicArray<AnimatorParameterModel>& parameters() const { return m_parameters; }
     [[nodiscard]] const DynamicArray<AnimatorStateModel>& states() const { return m_states; }
     [[nodiscard]] const DynamicArray<AnimatorTransitionModel>& transitions() const { return m_transitions; }
+    [[nodiscard]] const DynamicArray<AnimatorLayerModel>& layers() const { return m_layers; }
+    [[nodiscard]] const DynamicArray<AvatarMaskModel>& masks() const { return m_masks; }
     [[nodiscard]] int defaultState() const { return m_defaultState; }
 
     bool setDefaultState(int index);
@@ -72,6 +113,7 @@ public:
     bool removeTransition(int index);
     bool setTransitionFrom(int index, int from);
     bool setTransitionTo(int index, int to);
+    bool setTransitionAnyState(int index, bool anyState);
     bool setTransitionHasExitTime(int index, bool hasExitTime);
     bool setTransitionExitTime(int index, Float exitTime);
     bool setTransitionDuration(int index, Float duration);
@@ -96,6 +138,8 @@ private:
     DynamicArray<AnimatorParameterModel> m_parameters;
     DynamicArray<AnimatorStateModel> m_states;
     DynamicArray<AnimatorTransitionModel> m_transitions;
+    DynamicArray<AnimatorLayerModel> m_layers;
+    DynamicArray<AvatarMaskModel> m_masks;
     int m_defaultState = 0;
 };
 

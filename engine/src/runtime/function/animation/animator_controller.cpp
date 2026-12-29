@@ -39,12 +39,71 @@ namespace dodoe {
             }
         }
 
+        Json WriteBlendTree(const AnimatorBlendTree& tree) {
+            Json j = Json::object();
+            j["mode"] = Serializer::write(static_cast<UInt32>(tree.mode));
+            j["parameter"] = Serializer::write(tree.parameter);
+            j["parameter_y"] = Serializer::write(tree.parameter_y);
+            Json children = Json::array();
+            for (const auto& child : tree.children) {
+                Json c = Json::object();
+                c["clip"] = WriteClipRef(child.clip);
+                c["threshold"] = Serializer::write(child.threshold);
+                c["threshold_y"] = Serializer::write(child.threshold_y);
+                c["speed"] = Serializer::write(child.speed);
+                c["parameter"] = Serializer::write(child.parameter);
+                children.push_back(std::move(c));
+            }
+            j["children"] = std::move(children);
+            return j;
+        }
+
+        void ReadBlendTree(const Json& j, AnimatorBlendTree& tree) {
+            if (j.contains("mode")) {
+                tree.mode = static_cast<AnimatorBlendTreeMode>(j["mode"].get<UInt32>());
+            }
+            if (j.contains("parameter")) {
+                Serializer::read(j["parameter"], tree.parameter);
+            }
+            if (j.contains("parameter_y")) {
+                Serializer::read(j["parameter_y"], tree.parameter_y);
+            }
+            if (j.contains("children") && j["children"].is_array()) {
+                DynamicArray<AnimatorBlendTreeChild> children;
+                for (const auto& entry : j["children"]) {
+                    AnimatorBlendTreeChild child;
+                    if (entry.contains("clip")) {
+                        ReadClipRef(entry["clip"], child.clip);
+                    }
+                    if (entry.contains("threshold")) {
+                        Serializer::read(entry["threshold"], child.threshold);
+                    }
+                    if (entry.contains("threshold_y")) {
+                        Serializer::read(entry["threshold_y"], child.threshold_y);
+                    }
+                    if (entry.contains("speed")) {
+                        Serializer::read(entry["speed"], child.speed);
+                    }
+                    if (entry.contains("parameter")) {
+                        Serializer::read(entry["parameter"], child.parameter);
+                    }
+                    children.push_back(std::move(child));
+                }
+                tree.children = std::move(children);
+            }
+        }
+
         Json WriteState(const AnimatorState& state) {
             Json j = Json::object();
             j["name"] = Serializer::write(state.name);
             j["clip"] = WriteClipRef(state.clip);
             j["loop"] = Serializer::write(state.loop);
             j["speed"] = Serializer::write(state.speed);
+            j["speed_parameter"] = Serializer::write(state.speed_parameter);
+            j["use_blend_tree"] = Serializer::write(state.use_blend_tree);
+            if (state.use_blend_tree) {
+                j["blend_tree"] = WriteBlendTree(state.blend_tree);
+            }
             return j;
         }
 
@@ -61,12 +120,25 @@ namespace dodoe {
             if (j.contains("speed")) {
                 Serializer::read(j["speed"], state.speed);
             }
+            if (j.contains("speed_parameter")) {
+                Serializer::read(j["speed_parameter"], state.speed_parameter);
+            }
+            if (j.contains("use_blend_tree")) {
+                Serializer::read(j["use_blend_tree"], state.use_blend_tree);
+            }
+            if (j.contains("blend_tree") && j["blend_tree"].is_object()) {
+                ReadBlendTree(j["blend_tree"], state.blend_tree);
+            }
         }
 
         Json WriteTransition(const AnimatorTransition& transition) {
             Json j = Json::object();
             j["from_state"] = Serializer::write(transition.from_state);
             j["to_state"] = Serializer::write(transition.to_state);
+            j["any_state"] = Serializer::write(transition.any_state);
+            j["layer"] = Serializer::write(transition.layer);
+            j["interruption_source"] = Serializer::write(static_cast<UInt32>(transition.interruption_source));
+            j["ordered_interruption"] = Serializer::write(transition.ordered_interruption);
             Json conditions = Json::array();
             for (const auto& condition : transition.conditions) {
                 Json c;
@@ -88,6 +160,19 @@ namespace dodoe {
             }
             if (j.contains("to_state")) {
                 Serializer::read(j["to_state"], transition.to_state);
+            }
+            if (j.contains("any_state")) {
+                Serializer::read(j["any_state"], transition.any_state);
+            }
+            if (j.contains("layer")) {
+                Serializer::read(j["layer"], transition.layer);
+            }
+            if (j.contains("interruption_source")) {
+                transition.interruption_source =
+                    static_cast<AnimatorInterruptionSource>(j["interruption_source"].get<UInt32>());
+            }
+            if (j.contains("ordered_interruption")) {
+                Serializer::read(j["ordered_interruption"], transition.ordered_interruption);
             }
             if (j.contains("conditions") && j["conditions"].is_array()) {
                 DynamicArray<AnimatorCondition> conditions;
@@ -182,6 +267,45 @@ namespace dodoe {
             m_transitions = std::move(transitions);
         }
 
+        if (json.contains("layers") && json["layers"].is_array()) {
+            DynamicArray<AnimatorLayer> layers;
+            layers.reserve(json["layers"].size());
+            for (const auto& l : json["layers"]) {
+                AnimatorLayer layer;
+                if (l.contains("name")) Serializer::read(l["name"], layer.name);
+                if (l.contains("weight")) Serializer::read(l["weight"], layer.weight);
+                if (l.contains("speed")) Serializer::read(l["speed"], layer.speed);
+                if (l.contains("blend_mode")) {
+                    layer.blend_mode = static_cast<AnimatorLayerBlendMode>(l["blend_mode"].get<UInt32>());
+                }
+                if (l.contains("mask_index")) Serializer::read(l["mask_index"], layer.mask_index);
+                if (l.contains("default_state")) Serializer::read(l["default_state"], layer.default_state);
+                layers.push_back(std::move(layer));
+            }
+            m_layers = std::move(layers);
+        }
+
+        if (json.contains("masks") && json["masks"].is_array()) {
+            DynamicArray<AvatarMask> masks;
+            masks.reserve(json["masks"].size());
+            for (const auto& m : json["masks"]) {
+                AvatarMask mask;
+                if (m.contains("name")) Serializer::read(m["name"], mask.name);
+                if (m.contains("use_all_bones")) Serializer::read(m["use_all_bones"], mask.use_all_bones);
+                if (m.contains("bones") && m["bones"].is_array()) {
+                    DynamicArray<String> bones;
+                    for (const auto& bone : m["bones"]) {
+                        String name;
+                        Serializer::read(bone, name);
+                        bones.push_back(std::move(name));
+                    }
+                    mask.bones = std::move(bones);
+                }
+                masks.push_back(std::move(mask));
+            }
+            m_masks = std::move(masks);
+        }
+
         if (json.contains("default_state")) {
             Serializer::read(json["default_state"], m_default_state);
         }
@@ -221,6 +345,33 @@ namespace dodoe {
         }
         json["transitions"] = std::move(transitions);
 
+        Json layers = Json::array();
+        for (const auto& layer : m_layers) {
+            Json l = Json::object();
+            l["name"] = Serializer::write(layer.name);
+            l["weight"] = Serializer::write(layer.weight);
+            l["speed"] = Serializer::write(layer.speed);
+            l["blend_mode"] = static_cast<UInt32>(layer.blend_mode);
+            l["mask_index"] = Serializer::write(layer.mask_index);
+            l["default_state"] = Serializer::write(layer.default_state);
+            layers.push_back(std::move(l));
+        }
+        json["layers"] = std::move(layers);
+
+        Json masks = Json::array();
+        for (const auto& mask : m_masks) {
+            Json m = Json::object();
+            m["name"] = Serializer::write(mask.name);
+            m["use_all_bones"] = Serializer::write(mask.use_all_bones);
+            Json bones = Json::array();
+            for (const auto& bone : mask.bones) {
+                bones.push_back(Serializer::write(bone));
+            }
+            m["bones"] = std::move(bones);
+            masks.push_back(std::move(m));
+        }
+        json["masks"] = std::move(masks);
+
         json["default_state"] = Serializer::write(m_default_state);
 
         file << json.dump(4);
@@ -244,6 +395,8 @@ namespace dodoe {
         raw->setParameters(asset.getParameters());
         raw->setStates(asset.getStates());
         raw->setTransitions(asset.getTransitions());
+        raw->setLayers(asset.getLayers());
+        raw->setMasks(asset.getMasks());
         raw->setDefaultState(asset.getDefaultState());
         raw->setName(asset.getName());
         const InstanceID instance_id = raw->getInstanceID();

@@ -13,6 +13,8 @@ namespace dodoe {
         DynamicArray<AnimatorParameter> m_parameters{};
         DynamicArray<AnimatorState> m_states{};
         DynamicArray<AnimatorTransition> m_transitions{};
+        DynamicArray<AnimatorLayer> m_layers{};
+        DynamicArray<AvatarMask> m_masks{};
         Size_t m_default_state{0};
 
     public:
@@ -28,6 +30,8 @@ namespace dodoe {
         [[nodiscard]] const DynamicArray<AnimatorParameter>& getParameters() const { return m_parameters; }
         [[nodiscard]] const DynamicArray<AnimatorState>& getStates() const { return m_states; }
         [[nodiscard]] const DynamicArray<AnimatorTransition>& getTransitions() const { return m_transitions; }
+        [[nodiscard]] const DynamicArray<AnimatorLayer>& getLayers() const { return m_layers; }
+        [[nodiscard]] const DynamicArray<AvatarMask>& getMasks() const { return m_masks; }
         [[nodiscard]] Size_t getDefaultState() const { return m_default_state; }
     };
 

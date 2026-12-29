@@ -13,11 +13,16 @@ namespace dodoe {
     class Mesh;
 
     class MeshRendererRunSystem : public System {
+        struct SkinningSlot {
+            UInt32 offset{0};
+            UInt32 capacity{0};
+        };
         UnorderedSet<UUID> m_submitted_objects{};
         UnorderedMap<UUID, ObjectHandle> m_submitted_meshes{};
         UnorderedMap<UUID, UInt32> m_transform_revisions{};
-        UnorderedMap<UUID, UInt32> m_skinning_slots{};
-        UInt32 m_next_skinning_slot{0};
+        UnorderedMap<UUID, SkinningSlot> m_skinning_slots{};
+        DynamicArray<SkinningSlot> m_free_skinning_slots{};
+        UInt32 m_skinning_matrix_capacity{0};
         DynamicArray<Matrix4f> m_skinning_staging{};
 
     public:
@@ -29,7 +34,8 @@ namespace dodoe {
     private:
         bool syncRenderObject(Entity entity);
         void pruneRemovedObjects(const UnorderedSet<UUID>& active_renderers);
-        [[nodiscard]] UInt32 acquireSkinningSlot(const UUID& id);
+        [[nodiscard]] UInt32 acquireSkinningSlot(const UUID& id, UInt32 required_matrices);
+        void releaseSkinningSlot(const UUID& id);
         void copySkinningToStaging(const UUID& id, const DynamicArray<Matrix4f>& matrices);
 
         [[nodiscard]] bool needsRenderObjectSync(Entity entity) const;

@@ -14,13 +14,14 @@
 #include "runtime/core/math/math.h"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstring>
 
 namespace dodoe {
 
     namespace {
         constexpr Size_t kMaxHierarchyDepth = 256;
-        constexpr Size_t kSkinningSlotMatrices = 256;
+        constexpr UInt32 kDefaultSkinningMatrices = 256;
     }
 
     MeshRendererRunSystem::~MeshRendererRunSystem() = default;
@@ -76,19 +77,40 @@ namespace dodoe {
         pruneRemovedObjects(active_renderers);
     }
 
-    UInt32 MeshRendererRunSystem::acquireSkinningSlot(const UUID& id) {
+    UInt32 MeshRendererRunSystem::acquireSkinningSlot(const UUID& id, const UInt32 required_matrices) {
+        const UInt32 capacity = required_matrices > 0 ? required_matrices : 1;
         const auto it = m_skinning_slots.find(id);
         if (it != m_skinning_slots.end()) {
-            return it->second;
+            if (it->second.capacity >= capacity) {
+                return it->second.offset;
+            }
+            releaseSkinningSlot(id);
         }
-        const UInt32 slot = m_next_skinning_slot++;
+        for (Size_t i = 0; i < m_free_skinning_slots.size(); ++i) {
+            if (m_free_skinning_slots[i].capacity >= capacity) {
+                const SkinningSlot slot = m_free_skinning_slots[i];
+                m_free_skinning_slots.erase(m_free_skinning_slots.begin() + static_cast<std::ptrdiff_t>(i));
+                for (UInt32 matrix_index = 0; matrix_index < slot.capacity; ++matrix_index) {
+                    m_skinning_staging[static_cast<Size_t>(slot.offset) + matrix_index] = Matrix4f(1.0f);
+                }
+                m_skinning_slots.emplace(id, slot);
+                return slot.offset;
+            }
+        }
+        const SkinningSlot slot{m_skinning_matrix_capacity, capacity};
+        m_skinning_matrix_capacity += capacity;
+        m_skinning_staging.resize(static_cast<Size_t>(m_skinning_matrix_capacity), Matrix4f(1.0f));
         m_skinning_slots.emplace(id, slot);
+        return slot.offset;
+    }
 
-        const Size_t required = static_cast<Size_t>(m_next_skinning_slot) * kSkinningSlotMatrices;
-        if (required > m_skinning_staging.size()) {
-            m_skinning_staging.resize(required, Matrix4f(1.0f));
+    void MeshRendererRunSystem::releaseSkinningSlot(const UUID& id) {
+        const auto it = m_skinning_slots.find(id);
+        if (it == m_skinning_slots.end()) {
+            return;
         }
-        return slot;
+        m_free_skinning_slots.push_back(it->second);
+        m_skinning_slots.erase(id);
     }
 
     void MeshRendererRunSystem::copySkinningToStaging(const UUID& id, const DynamicArray<Matrix4f>& matrices) {
@@ -96,12 +118,12 @@ namespace dodoe {
         if (it == m_skinning_slots.end()) {
             return;
         }
-        const Size_t base = static_cast<Size_t>(it->second) * kSkinningSlotMatrices;
-        if (base + kSkinningSlotMatrices > m_skinning_staging.size()) {
+        const SkinningSlot& slot = it->second;
+        const Size_t count = std::min(matrices.size(), static_cast<Size_t>(slot.capacity));
+        if (count == 0 || static_cast<Size_t>(slot.offset) + count > m_skinning_staging.size()) {
             return;
         }
-        const Size_t count = std::min(matrices.size(), kSkinningSlotMatrices);
-        std::memcpy(m_skinning_staging.data() + base, matrices.data(), count * sizeof(Matrix4f));
+        std::memcpy(m_skinning_staging.data() + slot.offset, matrices.data(), count * sizeof(Matrix4f));
     }
 
     bool MeshRendererRunSystem::syncRenderObject(Entity entity) {
@@ -122,6 +144,7 @@ namespace dodoe {
             RenderCommandQueue::RemovePrimitive(id.id);
             m_submitted_objects.erase(id.id);
             m_submitted_meshes.erase(id.id);
+            releaseSkinningSlot(id.id);
             return true;
         }
         resources.requestLoad<Mesh>(mesh_id);
@@ -136,9 +159,24 @@ namespace dodoe {
             if (!resources.findLoaded<Material>(material_id)) return false;
         }
 
-        const UInt32 skinning_offset = resolved->isSkinned()
-            ? acquireSkinningSlot(id.id) * static_cast<UInt32>(kSkinningSlotMatrices)
-            : kInvalidSkinningOffset;
+        UInt32 skinning_offset = kInvalidSkinningOffset;
+        if (resolved->isSkinned()) {
+            UInt32 required_matrices = kDefaultSkinningMatrices;
+            if (const Skeleton* skeleton = mesh.skeleton.get()) {
+                if (skeleton->getNodeCount() > 0) {
+                    required_matrices = static_cast<UInt32>(skeleton->getNodeCount());
+                }
+            }
+            else if (const Skeleton* mesh_skeleton = resolved->getSkeleton().getAs<Skeleton>()) {
+                if (mesh_skeleton->getNodeCount() > 0) {
+                    required_matrices = static_cast<UInt32>(mesh_skeleton->getNodeCount());
+                }
+            }
+            skinning_offset = acquireSkinningSlot(id.id, required_matrices);
+        }
+        else {
+            releaseSkinningSlot(id.id);
+        }
 
         auto render_object = buildRenderObject(mesh, resolved, skinning_offset);
         render_object->setUUID(id.id);
@@ -155,6 +193,7 @@ namespace dodoe {
                 RenderCommandQueue::RemovePrimitive(*it);
                 m_transform_revisions.erase(*it);
                 m_submitted_meshes.erase(*it);
+                releaseSkinningSlot(*it);
                 it = m_submitted_objects.erase(it);
                 continue;
             }

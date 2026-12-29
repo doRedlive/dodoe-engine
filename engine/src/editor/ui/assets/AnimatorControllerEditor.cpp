@@ -449,6 +449,23 @@ QWidget* AnimatorControllerEditor::buildTransitionSection()
     });
     form->addRow(tr("To"), m_transitionTo);
 
+    m_transitionAnyState = new QCheckBox(tr("Any State"), detail);
+    connect(m_transitionAnyState, &QCheckBox::toggled, this, [this](bool checked) {
+        if (m_syncing || m_selectedTransition < 0
+            || m_selectedTransition >= static_cast<int>(m_viewModel.transitions().size())) {
+            return;
+        }
+        m_suppressViewModelRefresh = true;
+        const bool changed = m_viewModel.setTransitionAnyState(m_selectedTransition, checked);
+        m_suppressViewModelRefresh = false;
+        if (changed) {
+            refreshTransitionTable();
+            updateTransitionEdges();
+            refreshTransitionInspector();
+        }
+    });
+    form->addRow(QString(), m_transitionAnyState);
+
     m_exitTimeCheck = new QCheckBox(tr("Has Exit Time"), detail);
     connect(m_exitTimeCheck, &QCheckBox::toggled, this, [this](bool checked) {
         if (m_syncing || m_selectedTransition < 0
@@ -658,6 +675,9 @@ void AnimatorControllerEditor::updateTransitionEdges()
     const QColor selectedColor = QColor(0xbd, 0x93, 0xf9);
     for (int i = 0; i < static_cast<int>(transitions.size()); ++i) {
         const AnimatorTransitionModel& transition = transitions[static_cast<size_t>(i)];
+        if (transition.anyState) {
+            continue;
+        }
         if (transition.from < 0 || transition.from >= static_cast<int>(states.size())
             || transition.to < 0 || transition.to >= static_cast<int>(states.size())) {
             continue;
@@ -895,10 +915,11 @@ void AnimatorControllerEditor::refreshTransitionTable()
         m_transitionTable->setRowCount(static_cast<int>(transitions.size()));
         for (int i = 0; i < static_cast<int>(transitions.size()); ++i) {
             const AnimatorTransitionModel& transition = transitions[static_cast<size_t>(i)];
-            const QString fromName = transition.from >= 0
-                    && transition.from < static_cast<int>(states.size())
-                ? ToQString(states[static_cast<size_t>(transition.from)].name)
-                : QStringLiteral("?");
+            const QString fromName = transition.anyState
+                ? QStringLiteral("Any State")
+                : transition.from >= 0 && transition.from < static_cast<int>(states.size())
+                    ? ToQString(states[static_cast<size_t>(transition.from)].name)
+                    : QStringLiteral("?");
             const QString toName = transition.to >= 0
                     && transition.to < static_cast<int>(states.size())
                 ? ToQString(states[static_cast<size_t>(transition.to)].name)
@@ -940,19 +961,26 @@ void AnimatorControllerEditor::refreshTransitionInspector()
         && m_selectedTransition < static_cast<int>(transitions.size());
     if (m_transitionFrom) m_transitionFrom->setEnabled(hasTransition);
     if (m_transitionTo) m_transitionTo->setEnabled(hasTransition);
+    if (m_transitionAnyState) m_transitionAnyState->setEnabled(hasTransition);
     if (m_exitTimeCheck) m_exitTimeCheck->setEnabled(hasTransition);
     if (m_exitTimeSpin) m_exitTimeSpin->setEnabled(hasTransition);
     if (m_durationSpin) m_durationSpin->setEnabled(hasTransition);
     if (m_conditionTable) m_conditionTable->setEnabled(hasTransition);
     if (!hasTransition) {
+        if (m_transitionAnyState) {
+            const QSignalBlocker anyStateReset(m_transitionAnyState);
+            m_transitionAnyState->setChecked(false);
+        }
         if (m_removeConditionButton) m_removeConditionButton->setEnabled(false);
         return;
     }
     const AnimatorTransitionModel& transition = transitions[static_cast<size_t>(m_selectedTransition)];
+    if (m_transitionFrom) m_transitionFrom->setEnabled(!transition.anyState);
     m_syncing = true;
     {
         const QSignalBlocker fromBlocker(m_transitionFrom);
         const QSignalBlocker toBlocker(m_transitionTo);
+        const QSignalBlocker anyStateBlocker(m_transitionAnyState);
         const QSignalBlocker exitBlocker(m_exitTimeCheck);
         const QSignalBlocker exitSpinBlocker(m_exitTimeSpin);
         const QSignalBlocker durationBlocker(m_durationSpin);
@@ -969,6 +997,7 @@ void AnimatorControllerEditor::refreshTransitionInspector()
         };
         fillStateCombo(m_transitionFrom, transition.from);
         fillStateCombo(m_transitionTo, transition.to);
+        if (m_transitionAnyState) m_transitionAnyState->setChecked(transition.anyState);
         if (m_exitTimeCheck) m_exitTimeCheck->setChecked(transition.hasExitTime);
         if (m_exitTimeSpin) m_exitTimeSpin->setValue(transition.exitTime);
         if (m_durationSpin) m_durationSpin->setValue(transition.duration);

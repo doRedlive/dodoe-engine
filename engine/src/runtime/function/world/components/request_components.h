@@ -83,6 +83,7 @@ namespace dodoe {
 
     struct PlayAnimationRequest {
         String name;
+        Float fade{0.0f};
     };
 
     struct StopAnimationRequest {

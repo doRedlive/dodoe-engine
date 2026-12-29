@@ -139,7 +139,7 @@ namespace dodoe {
             if (!texture_id.isValid()) {
                 continue;
             }
-            (void)ResourceManager::Self().loadSync<Sprite>(ObjectID{texture_id.asset_id, 0});
+            (void)ResourceManager::Self().loadSync<Sprite>(ObjectID{texture_id.asset_id, texture_id.local_id});
         }
         const InstanceID instance_id = raw->getInstanceID();
         s_anim2d_clip_cache.emplace(instance_id, std::move(clip));

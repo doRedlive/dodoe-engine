@@ -121,18 +121,26 @@ P1 能力补充：
 
 ## Animation
 
-[AnimatorComponent](../../../engine/src/runtime/function/world/components/animator_component.h) 保存 `controller`、`speed` 和 `play_on_awake`。当前状态、帧索引、参数和待处理事件属于运行中的实例。[AnimatorRunSystem](../../../engine/src/runtime/function/world/systems/animator_run_sys.cpp) 按控制器状态选择动画片段。
+[AnimatorComponent](../../../engine/src/runtime/function/world/components/animator_component.h) 保存 `controller`、`speed` 和 `play_on_awake`，运行时状态、参数与事件队列放在组件持有的 `AnimatorInstance` 中。运行时拆分为 `Animator2DRunSystem`（无 MeshRenderer 的实体）和 `Animator3DRunSystem`（带 MeshRenderer 的实体），只负责资源采样与输出，状态机、层、混合树权重、过渡打断都在 `AnimatorInstance`。
 
 | 步骤 | 2D 逐帧动画 | 3D 骨骼动画 |
 |---|---|---|
 | 准备 | 在 `.doaniclip` 中设置帧和正的持续时间，控制器状态引用该片段 | 准备动画片段、带骨骼的网格和对应状态 |
 | 挂载 | 实体上放 Animator 和 SpriteRenderer，`controller` 引用 `.doanim` | 实体上放 Animator 和 MeshRenderer，确认骨骼能从组件或 Mesh 解析 |
-| 播放 | `dt × 1000 × animator.speed × state.speed` 推进毫秒计时，按帧时长前进 | 按秒采样局部姿态，计算世界矩阵和蒙皮矩阵，更新 `AnimationPoseComponent` |
+| 播放 | `dt × 1000 × animator.speed × state.speed` 推进毫秒计时，按总时间取帧 | 按秒采样局部姿态，计算世界矩阵和蒙皮矩阵，更新 `AnimationPoseComponent` |
 | 输出 | 动画帧写入 `animation_sprite_override`，精灵系统优先读取它 | 检查 `skinning_matrices`、骨骼数量和物理姿态混合 |
 
-先用两个不同图像、每帧 250 毫秒的循环片段验证。在两级速度都为 1 时，每半秒完成一轮。只显示第一帧时，检查实体激活、控制器、状态索引、帧资源、播放标志和速度。停止播放后若基础精灵重新出现，说明动画覆盖已清除。当前 2D 分支按帧纹理的资产 ID 和子对象 0 查找 Sprite，需要指定图集切片时要单独核实。
+先用两个不同图像、每帧 250 毫秒的循环片段验证。在两级速度都为 1 时，每半秒完成一轮。只显示第一帧时，检查实体激活、控制器、状态索引、帧资源、播放标志和速度。停止播放后若基础精灵重新出现，说明动画覆盖已清除。2D 分支按帧纹理的资产 ID 与 `sub_object_id` 查找 Sprite：`sub_object_id` 为 0 时使用纹理默认切片，非 0 时对应 `.meta` 中 `sprites[].local_id` 指定的图集切片。
 
-状态切换沿 `evaluateTransitions` 排查。先匹配来源状态，有条件时逐项判断，没有条件才进入退出时间等分支。命中后清除已使用的 Trigger，重置计时和帧号。对照 [片段编辑测试](../../../tests/unit/editor/test_anim2d_clip_view_model.cpp) 与 [控制器测试](../../../tests/unit/editor/test_animator_controller_view_model.cpp) 检查编辑数据。
+状态切换沿 `AnimatorInstance::evaluateTransitions`（`animator_instance.cpp`）排查。每个 layer 独立评估：先评估 Any State 过渡，再评估当前状态（或过渡中被允许的打断来源状态）的过渡，忽略显式自过渡和越界目标；`has_exit_time` 与 `Conditions` 同时存在时两者都需满足（归一化时间为 `state_time / 片段时长`）。命中后清除已使用的 Trigger，重置计时和帧号。循环需要片段与状态同时允许（2D 看 `Anim2DClip.loop` 与 `AnimatorState.loop` 的与，3D 看 `AnimClip.loop` 与状态）。`transition.duration > 0` 时 3D 骨骼动画会从旧状态姿态逐骨 crossfade 到新状态；2D 帧动画仍按硬切处理。过渡进行中按过渡的 `interruption_source`（None/Source/Destination/SourceThenDestination/DestinationThenSource）与 `ordered_interruption` 决定可被打断的来源；`Play/CrossFade` 产生的过渡默认允许 Destination 打断。首次进入播放时会切到各 layer 的 `default_state`（无 layer 时用控制器 `default_state`）。对照 [片段编辑测试](../../../tests/unit/editor/test_anim2d_clip_view_model.cpp) 与 [控制器测试](../../../tests/unit/editor/test_animator_controller_view_model.cpp) 检查编辑数据。
+
+Layer 与 `AvatarMask`：`AnimatorController.layers` 每层有 `weight`、`speed`、`blend_mode`（Override/Additive）、`mask_index` 和 `default_state`；`masks` 按骨骼名启用/屏蔽（`use_all_bones=false` 时只有 `bones` 列表内的骨骼生效）。3D 系统按层依次合成：Override 层按权重覆盖，Additive 层以绑定姿态为参考叠加位移/旋转/缩放增量；2D 由权重最高的 Override 层决定精灵帧。Layer 未配置时等价于单层 Base。过渡的 `layer` 字段指定所属层。
+
+BlendTree：`AnimatorState.use_blend_tree` 为 true 时使用 `blend_tree`。1D（`Simple1D`）按单参数阈值线性插值；2D 模式用 `parameter`/`parameter_y` 两个参数，按子节点 `(threshold, threshold_y)` 做三角重心/最近线段插值；`Direct` 用每个子节点的 `parameter` 作为权重并归一化。子节点可分别设置 `speed`。`speed_parameter` 指定参数驱动状态速度倍率（状态速度为 `state.speed × layer.speed × 参数值`，再乘组件 `speed`）。
+
+脚本侧除 `play/stop/resume` 外，还提供 `crossFade(stateName, duration)`（C#/Lua/Python），等价于带过渡时长的状态切换；C# 的 `AnimatorComponent` 扩展方法包含 `Play/Stop/Resume/CrossFade` 与参数读写 `SetFloat/GetFloat/SetInt/GetInt/SetBool/GetBool/SetTrigger/ResetTrigger`。Lua 额外提供 `getCurrentFrame()`，返回当前第一图层活动片段的帧序号，便于按当前图集切片尺寸调整 Transform 缩放。
+
+`pending_events` 中的事件 `time` 统一为毫秒（从片段起点计时，编辑器与运行时一致）。每个动画 tick 开头清空上一帧事件，脚本系统在各自的 Update 之后按键分发：C# 先找同名无参方法，找不到时调用 `CakeBehaviour.OnAnimationEvent(string)`；Lua 调用同名实例方法；Python 调用同名方法。
 
 ## Time
 

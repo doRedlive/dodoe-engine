@@ -17,7 +17,8 @@
 
 #include "runtime/core/debug/debug_switches.h"
 
-#include "systems/animator_run_sys.h"
+#include "systems/animator2d_run_sys.h"
+#include "systems/animator3d_run_sys.h"
 #include "systems/audio_play_run_sys.h"
 #include "systems/camera_run_sys.h"
 #include "systems/circle_renderer_run_sys.h"
@@ -321,7 +322,8 @@ namespace dodoe {
 #if defined(DODOE_PYTHON_ENABLED)
         Ref<System> python_scripts = create_ref<PythonScriptRunSystem>();
 #endif
-        Ref<System> animator = create_ref<AnimatorRunSystem>();
+        Ref<System> animator_2d = create_ref<Animator2DRunSystem>();
+        Ref<System> animator_3d = is_2d_only ? nullptr : create_ref<Animator3DRunSystem>();
         Ref<System> camera_system = create_ref<CameraRunSystem>();
         Ref<System> light_system = create_ref<LightRunSystem>();
         Ref<System> sky_light = is_2d_only ? nullptr : create_ref<SkyLightRunSystem>();
@@ -350,7 +352,8 @@ namespace dodoe {
 #if defined(DODOE_PYTHON_ENABLED)
         registerGameplaySystem(python_scripts);
 #endif
-        registerRuntimeSystem(animator);
+        registerRuntimeSystem(animator_2d);
+        registerRuntimeSystem(animator_3d);
         registerRuntimeSystem(camera_system);
         registerRuntimeSystem(light_system);
         registerRuntimeSystem(sky_light);
@@ -369,7 +372,8 @@ namespace dodoe {
         registerRuntimeSystem(line_renderer);
         registerRuntimeSystem(circle_renderer);
 
-        registerSimulationSystem(animator);
+        registerSimulationSystem(animator_2d);
+        registerSimulationSystem(animator_3d);
         registerSimulationSystem(camera_system);
         registerSimulationSystem(light_system);
         registerSimulationSystem(sky_light);
