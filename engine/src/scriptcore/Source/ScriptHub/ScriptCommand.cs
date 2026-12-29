@@ -53,4 +53,7 @@ internal enum ScriptCommand : ushort
     EditorDispatchEvent,
     GetComponentDefaults,
     GetComponentMetadata,
+    LoadPlugin,
+    UnloadPlugin,
+    PluginEvent,
 }

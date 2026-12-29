@@ -68,6 +68,9 @@ public static partial class ScriptHub
             ScriptCommand.EditorDispatchEvent => EditorDispatchEvent(args, result),
             ScriptCommand.GetComponentDefaults => GetComponentDefaults(args, result),
             ScriptCommand.GetComponentMetadata => GetComponentMetadata(args, result),
+            ScriptCommand.LoadPlugin => LoadPlugin(args, result),
+            ScriptCommand.UnloadPlugin => UnloadPlugin(args),
+            ScriptCommand.PluginEvent => PluginEvent(args),
             _ => -1
         };
     }

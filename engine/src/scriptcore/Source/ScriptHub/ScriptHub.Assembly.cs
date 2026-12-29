@@ -21,7 +21,7 @@ public static partial class ScriptHub
 
         protected override System.Reflection.Assembly? Load(System.Reflection.AssemblyName assemblyName)
         {
-            var sharedAssembly = AppDomain.CurrentDomain.GetAssemblies()
+            var sharedAssembly = AppAssemblies()
                 .FirstOrDefault(asm => asm.GetName().Name == assemblyName.Name);
             if (sharedAssembly != null)
                 return sharedAssembly;

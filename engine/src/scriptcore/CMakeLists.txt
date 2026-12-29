@@ -66,7 +66,22 @@ add_custom_command(
     COMMENT "Copy GreenCake.runtimeconfig.json -> DodoeRuntime.runtimeconfig.json"
 )
 
+set(FLOWER_SEA_DIR ${ENGINE_ROOT_DIR}/Plugins/FlowerSea)
+set(FLOWER_SEA_PACKAGE ${TARGET_COPY_DIR}/engine/Plugins/FlowerSea)
+add_custom_command(
+    OUTPUT ${FLOWER_SEA_PACKAGE}/Editor/FlowerSea.dll ${FLOWER_SEA_PACKAGE}/plugin.json
+    DEPENDS ${CS_OUTPUT_DLL} ${FLOWER_SEA_DIR}/plugin.json
+            ${FLOWER_SEA_DIR}/FlowerSea.csproj ${FLOWER_SEA_DIR}/Source/FlowerSea.cs
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${FLOWER_SEA_PACKAGE}/Editor
+    COMMAND ${DOTNET_EXECUTABLE} build ${FLOWER_SEA_DIR}/FlowerSea.csproj
+            -c ${DOTNET_CONFIG} --no-self-contained -o ${FLOWER_SEA_PACKAGE}/Editor
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+            ${FLOWER_SEA_DIR}/plugin.json ${FLOWER_SEA_PACKAGE}/plugin.json
+    VERBATIM
+)
+
 add_custom_target(GreenCakeBuild ALL
+    DEPENDS ${FLOWER_SEA_PACKAGE}/Editor/FlowerSea.dll ${FLOWER_SEA_PACKAGE}/plugin.json
     DEPENDS ${TARGET_COPY_DIR}/GreenCake.dll
     DEPENDS ${TARGET_COPY_DIR}/DodoeRuntime.runtimeconfig.json
 )

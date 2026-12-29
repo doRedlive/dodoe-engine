@@ -26,9 +26,7 @@ public static partial class ScriptHub
     {
         if (string.IsNullOrWhiteSpace(fullName)) return null;
 
-        var asms = new List<System.Reflection.Assembly>(AppDomain.CurrentDomain.GetAssemblies());
-        if (AppAlc != null)
-            asms.AddRange(AppAlc.Assemblies);
+        var asms = AppAssemblies().ToList();
 
         foreach (var asm in asms)
         {

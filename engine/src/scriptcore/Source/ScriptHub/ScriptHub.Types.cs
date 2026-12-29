@@ -45,7 +45,7 @@ public static partial class ScriptHub
             }
         }
 
-        foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+        foreach (var asm in AppAssemblies())
             scanAssembly(asm);
 
         if (args != null && args[0] != null)
@@ -82,7 +82,7 @@ public static partial class ScriptHub
 
         if (type == null)
         {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+            foreach (var asm in AppAssemblies())
             {
                 type = asm.GetType(fullName, throwOnError: false, ignoreCase: false);
                 if (type != null) break;

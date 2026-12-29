@@ -53,6 +53,10 @@ set(EDITOR_CORE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/EditorViewController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/ToolActionController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/ToolActionController.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/application/PluginController.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/application/PluginController.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/plugins/PluginManagerViewModel.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/presentation/plugins/PluginManagerViewModel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/ScriptWindowController.h
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/ScriptWindowController.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/application/RuntimeController.h
@@ -121,6 +125,8 @@ set(EDITOR_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/EditorCamera.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/services/AssetDatabase.h
     ${CMAKE_CURRENT_SOURCE_DIR}/services/AssetDatabase.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/services/PluginInstallService.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/services/PluginInstallService.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/services/FieldAttributes.h
     ${CMAKE_CURRENT_SOURCE_DIR}/services/FieldAttributes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/services/TileCoord.h
@@ -238,6 +244,8 @@ set(EDITOR_UI_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/TagsAndLayersDialog.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/PhysicsSettingsDialog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/shell/PhysicsSettingsDialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/plugins/PluginManagerDialog.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/ui/plugins/PluginManagerDialog.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/inspector/EditorJsonWidget.h
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/inspector/EditorJsonWidget.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/ui/inspector/EditorRemoteWidget.h

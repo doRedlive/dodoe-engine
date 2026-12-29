@@ -4,8 +4,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using GreenCake.Editor;
+using GreenCake.Plugins;
 
-public static class FlowerSea
+public sealed class FlowerSea : EditorPlugin
 {
     private struct Archetype
     {
@@ -49,8 +51,13 @@ public static class FlowerSea
 
     private const string PrefabDir = "Prefabs/flower_sea";
 
-    [ToolMenuItem("FlowerSea/Export Archetype Prefabs")]
-    public static void ExportArchetypePrefabs()
+    public override void OnEnable(PluginContext context)
+    {
+        context.AddMenu("FlowerSea/Export Archetype Prefabs", ExportArchetypePrefabs);
+        context.AddMenu("FlowerSea/Build Flower Sea", BuildFlowerSea);
+    }
+
+    private void ExportArchetypePrefabs()
     {
         var seen = new HashSet<string>(CollectUuids());
         int exported = 0;
@@ -64,7 +71,7 @@ public static class FlowerSea
                 continue;
             }
 
-            NativeCalls.Native_SceneImportModel(fullPath);
+            SceneTools.ImportModel(fullPath);
 
             var uuids = CollectUuids();
             string top = FindNewTopNode(uuids, seen);
@@ -76,7 +83,7 @@ public static class FlowerSea
 
             string prefabPath = $"{PrefabDir}/{archetype.Label}.prefab";
             ulong topId = ulong.Parse(top, System.Globalization.CultureInfo.InvariantCulture);
-            if (!NativeCalls.Native_SceneExportPrefab(topId, prefabPath))
+            if (!SceneTools.ExportPrefab(topId, prefabPath))
             {
                 Debug.LogError($"[FlowerSea] Failed to export prefab '{prefabPath}'.");
                 continue;
@@ -86,7 +93,7 @@ public static class FlowerSea
             var subtree = CollectSubtreeUuids(top);
             foreach (string uuid in subtree)
             {
-                NativeCalls.Native_DestroyEntity(ulong.Parse(uuid, System.Globalization.CultureInfo.InvariantCulture));
+                SceneTools.DestroyEntity(ulong.Parse(uuid, System.Globalization.CultureInfo.InvariantCulture));
             }
             foreach (string uuid in subtree) seen.Add(uuid);
         }
@@ -94,8 +101,7 @@ public static class FlowerSea
         Debug.Log($"[FlowerSea] Exported {exported}/{Archetypes.Length} prefabs to '{PrefabDir}'.");
     }
 
-    [ToolMenuItem("FlowerSea/Build Flower Sea")]
-    public static void BuildFlowerSea()
+    private void BuildFlowerSea()
     {
         var random = new Random(20260904);
         var seen = new HashSet<string>(CollectUuids());
@@ -114,9 +120,9 @@ public static class FlowerSea
             {
                 string prefabRelativePath = $"{PrefabDir}/{archetype.Label}.prefab";
                 if (File.Exists(FilePath.Resolve(prefabRelativePath)))
-                    NativeCalls.Native_SceneImportPrefab(prefabRelativePath);
+                    SceneTools.ImportPrefab(prefabRelativePath);
                 else
-                    NativeCalls.Native_SceneImportModel(archetype.Path);
+                    SceneTools.ImportModel(archetype.Path);
 
                 var uuids = CollectUuids();
                 string top = FindNewTopNode(uuids, seen);
@@ -151,16 +157,14 @@ public static class FlowerSea
                 float y = archetype.YOffset * (scale / archetype.ScaleMul);
 
                 ulong entityId = ulong.Parse(top, System.Globalization.CultureInfo.InvariantCulture);
-                NativeCalls.TransformComponent_SetPosition(entityId, x, y, z);
-                NativeCalls.TransformComponent_SetRotation(entityId, 0f, yaw, 0f);
-                NativeCalls.TransformComponent_SetScale(entityId, scale, scale, scale);
+                SceneTools.SetTransform(entityId, x, y, z, 0f, yaw, 0f, scale, scale, scale);
                 placed++;
             }
 
             Debug.Log($"[FlowerSea] Placed {placed}/{archetype.Count} '{archetype.Label}'.");
         }
 
-        if (NativeCalls.Native_WorldSaveActiveScene())
+        if (SceneTools.SaveActiveScene())
             Debug.Log("[FlowerSea] Build finished and scene saved.");
         else
             Debug.LogError("[FlowerSea] Build finished but scene save failed.");
@@ -169,7 +173,7 @@ public static class FlowerSea
     private static List<string> CollectUuids()
     {
         var result = new List<string>();
-        string json = NativeCalls.Native_SceneDumpHierarchy();
+        string json = SceneTools.HierarchyJson();
         if (string.IsNullOrEmpty(json)) return result;
 
         try
@@ -192,7 +196,7 @@ public static class FlowerSea
     {
         var parentOf = new Dictionary<string, string>();
         var entries = new List<(string uuid, string parent)>();
-        string json = NativeCalls.Native_SceneDumpHierarchy();
+        string json = SceneTools.HierarchyJson();
 
         try
         {
@@ -240,7 +244,7 @@ public static class FlowerSea
     private static List<string> CollectSubtreeUuids(string topUuid)
     {
         var result = new List<string> { topUuid };
-        string json = NativeCalls.Native_SceneDumpHierarchy();
+        string json = SceneTools.HierarchyJson();
         if (string.IsNullOrEmpty(json)) return result;
 
         try

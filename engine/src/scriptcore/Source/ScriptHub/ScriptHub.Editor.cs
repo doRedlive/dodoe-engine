@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Linq;
 using System.Text.Json;
 using GreenCake.Editor;
 
@@ -29,83 +30,97 @@ public static partial class ScriptHub
             s_editorRegistryLoaded = false;
             s_inspectorEditors.Clear();
             s_editorWindows.Clear();
-            s_editorInstances.Clear();
         }
+        DisposeEditorInstances(null);
+    }
+
+    private static void DisposeEditorInstances(Assembly? owner)
+    {
+        var retired = new List<IDisposable>();
+        lock (EditorRegistryLock)
+        {
+            foreach (var type in s_editorInstances.Keys.ToArray())
+            {
+                if (owner != null && type.Assembly != owner) continue;
+                if (s_editorInstances.Remove(type, out var instance) && instance is IDisposable disposable)
+                    retired.Add(disposable);
+            }
+        }
+        foreach (var disposable in retired)
+        {
+            try { disposable.Dispose(); }
+            catch (Exception ex) { Debug.LogError($"Editor cleanup failed: {ex.Message}"); }
+        }
+    }
+
+    private static void RemovePluginEditors(Assembly owner)
+    {
+        lock (EditorRegistryLock)
+        {
+            s_editorWindows.RemoveAll(window => window.Type?.Assembly == owner);
+            foreach (var (key, type) in s_inspectorEditors.ToArray())
+                if (type.Assembly == owner) s_inspectorEditors.Remove(key);
+        }
+        DisposeEditorInstances(owner);
+    }
+
+    private static void RegisterPluginEditors(Type[] types, string pluginId)
+    {
+        EnsureEditorRegistry();
+        lock (EditorRegistryLock)
+        {
+            foreach (var type in types)
+                RegisterEditorType(type, pluginId);
+        }
+    }
+
+    private static void RegisterEditorType(Type type, string? pluginId)
+    {
+        if (type.IsAbstract) return;
+        var custom = type.GetCustomAttribute<CustomEditorAttribute>();
+        if (custom != null && typeof(global::GreenCake.Editor.Editor).IsAssignableFrom(type))
+        {
+            var target = custom.TargetType;
+            var key = target.FullName ?? target.Name;
+            if (!s_inspectorEditors.TryAdd(key, type) && pluginId != null)
+                throw new InvalidOperationException($"Inspector already registered for {key}");
+            s_inspectorEditors.TryAdd(target.Name, type);
+            return;
+        }
+
+        var window = type.GetCustomAttribute<EditorWindowAttribute>();
+        if (window == null || !typeof(EditorWindow).IsAssignableFrom(type)) return;
+        var id = type.FullName ?? type.Name;
+        if (pluginId != null) id = $"{pluginId}/{type.Assembly.GetName().Name}/{id}";
+        if (s_editorWindows.Exists(entry => entry.Id == id))
+            throw new InvalidOperationException($"Window already registered: {id}");
+        s_editorWindows.Add(new EditorWindowEntry
+        {
+            Id = id,
+            Title = string.IsNullOrEmpty(window.Title) ? type.Name : window.Title,
+            Type = type
+        });
     }
 
     private static void EnsureEditorRegistry()
     {
         lock (EditorRegistryLock)
         {
-            if (s_editorRegistryLoaded)
-                return;
-            s_editorRegistryLoaded = true;
-
-            var assemblies = new List<Assembly>();
-            if (AppAlc != null)
+            if (s_editorRegistryLoaded) return;
+            var assemblies = AppAlc?.Assemblies.ToList() ?? new List<Assembly>();
+            assemblies.Add(typeof(ScriptHub).Assembly);
+            foreach (var assembly in assemblies.Distinct())
             {
-                foreach (var asm in AppAlc.Assemblies)
-                {
-                    if (!assemblies.Contains(asm))
-                        assemblies.Add(asm);
-                }
-            }
-            var core = typeof(ScriptHub).Assembly;
-            if (!assemblies.Contains(core))
-                assemblies.Add(core);
-
-            foreach (var asm in assemblies)
-            {
-                Type[] types;
-                try
-                {
-                    types = asm.GetTypes();
-                }
-                catch (ReflectionTypeLoadException ex)
-                {
-                    types = (ex.Types ?? Array.Empty<Type>())!;
-                }
-                catch
-                {
-                    continue;
-                }
-
+                IEnumerable<Type> types;
+                try { types = EnumerateTypes(assembly); }
+                catch (Exception) { continue; }
                 foreach (var type in types)
                 {
-                    if (type == null || type.IsAbstract)
-                        continue;
-
-                    try
-                    {
-                        var customEditor = type.GetCustomAttribute<CustomEditorAttribute>();
-                        if (customEditor != null && customEditor.TargetType != null &&
-                            typeof(global::GreenCake.Editor.Editor).IsAssignableFrom(type))
-                        {
-                            string full = customEditor.TargetType.FullName ?? string.Empty;
-                            string simple = customEditor.TargetType.Name;
-                            if (full.Length > 0 && !s_inspectorEditors.ContainsKey(full))
-                                s_inspectorEditors[full] = type;
-                            if (simple.Length > 0 && !s_inspectorEditors.ContainsKey(simple))
-                                s_inspectorEditors[simple] = type;
-                            continue;
-                        }
-
-                        var windowAttribute = type.GetCustomAttribute<EditorWindowAttribute>();
-                        if (windowAttribute != null && typeof(EditorWindow).IsAssignableFrom(type))
-                        {
-                            s_editorWindows.Add(new EditorWindowEntry
-                            {
-                                Id = type.FullName ?? type.Name,
-                                Title = string.IsNullOrEmpty(windowAttribute.Title) ? type.Name : windowAttribute.Title,
-                                Type = type,
-                            });
-                        }
-                    }
-                    catch
-                    {
-                    }
+                    try { RegisterEditorType(type, null); }
+                    catch (Exception ex) { Debug.LogError($"Editor {type.Name}: {ex.Message}"); }
                 }
             }
+            s_editorRegistryLoaded = true;
         }
     }
 

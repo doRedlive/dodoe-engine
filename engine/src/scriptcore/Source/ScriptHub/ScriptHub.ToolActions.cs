@@ -12,7 +12,7 @@ public static partial class ScriptHub
     private sealed class ToolActionEntry
     {
         public required string Path;
-        public required MethodInfo Method;
+        public required Action<string> Invoke;
     }
 
     private static readonly object ToolActionsLock = new();
@@ -92,7 +92,10 @@ public static partial class ScriptHub
                         if (parameters.Length == 1 && parameters[0].ParameterType != typeof(string))
                             continue;
 
-                        actions.Add(new ToolActionEntry { Path = attribute.Path, Method = method });
+                        actions.Add(new ToolActionEntry {
+                            Path = attribute.Path,
+                            Invoke = path => method.Invoke(null, parameters.Length == 1 ? new object[] { path } : null)
+                        });
                     }
                 }
             }
@@ -115,11 +118,23 @@ public static partial class ScriptHub
             writer.WriteStartArray();
             foreach (var entry in actions)
                 writer.WriteStringValue(entry.Path);
+            foreach (var module in Modules.Values)
+                foreach (var path in module.Context.ToolPaths)
+                    writer.WriteStringValue(path);
             writer.WriteEndArray();
         }
         var json = Encoding.UTF8.GetString(stream.ToArray());
         *result = (void*)Marshal.StringToCoTaskMemUTF8(json);
         return 1;
+    }
+
+    private static bool InvokePluginTool(string name)
+    {
+        foreach (var module in Modules.Values)
+        {
+            if (module.Context.TryInvokeTool(name)) return true;
+        }
+        return false;
     }
 
     private static unsafe int InvokeToolAction(void** args, void** result)
@@ -134,33 +149,11 @@ public static partial class ScriptHub
         string json;
         try
         {
-            ToolActionEntry? target = null;
-            var actions = EnsureToolActionsLoaded();
-            foreach (var entry in actions)
-            {
-                if (entry.Path == name)
-                {
-                    target = entry;
-                    break;
-                }
-            }
-
-            if (target == null)
-            {
-                json = JsonSerializer.Serialize(new
-                {
-                    ok = false,
-                    error = $"Tool action not found: {name}"
-                });
-                *result = (void*)Marshal.StringToCoTaskMemUTF8(json);
-                return 1;
-            }
-
-            var method = target.Method;
-            if (method.GetParameters().Length == 1)
-                method.Invoke(null, new object?[] { name });
-            else
-                method.Invoke(null, null);
+            var target = EnsureToolActionsLoaded().Find(entry => entry.Path == name);
+            if (target != null)
+                target.Invoke(target.Path);
+            else if (name == null || !InvokePluginTool(name))
+                throw new InvalidOperationException($"Tool action not found: {name}");
 
             json = JsonSerializer.Serialize(new { ok = true, error = string.Empty });
         }
