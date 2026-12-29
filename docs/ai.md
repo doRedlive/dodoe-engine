@@ -4,6 +4,10 @@
 
 目标是让接手者能回答四件事。功能在哪个工程生效，哪段代码负责，如何证明改对了，失败时如何恢复。
 
+## 需要读写组件时
+
+先查 [原生组件目录](../engine/src/_generated/reflection/components.schema.json) 的 `components.<类型>.fields`，也可用 `python -B scripts/generate_component_docs.py --component CameraComponent`。只使用 `bindings` 中明确列出的语言属性。C# 取 `csharp.name`，遇到 `custom` 先核对手写转换。编辑器命令 `component.schema CameraComponent` 能查当前项目覆盖后的提示和可用默认数据。新增字段按 [组件开发指南](guides/field-schema.md) 修改声明并检查产物。
+
 ## 开始前先定位
 
 1. 阅读当前任务约束和工作区已有改动。确认用户要的是玩法、引擎能力、编辑器行为还是文档。修复玩法先沿用项目现有语言和结构。

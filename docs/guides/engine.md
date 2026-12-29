@@ -16,7 +16,7 @@
 
 ## 增加组件或字段
 
-以“给一个已有组件增加可持久化参数”为例。先写清默认值、单位、合法范围和旧场景缺少字段时的行为。
+以“给一个已有组件增加可持久化参数”为例。先写清默认值、单位、合法范围和旧场景缺少字段时的行为。具体标注、脚本适配和文档同步参照[给组件加一个字段](field-schema.md)。
 
 1. **定义**。参照 [TransformComponent](../../engine/src/runtime/function/world/components/transform_component.h)。`REFLECTION_TYPE`、`STRUCT` 和 `REFLECTION_BODY` 描述反射类型，白名单下的持久字段用 `META(Enable)`。运行时缓存如 `world_matrix` 和 dirty 回调无需照搬进场景。
 2. **变更通知**。C++ 写位置用 `setPosition`，它会触发 `markChanged`、推进 revision 并通知脏队列。给新字段确定同样清晰的更新路径，避免面板数值已变、系统仍在读旧缓存。

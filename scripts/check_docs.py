@@ -1,8 +1,13 @@
-"""Check local inline links, Markdown fences and discoverability in Dodoe docs."""
+"""Check the component catalog, local links, fences and discoverability in Dodoe docs."""
 from collections import defaultdict
 from pathlib import Path
 import re
 from urllib.parse import unquote
+
+if __package__:
+    from . import generate_component_docs
+else:
+    import generate_component_docs
 
 ROOT = Path(__file__).resolve().parents[1]
 HOME = ROOT / "docs/README.md"
@@ -11,6 +16,7 @@ FENCE = re.compile(r"^\s*(`{3,}|~{3,})")
 
 
 def main() -> int:
+    catalog_status = generate_component_docs.main(["--check"])
     pages = set((ROOT / "docs").rglob("*.md"))
     headings = defaultdict(set)
     edges = defaultdict(set)
@@ -60,7 +66,7 @@ def main() -> int:
     for error in errors:
         print(error)
     print(f"{len(pages)} docs, {len(links)} local links, {len(errors)} errors")
-    return int(bool(errors))
+    return int(bool(errors) or catalog_status)
 
 
 if __name__ == "__main__":

@@ -4,6 +4,7 @@
 
 | 要处理的数据 | 参考 | 直接查实现 |
 |---|---|---|
+| 组件字段、枚举、脚本属性名和面板提示 | [组件字段速查](components.md) · [增加字段](../../guides/field-schema.md) | [JSON 目录](../../../engine/src/_generated/reflection/components.schema.json) |
 | 场景切换、实体、组件、系统 | [World 生命周期](world.md) | [world](../../../engine/src/runtime/function/world) |
 | 模板、实例、子节点覆盖 | [Prefab](prefab.md) | [SceneImporter](../../../engine/src/runtime/service/world/scene_importer.cpp) |
 | 碰撞、动画、固定步 | [Physics、Animation、Time](simulation.md) | [physics](../../../engine/src/runtime/function/physics) · [animation](../../../engine/src/runtime/function/animation) · [time](../../../engine/src/runtime/function/time) |

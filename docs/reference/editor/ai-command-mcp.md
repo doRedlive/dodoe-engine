@@ -143,6 +143,7 @@ query.entities
 | 命令 | 内容 |
 |---|---|
 | `query.entities` / `query.components` / `query.assets` | 场景/组件/资产查询 |
+| `component.schema CameraComponent` | 按类型查询字段、范围、枚举、脚本绑定及可用的默认数据，见[组件开发指南](../../guides/field-schema.md) |
 | `query.perf.frame_stats` | 帧遥测(CPU 线程耗时、draw call、`gpu_frame_ms` — RHI timer query) |
 | `query.perf.passes` | render graph 拓扑 + 每 pass CPU 耗时(`cpu_ms`) |
 | `query.logs` | 引擎日志(级别/数量过滤) |

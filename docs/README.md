@@ -15,9 +15,14 @@
 | 组织场景、复用物体 | [World 与组件](reference/modules/world.md) → [Prefab](reference/modules/prefab.md) | 多个实例可独立摆放，重开场景层级正确 |
 | 做 2D、动画和物理 | [精灵提交](reference/render-2d-submission.md) · [地图](reference/rendering/tilemap.md) · [模拟](reference/modules/simulation.md) | 能区分输入、模拟和绘制问题 |
 | 给场景加音效和特效 | [音源与粒子](reference/modules/effects.md) | 能控制播放，并定位资源或提交失败 |
+| 安装或开发插件 | [Dodoe 插件开发](guides/plugins.md) | 管理项目插件，添加 C# 或 C++ 扩展 |
 | 修改编辑器或渲染器 | [引擎扩展步骤](guides/engine.md) → [Cakery](reference/editor/README.md) / [渲染](reference/rendering/README.md) | 清楚数据从哪里来，改动如何验证 |
 | 排查异常或卡顿 | [按症状定位](guides/debugging.md) → [编辑器里的主线程、渲染线程与 GPU 如何同步](reference/rendering/threading.md) | 有复现步骤、观测值和对照结果 |
 | 让 AI 接手项目 | [AI 协作指南](ai.md) → [编辑器命令与 MCP 现状](reference/editor/ai-command-mcp.md) | 从场景列出脚本，明确可修改范围和验收方法 |
+
+## 查组件字段
+
+[按组件查字段、枚举和脚本属性](reference/modules/components.md) · [新增字段并同步四处接口](guides/field-schema.md) · [AI 可读的 JSON 目录](../engine/src/_generated/reflection/components.schema.json)
 
 ## 先记住四个概念
 
