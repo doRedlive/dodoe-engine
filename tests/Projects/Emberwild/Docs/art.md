@@ -10,7 +10,7 @@
 
 ## 现有图集
 
-以下编号对应 [Frames.lua](../Assets/Scripts/Emberwild/Frames.lua) 和 [View.lua](../Assets/Scripts/Emberwild/View.lua)。网页原型的[探索画面](explore.png)与[守夜画面](defence.png)可用于对照色彩和层次。
+以下编号对应 [Frames.lua](../Assets/Scripts/Emberwild/Frames.lua) 和 [WorldView.lua](../Assets/Scripts/Emberwild/WorldView.lua)。网页原型的[探索画面](explore.png)与[守夜画面](defence.png)可用于对照色彩和层次。
 
 | 图集 | 从左到右、从上到下 | 用途 |
 | --- | --- | --- |
@@ -19,7 +19,7 @@
 | ground | 0 地表 | 只铺底色和细碎纹理，避免玩家误认成可以采的物件。 |
 | camp | 0–2 营火、弩塔、寒枝灯，3–5 狼、巨狼、诱饵，6–8 木、石、牙 | 建筑、敌人、物品分别成行，缩小后仍能区分普通狼与巨狼。 |
 
-项目另有 [marks.png](../Assets/Textures/marks.png) 和 [text.png](../Assets/Textures/text.png) 用于标记与中文短语。裁切和短语的维护步骤见[项目说明](../README.md)。调整图集时核对旧编号和落脚点，保留已手动编辑的场景。
+项目另有 [marks.png](../Assets/Textures/marks.png) 用于水波、血条、影子与射程圈；中文界面由运行时字体渲染，不再使用文字图集。调整图集时核对精灵元数据和 Prefab 中的切片引用。
 
 ## 后续素材预算
 

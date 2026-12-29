@@ -90,5 +90,5 @@
 | 地形、阻挡、采集后的路线 | [Land.lua](../Assets/Scripts/Emberwild/Land.lua) |
 | 建造成本、狼群、伤害、回收与补发 | [Camp.lua](../Assets/Scripts/Emberwild/Camp.lua) |
 | 输入、暂停、时间步与重入 | [Game.lua](../Assets/Scripts/Emberwild/Game.lua) |
-| 镜头、遮挡、射程和信息呈现 | [View.lua](../Assets/Scripts/Emberwild/View.lua) · [Hud.lua](../Assets/Scripts/Emberwild/Hud.lua) |
+| 镜头、遮挡、射程和信息呈现 | [Camera.lua](../Assets/Scripts/Emberwild/Camera.lua) · [WorldView.lua](../Assets/Scripts/Emberwild/WorldView.lua) · [Hud.lua](../Assets/Scripts/Emberwild/Hud.lua) |
 | 规则对照与场景资源 | [check.lua](../Tests/check.lua) · [assets.cjs](../Tests/assets.cjs) |

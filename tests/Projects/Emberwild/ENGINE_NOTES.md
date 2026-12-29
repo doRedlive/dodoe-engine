@@ -1,6 +1,6 @@
 # Dodoe 迁移记录 · Emberwild
 
-本次改动限定在项目内。下面的判断来自当前引擎源代码、场景数据及 Lua 5.4 逻辑测试。未取得原生运行性能数据。文中提到的新增接口均为建议。
+本次改动限定在项目内。下面的判断来自迁移时的引擎源代码、场景数据及 Lua 5.4 逻辑测试。P1 精灵绑定、P2 模块重载等条目已在后续引擎更新中实现，Emberwild 也已改用编辑器可见的地形 Prefab 分块、Prefab 实例与分组件脚本；保留 P0 存档等未完成建议供后续迭代参考。
 
 ## P0　给游戏一个项目隔离的存档槽和真实时间
 
@@ -10,19 +10,13 @@
 
 验收可用同一局狼群进攻中退出，重启后位置、库存、建筑、已采集与探明的格子、波次和敌人进度一致。离线 1 小时加 120 木，重复打开不得重复发放，负时间归零，超过 8 小时按 960 木处理。暂停不补发。当前项目只在同一 Lua 虚拟机内保留数据。
 
-## P1　让 SpriteRenderer 能接收 Sprite 引用
+## P1　让 SpriteRenderer 能接收 Sprite 引用（已完成）
 
-[资源绑定](../../../engine/src/runtime/function/script/lua/lua_resource_bindings.cpp) 提供 Sprite 资源类型，[SpriteRendererComponent](../../../engine/src/runtime/function/world/components/sprite_renderer_component.h) 持有 PPtr<Sprite>，但 [Lua 组件绑定](../../../engine/src/_generated/script/lua_bindings_components.generated.cpp) 只暴露 flip、pivot、depth、color 和两个排序字段。在 [Lua 自定义绑定](../../../engine/src/runtime/function/script/lua/lua_script_bindings_custom.h) 里有 InstancedMeshRendererComponent 的 mesh 属性可借鉴。Python 侧也已有 SpriteRendererComponent 的 PPtr 属性。
+迁移时 [Lua 组件绑定](../../../engine/src/_generated/script/lua_bindings_components.generated.cpp) 只暴露 flip、pivot、depth、color 和两个排序字段，场景因此预置了 1,966 个精灵实体作为固定对象池。项目现在把地图作为四个编辑器可见的 `Prefabs/Terrain/TerrainChunk_*.prefab` 实例放入场景（[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 只更新已有精灵的明暗/遮挡，不生成地图），并通过 [lua_script_bindings_custom.h](../../../engine/src/runtime/function/script/lua/lua_script_bindings_custom.h) 的 `renderer.sprite` 切换预加载的 Sprite 资源；`Wilderness.doscn` 不再包含占位精灵或隐藏池。
 
-对本项目的影响最大。为了换行走帧、复用地形和显示中文，场景当前有 1,966 个预置精灵实体，另有相机和控制器。未用的槽位停放在视野外。这个数字是预置容量，并非实际可见实例数。它使场景文件、层级和启动时组件查找都变重。固定池还有特定区域容量不足的风险。
+## P1　让纯颜色、翻转和锚点修改可见（已完成）
 
-建议让 Lua 按资源路径和 local_id 取得 Sprite，支持 renderer.sprite 的赋值、置空、与资源失效处理，写入后设置 dirty。先用一个实体循环切换九个图集切片，检查切片 UV、自然尺寸和热重载。再考虑提供一批精灵实例共享一个提交入口。这样可以用按屏幕所需数量增长的池，消除按切片预占的浪费。
-
-## P1　让纯颜色、翻转和锚点修改可见
-
-[SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前生成的 color、flip 赋值只写字段。静止对象仅改颜色或翻转可能不重新提交。项目在 [View.lua](Assets/Scripts/Emberwild/View.lua) 中只在外观改变时交替写入极小的 depth 差值，触发同步。该系统的 syncSpriteRenderer 计算自然尺寸时也没有套用 sr.pivot，脚底锚点由项目手算。
-
-建议将这些属性统一接到会标脏的 setter，并在脚本生成规则或自定义绑定处处理。验收时保持坐标、缩放和排序不变，分别改透明度、翻转和脚底锚点，观察单帧更新。修复后可删掉深度补偿。
+[SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前 `color`、`flip`、`pivot` 的脚本赋值已通过 `setColor` / `setFlip` / `setPivot` 标脏，[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 也移除了早期交替写入 `depth` 的补偿。该系统的 syncSpriteRenderer 计算自然尺寸时仍未套用 `sr.pivot`，项目继续手动处理脚底锚点。
 
 ## P1　中文文本和交互控件
 
@@ -38,6 +32,6 @@
 
 ## P2　模块重载和项目启动
 
-[LuaScriptRunSystem](../../../engine/src/runtime/function/world/systems/lua_script_run_sys.cpp) 轮询挂载脚本的签名，[ResetLuaProjectModules](../../../engine/src/runtime/function/script/lua/lua_script_bindings.cpp) 在运行系统启动时清除模块缓存。仅改 require 进来的 Land.lua 或 Camp.lua 时不宜依赖入口文件监听，建议追踪项目模块依赖或提供显式重载命令。
+[LuaScriptRunSystem](../../../engine/src/runtime/function/world/systems/lua_script_run_sys.cpp) 现在会轮询 `Assets/Scripts` 下全部 Lua 文件的组合签名。检测到变化后调用 `ResetLuaProjectModules` 清空工程模块缓存，并执行现有行为的 `onFinalize` 后重新加载，因此只改 `require` 进来的 `Land.lua`、`Camp.lua` 或视图模块也会生效。场景中新增的 Prefab 实例则通过 [Lua 场景绑定](../../../engine/src/runtime/function/script/lua/lua_script_bindings_scene.cpp) 的 `instantiatePrefab` / `setParent` 挂载到层级节点。
 
 [Sandbox 入口](../../../engine/src/sandbox/sandbox/main.cpp) 当前直接引用 Showcase.doproj。建议增加可选的项目和场景参数，保留原默认值，方便独立运行不同示例。当前请从 Cakery 导入项目。

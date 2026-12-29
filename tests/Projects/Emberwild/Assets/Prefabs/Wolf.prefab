@@ -1,0 +1,35 @@
+{
+    "m_entities": [
+        {
+            "m_managed_components": [],
+            "m_name": "Wolf",
+            "m_native_components": [
+                {
+                    "m_component": "{\"id\":7164028000003005,\"name\":\"Wolf\"}",
+                    "m_type_name": "IDComponent"
+                },
+                {
+                    "m_component": "{\"tag\":\"default\"}",
+                    "m_type_name": "TagComponent"
+                },
+                {
+                    "m_component": "{\"position\":[0.0,11.9,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[0.10393013100436681,0.10393013100436681,1.0]}",
+                    "m_type_name": "TransformComponent"
+                },
+                {
+                    "m_component": "{\"active_self\":true}",
+                    "m_type_name": "ActiveComponent"
+                },
+                {
+                    "m_component": "{\"sprite\":{\"asset_id\":7164028000000004,\"sub_object_id\":4},\"flip\":false,\"pivot\":[0.0,0.0],\"depth\":0.0,\"sorting_layer\":0,\"order_in_layer\":4,\"color\":[1.0,1.0,1.0,1.0]}",
+                    "m_type_name": "SpriteRendererComponent"
+                },
+                {
+                    "m_component": "{\"script_path\":\"Scripts/Emberwild/WolfView.lua\",\"enabled\":true}",
+                    "m_type_name": "LuaScriptComponent"
+                }
+            ],
+            "m_uuid": 7164028000003005
+        }
+    ]
+}

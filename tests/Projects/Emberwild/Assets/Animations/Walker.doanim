@@ -1,0 +1,199 @@
+{
+    "parameters": [
+        {
+            "name": "Dir",
+            "type": 1,
+            "default_float": 0.0,
+            "default_int": 3,
+            "default_bool": false
+        },
+        {
+            "name": "Walking",
+            "type": 2,
+            "default_float": 0.0,
+            "default_int": 0,
+            "default_bool": false
+        },
+        {
+            "name": "Pace",
+            "type": 0,
+            "default_float": 1.0,
+            "default_int": 0,
+            "default_bool": false
+        }
+    ],
+    "states": [
+        {
+            "name": "Idle",
+            "clip": {
+                "type": 0
+            },
+            "loop": true,
+            "speed": 1.0,
+            "speed_parameter": "",
+            "use_blend_tree": true,
+            "blend_tree": {
+                "mode": 0,
+                "parameter": "Dir",
+                "parameter_y": "",
+                "children": [
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003001,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 0.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    },
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003002,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 3.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    },
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003003,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 6.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    }
+                ]
+            }
+        },
+        {
+            "name": "Walk",
+            "clip": {
+                "type": 0
+            },
+            "loop": true,
+            "speed": 1.0,
+            "speed_parameter": "Pace",
+            "use_blend_tree": true,
+            "blend_tree": {
+                "mode": 0,
+                "parameter": "Dir",
+                "parameter_y": "",
+                "children": [
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003004,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 0.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    },
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003005,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 3.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    },
+                    {
+                        "clip": {
+                            "type": 1,
+                            "clip_2d": {
+                                "asset_id": 7164028000003006,
+                                "sub_object_id": 0
+                            }
+                        },
+                        "threshold": 6.0,
+                        "threshold_y": 0.0,
+                        "speed": 1.0,
+                        "parameter": ""
+                    }
+                ]
+            }
+        }
+    ],
+    "editor_state_positions": [
+        [
+            40.0,
+            40.0
+        ],
+        [
+            300.0,
+            40.0
+        ]
+    ],
+    "transitions": [
+        {
+            "from_state": 0,
+            "to_state": 1,
+            "any_state": false,
+            "layer": 0,
+            "interruption_source": 0,
+            "ordered_interruption": true,
+            "conditions": [
+                {
+                    "parameter": "Walking",
+                    "mode": 4,
+                    "threshold": 0.0
+                }
+            ],
+            "has_exit_time": false,
+            "exit_time": 1.0,
+            "duration": 0.0
+        },
+        {
+            "from_state": 1,
+            "to_state": 0,
+            "any_state": false,
+            "layer": 0,
+            "interruption_source": 0,
+            "ordered_interruption": true,
+            "conditions": [
+                {
+                    "parameter": "Walking",
+                    "mode": 5,
+                    "threshold": 0.0
+                }
+            ],
+            "has_exit_time": false,
+            "exit_time": 1.0,
+            "duration": 0.0
+        }
+    ],
+    "layers": [
+        {
+            "name": "Base",
+            "weight": 1.0,
+            "speed": 1.0,
+            "blend_mode": 0,
+            "mask_index": -1,
+            "default_state": 0
+        }
+    ],
+    "masks": [],
+    "default_state": 0
+}

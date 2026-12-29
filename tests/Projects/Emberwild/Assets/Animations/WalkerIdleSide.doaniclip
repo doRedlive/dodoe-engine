@@ -1,0 +1,14 @@
+{
+    "frames": [
+        {
+            "texture": {
+                "asset_id": 7164028000000003,
+                "sub_object_id": 1
+            },
+            "duration": 125.0
+        }
+    ],
+    "events": [],
+    "loop": true,
+    "frame_ms": 125.0
+}
