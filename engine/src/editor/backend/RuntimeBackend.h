@@ -3,6 +3,7 @@
 #pragma once
 
 #include "dopch.h"
+#include "runtime/function/plugin/plugin_descriptor.h"
 
 #include "services/AssetDatabase.h"
 #include "services/TilePaintService.h"
@@ -57,6 +58,9 @@ public:
     bool clearLogs();
     bool listToolActions(DynamicArray<String>& actions) const;
     bool invokeToolAction(const String& path);
+    [[nodiscard]] dodoe::PluginSnapshot pluginSnapshot() const;
+    [[nodiscard]] Bool rescanPlugins(String& error);
+    [[nodiscard]] Bool setPluginEnabled(const String& id, Bool enabled, String& error);
     bool getCustomInspectorUI(const String& typeName, Json& out) const;
     bool listNativeComponentTypes(DynamicArray<String>& out) const;
     bool isNativeComponentAddable(const String& typeName) const;

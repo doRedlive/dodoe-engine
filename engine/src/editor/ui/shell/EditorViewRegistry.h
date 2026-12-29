@@ -1,6 +1,8 @@
 // do@Redlive
 #pragma once
 
+#include <QHash>
+#include <QObject>
 #include <QString>
 
 #include <vector>
@@ -30,16 +32,22 @@ struct EditorViewDescriptor {
     bool maximizable = true;
 };
 
-class EditorViewRegistry {
+class AssetEditorPanel;
+
+class EditorViewRegistry : public QObject {
 public:
     void registerView(const EditorViewDescriptor& descriptor);
     void unregisterView(const QString& viewId);
+    void registerAssetEditor(const QString& viewId, AssetEditorPanel* editor);
+    AssetEditorPanel* assetEditor(const QString& viewId) const { return m_assetEditors.value(viewId); }
+    const QHash<QString, AssetEditorPanel*>& assetEditors() const { return m_assetEditors; }
     bool contains(const QString& viewId) const;
     const EditorViewDescriptor* find(const QString& viewId) const;
     const std::vector<EditorViewDescriptor>& views() const { return m_views; }
 
 private:
     std::vector<EditorViewDescriptor> m_views;
+    QHash<QString, AssetEditorPanel*> m_assetEditors;
 };
 
 } // namespace cakery

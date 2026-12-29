@@ -70,6 +70,10 @@ void AssetEditorPanel::showEvent(QShowEvent* event)
 QWidget* AssetEditorPanel::createInspector(QWidget* parent)
 {
     auto* box = new QGroupBox(tr("Properties"), parent);
+    ++m_inspectorCount;
+    connect(box, &QObject::destroyed, this, [this]() {
+        if (--m_inspectorCount == 0) emit lastInspectorClosed();
+    });
     auto* form = new QFormLayout(box);
     form->setRowWrapPolicy(QFormLayout::WrapLongRows);
     form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);

@@ -426,6 +426,44 @@ void RegisterBuiltinCommands(CommandRegistry& registry) {
                  return CommandResult::Ok(ToString(result.size()) + " GameObjects", result);
              }});
 
+    reg.add({"component.schema", "Describe component fields and script bindings",
+             "component.schema <type>",
+             {{"type", "string", "Component type name", true}},
+             false,
+             [](EditorSession& session, const CommandArgs& args) -> CommandResult {
+                 if (args.positional.empty()) return CommandResult::Err("Usage: component.schema <type>");
+                 const auto& type = args.positional[0];
+                 DynamicArray<InspectorFieldMetadata> fields;
+                 Json defaults;
+                 const bool hasDefaults = session.getNativeComponentDefault(type, defaults);
+                 if (!session.inspectComponent(type, fields) && !hasDefaults)
+                     return CommandResult::Err("Unknown component: " + type);
+
+                 Json result = {{"name", type}, {"fields", Json::array()}};
+                 if (hasDefaults) result["defaults"] = defaults;
+                 for (const auto& field : fields) {
+                     Json item = {{"name", field.name}, {"type", field.typeName},
+                                  {"hidden", field.hidden}, {"readOnly", field.readOnly},
+                                  {"bindings", Json::object()}};
+                     if (!field.tooltip.empty()) item["tooltip"] = field.tooltip;
+                     if (field.hasRange) item["range"] = {field.rangeMin, field.rangeMax};
+                     if (field.kind == InspectorFieldKind::EntityReference) item["widget"] = "EntityReference";
+                     if (field.kind == InspectorFieldKind::LayerMask) item["widget"] = "LayerMask";
+                     if (field.kind == InspectorFieldKind::Array) item["widget"] = "Array";
+                     if (field.kind == InspectorFieldKind::AssetHandle) item["widget"] = "AssetHandle";
+                     for (const auto& choice : field.enumValues)
+                         item["enum"].push_back({{"name", choice.name}, {"value", choice.value}});
+                     if (!field.setter.empty()) item["setter"] = field.setter;
+                     if (field.markDirty) item["markDirty"] = true;
+                     if (!field.luaBinding.empty()) item["bindings"]["lua"] = field.luaBinding;
+                     if (!field.pythonBinding.empty()) item["bindings"]["python"] = field.pythonBinding;
+                     if (!field.csharpProperty.empty())
+                         item["bindings"]["csharp"] = {{"name", field.csharpProperty}, {"type", field.csharpType}};
+                     result["fields"].push_back(std::move(item));
+                 }
+                 return CommandResult::Ok(type + " schema", result);
+             }});
+
     reg.add({"query.components", "List components on a GameObject",
              "query.components <uuid>",
              {{"uuid", "uuid", "GameObject UUID", true}},

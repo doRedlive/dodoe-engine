@@ -750,6 +750,21 @@ bool EditorSession::listToolActions(DynamicArray<String>& actions) const
     return m_backend->listToolActions(actions);
 }
 
+dodoe::PluginSnapshot EditorSession::pluginSnapshot() const
+{
+    return m_backend ? m_backend->pluginSnapshot() : dodoe::PluginSnapshot{};
+}
+
+Bool EditorSession::rescanPlugins(String& error)
+{
+    return m_backend && m_backend->rescanPlugins(error);
+}
+
+Bool EditorSession::setPluginEnabled(const String& id, Bool enabled, String& error)
+{
+    return m_backend && m_backend->setPluginEnabled(id, enabled, error);
+}
+
 bool EditorSession::invokeToolAction(const String& path)
 {
     return m_backend && m_backend->invokeToolAction(path);

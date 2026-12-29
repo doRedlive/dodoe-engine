@@ -116,6 +116,12 @@ struct InspectorFieldMetadata {
     float rangeMin = 0.0f;
     float rangeMax = 0.0f;
     DynamicArray<InspectorEnumValue> enumValues;
+    String luaBinding;
+    String pythonBinding;
+    String csharpProperty;
+    String csharpType;
+    String setter;
+    bool markDirty = false;
 };
 
 struct AssetBrowserEntry {

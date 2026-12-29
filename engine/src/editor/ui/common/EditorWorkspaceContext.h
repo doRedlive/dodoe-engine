@@ -7,6 +7,7 @@
 #include "core/application/DocumentController.h"
 #include "core/application/EditorViewController.h"
 #include "core/application/PlayModeController.h"
+#include "core/application/PluginController.h"
 #include "core/application/RuntimeController.h"
 #include "core/application/ScriptWindowController.h"
 #include "core/application/SelectionController.h"
@@ -31,7 +32,7 @@ public:
         : m_session(session), m_resources(resources), m_theme(theme), m_config(config),
           m_selection(session.selection()),
           m_documents(session, session.events()), m_play(session), m_assets(session, session.events()),
-          m_view(session), m_tools(session), m_scriptWindows(session), m_runtime(session) {}
+          m_view(session), m_tools(session), m_plugins(session), m_scriptWindows(session), m_runtime(session) {}
 
     std::function<bool()> confirmUnsavedChanges;
 
@@ -60,6 +61,7 @@ public:
     const EditorViewController& view() const { return m_view; }
     ToolActionController& tools() { return m_tools; }
     const ToolActionController& tools() const { return m_tools; }
+    PluginController& plugins() { return m_plugins; }
     ScriptWindowController& scriptWindows() { return m_scriptWindows; }
     const ScriptWindowController& scriptWindows() const { return m_scriptWindows; }
     RuntimeController& runtime() { return m_runtime; }
@@ -87,6 +89,7 @@ private:
     AssetController m_assets;
     EditorViewController m_view;
     ToolActionController m_tools;
+    PluginController m_plugins;
     ScriptWindowController m_scriptWindows;
     RuntimeController m_runtime;
 };

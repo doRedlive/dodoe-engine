@@ -325,11 +325,17 @@ bool RuntimeBackend::inspectComponent(
         field.hidden = reflected.isHidden();
         field.readOnly = reflected.isReadOnly();
         field.tooltip = reflected.attribute("Tooltip");
+        field.luaBinding = reflected.attribute("Lua");
+        field.pythonBinding = reflected.attribute("Python");
+        field.csharpProperty = reflected.attribute("CSharp");
+        field.csharpType = reflected.attribute("CSharpType");
+        field.setter = reflected.attribute("Setter");
+        field.markDirty = reflected.hasAttribute("MarkDirty");
         field.hasRange = reflected.attributeRange(field.rangeMin, field.rangeMax);
 
         const bool isAssetReference = reflected.hasAttribute("AssetHandle")
-            || field.typeName.find("PPtr<") != String::npos
-            || field.typeName.find("AssetHandle<") != String::npos;
+            || reflected.getFieldType() == FieldType::Ptr
+            || field.typeName.rfind("AssetHandle<", 0) == 0;
         switch (reflected.getFieldType()) {
         case FieldType::Bool: field.kind = InspectorFieldKind::Bool; break;
         case FieldType::I32: field.kind = InspectorFieldKind::Integer; break;
@@ -352,9 +358,9 @@ bool RuntimeBackend::inspectComponent(
         if (isAssetReference) {
             field.kind = InspectorFieldKind::AssetHandle;
         }
-        if (field.name == "target_entity" || field.name == "parent_uuid") {
+        if (reflected.hasAttribute("EntityReference")) {
             field.kind = InspectorFieldKind::EntityReference;
-        } else if (field.name == "layer" || field.name == "mask") {
+        } else if (reflected.hasAttribute("LayerMask")) {
             field.kind = InspectorFieldKind::LayerMask;
         }
 
@@ -1713,7 +1719,6 @@ void RuntimeBackend::shutdown()
     if (!m_app) {
         return;
     }
-    EditorScriptBridge::Shutdown();
     if (m_assetDatabase) {
         m_assetDatabase->cancelAndWait();
     }
@@ -1721,6 +1726,7 @@ void RuntimeBackend::shutdown()
         m_app->teardown();
         m_modulesInitialized = false;
     }
+    EditorScriptBridge::Shutdown();
     // The render thread has drained. No result from this project may reach the next one.
     auto& pick = GetPickChannel().get<PickChannelData>();
     pick.request = {};
@@ -1792,23 +1798,37 @@ bool RuntimeBackend::clearLogs()
 bool RuntimeBackend::listToolActions(DynamicArray<String>& actions) const
 {
     actions.clear();
-    auto* scriptSystem = GetScriptSystem();
-    if (!scriptSystem) {
-        return false;
-    }
-    DynamicArray<String> paths;
-    if (!scriptSystem->listToolActions(paths)) {
-        return false;
-    }
-    actions.reserve(paths.size());
-    for (const String& path : paths) {
-        actions.push_back(path);
-    }
-    return true;
+    if (!m_booted) return false;
+    auto* scripts = GetScriptSystem();
+    const Bool available = scripts && scripts->listToolActions(actions);
+    if (auto* plugins = GetPluginManager()) plugins->appendTools(actions);
+    return available || !actions.empty();
+}
+
+PluginSnapshot RuntimeBackend::pluginSnapshot() const
+{
+    auto* plugins = m_booted ? GetPluginManager() : nullptr;
+    return plugins ? plugins->snapshot() : PluginSnapshot{};
+}
+
+Bool RuntimeBackend::rescanPlugins(String& error)
+{
+    auto* plugins = m_booted ? GetPluginManager() : nullptr;
+    return plugins && plugins->rescan(error);
+}
+
+Bool RuntimeBackend::setPluginEnabled(const String& id, Bool enabled, String& error)
+{
+    auto* plugins = m_booted ? GetPluginManager() : nullptr;
+    return plugins && plugins->setEnabled(id, enabled, error);
 }
 
 bool RuntimeBackend::invokeToolAction(const String& path)
 {
+    if (!m_booted) return false;
+    if (auto* plugins = GetPluginManager()) {
+        if (const auto result = plugins->invokeTool(path)) return *result;
+    }
     auto* scriptSystem = GetScriptSystem();
     if (!scriptSystem) {
         return false;
@@ -1921,6 +1941,10 @@ bool RuntimeBackend::bootRuntime()
     m_modulesInitialized = true;
 
     EditorScriptBridge::Initialize(m_session);
+    if (auto* plugins = GetPluginManager()) {
+        String error;
+        if (!plugins->rescan(error)) DO_ERROR("Plugin discovery failed: {}", error);
+    }
 
     SystemContext& ctx = m_app->context();
     if (!ctx.getRenderSystem()) {

@@ -6,39 +6,12 @@
 #include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/utils/json.h"
 
-#include <cstring>
-
 namespace cakery {
 
 FieldAttributeRegistry::FieldAttributeRegistry() = default;
 
-void FieldAttributeRegistry::registerDefaults() {
-    if (m_defaultsRegistered) {
-        return;
-    }
-    m_defaultsRegistered = true;
-
-    // These are editor hints only; the runtime serializer remains the source
-    // of truth for the component JSON representation.
-    m_defaults = {
-        {"CameraComponent", "fov", "Range", "1,179"},
-        {"CameraComponent", "near_plane", "Range", "0.001,1000"},
-        {"CameraComponent", "far_plane", "Range", "1,100000"},
-        {"Rigidbody2DComponent", "gravity_scale", "Range", "0,10"},
-        {"RigidbodyComponent", "gravity_scale", "Range", "0,10"},
-    };
-}
-
 void FieldAttributeRegistry::applyTo(dodoe::TypeMeta& meta, const String& typeName,
                                      const dodoe::Json& inspectors) {
-    registerDefaults();
-
-    for (const auto& attr : m_defaults) {
-        if (typeName == attr.typeName) {
-            meta.set_field_attribute(attr.fieldName, attr.key, attr.value);
-        }
-    }
-
     if (!inspectors.contains("fieldAttributes")) {
         return;
     }

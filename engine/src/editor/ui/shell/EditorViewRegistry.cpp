@@ -3,6 +3,7 @@
 #include "dopch.h"
 
 #include "EditorViewRegistry.h"
+#include "ui/assets/AssetEditorPanel.h"
 
 #include <algorithm>
 
@@ -24,8 +25,22 @@ void EditorViewRegistry::registerView(const EditorViewDescriptor& descriptor)
     m_views.push_back(descriptor);
 }
 
+void EditorViewRegistry::registerAssetEditor(const QString& viewId, AssetEditorPanel* editor)
+{
+    m_assetEditors.insert(viewId, editor);
+    connect(editor, &AssetEditorPanel::lastInspectorClosed, this, [this, viewId, editor]() {
+        if (m_assetEditors.value(viewId) != editor || contains(viewId) || editor->isDirty()) return;
+        m_assetEditors.remove(viewId);
+        editor->deleteLater();
+    });
+    connect(editor, &QObject::destroyed, this, [this, viewId, editor]() {
+        if (m_assetEditors.value(viewId) == editor) m_assetEditors.remove(viewId);
+    });
+}
+
 void EditorViewRegistry::unregisterView(const QString& viewId)
 {
+    m_assetEditors.remove(viewId);
     const auto existing = std::find_if(m_views.begin(), m_views.end(),
         [&viewId](const EditorViewDescriptor& entry) {
             return entry.viewId == viewId;

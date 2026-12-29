@@ -43,7 +43,6 @@ class AssetEditorPanel;
 class AssetEditorRegistry;
 class DocumentRecovery;
 class EditorLayoutController;
-class EditorViewRegistry;
 class EditorWorkspaceContext;
 class GameViewPanel;
 class ShellViewModel;
@@ -168,13 +167,12 @@ private:
     EditorWorkspaceContext& m_context;
     Scope<ShellViewModel> m_shellViewModel;
     Scope<EditorLayoutController> m_layoutController;
-    Scope<EditorViewRegistry> m_viewRegistry;
+    EditorViewRegistry m_viewRegistry;
     Scope<AssetEditorRegistry> m_assetEditorRegistry;
     Scope<DocumentRecovery> m_documentRecovery;
     std::future<bool> m_draftWrite;
     std::optional<UInt64> m_draftRevision;
     QHash<QString, ads::CDockWidget*> m_viewDocks;
-    QHash<QString, AssetEditorPanel*> m_assetEditors;
     ads::CDockManager* m_dockManager = nullptr;
     ads::CDockWidget* m_sceneDock = nullptr;
     ads::CDockWidget* m_gameDock = nullptr;
@@ -223,7 +221,6 @@ private:
     QMenu* m_toolsMenu = nullptr;
     QMenu* m_editorWindowsMenu = nullptr;
     QTimer* m_editorWindowTimer = nullptr;
-    DynamicArray<Pair<QString, ads::CDockWidget*>> m_editorWindowDocks;
 
     QTimer* m_layoutAutosaveTimer = nullptr;
     QTimer* m_draftAutosaveTimer = nullptr;

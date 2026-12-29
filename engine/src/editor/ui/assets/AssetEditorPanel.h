@@ -27,6 +27,7 @@ public:
 
 signals:
     void openRequested();
+    void lastInspectorClosed();
     void propertiesChanged();
     void dirtyChanged(bool dirty);
     void saved();
@@ -41,6 +42,7 @@ protected:
     [[nodiscard]] QLabel* headerStatus() const { return m_headerStatusLabel; }
 
 private:
+    int m_inspectorCount = 0;
     bool m_editorReady = false;
     Scope<AssetEditorViewModel> m_viewModel;
     ScopedConnection m_changeSubscription;

@@ -20,6 +20,7 @@
 #include "SceneSurface.h"
 #include "TagsAndLayersDialog.h"
 #include "PhysicsSettingsDialog.h"
+#include "ui/plugins/PluginManagerDialog.h"
 
 #include "presentation/shell/ShellViewModel.h"
 #include "ui/shell/EditorLayoutController.h"
@@ -134,6 +135,19 @@
 namespace cakery {
 
 namespace {
+
+const QString scriptWindowPrefix = QStringLiteral("ScriptWindow_");
+
+QList<ads::CDockWidget*> scriptWindowDocks(const ads::CDockManager* manager)
+{
+    QList<ads::CDockWidget*> result;
+    const auto docks = manager->dockWidgetsMap();
+    for (auto it = docks.lowerBound(scriptWindowPrefix);
+         it != docks.end() && it.key().startsWith(scriptWindowPrefix); ++it) {
+        result.append(it.value());
+    }
+    return result;
+}
 
 QWidget* unavailablePanel(const QString& title, const QString& detail, QWidget* parent)
 {
@@ -416,7 +430,7 @@ void EditorWindow::createMenus()
         auto* sheet = focus;
         while (sheet && sheet->objectName() != QStringLiteral("assetProperties"))
             sheet = sheet->parentWidget();
-        for (auto* editor : m_assetEditors) {
+        for (auto* editor : m_viewRegistry.assetEditors()) {
             if (!editor) continue;
             if ((sheet && sheet->property("assetPath").toString() == editor->assetPath())
                 || (!sheet && editor->isVisible() && focus && editor->isAncestorOf(focus))) {
@@ -493,6 +507,23 @@ void EditorWindow::createMenus()
     m_redoAction = edit->addAction(tr("Redo"));
     m_redoAction->setShortcut(configuredShortcut("edit.redo", QKeySequence(QKeySequence::Redo)));
     connect(m_redoAction, &QAction::triggered, this, [this]() { m_shellViewModel->redo(); });
+    edit->addSeparator();
+    connect(edit->addAction(tr("Plugins...")), &QAction::triggered, this, [this]() {
+        PluginManagerDialog dialog(m_context.plugins(), this);
+        dialog.exec();
+        if (!dialog.changed()) return;
+        DynamicArray<Pair<String, String>> windows;
+        if (m_shellViewModel->listEditorWindows(windows)) {
+            for (auto* dock : scriptWindowDocks(m_dockManager)) {
+                const QString id = dock->objectName().mid(scriptWindowPrefix.size());
+                if (std::none_of(windows.begin(), windows.end(), [&](const auto& window) {
+                    return ToQString(window.first) == id;
+                })) dock->deleteDockWidget();
+            }
+        }
+        if (m_inspector) m_inspector->refresh();
+        refreshEditorWindows();
+    });
 
     auto* gameObject = m_menuBar->addMenu(tr("GameObject"));
     auto* createEmpty = gameObject->addAction(tr("Create Empty"));
@@ -709,15 +740,14 @@ void EditorWindow::refreshEditorWindowsMenu()
 
 void EditorWindow::openEditorWindow(const QString& id, const QString& title)
 {
-    for (auto& [existingId, dock] : m_editorWindowDocks) {
-        if (existingId == id && dock) {
-            dock->toggleView(true);
-            return;
-        }
+    const QString name = scriptWindowPrefix + id;
+    if (auto* existing = m_dockManager->findDockWidget(name)) {
+        existing->toggleView(true);
+        return;
     }
 
     auto* dock = new ads::CDockWidget(title);
-    dock->setObjectName(QStringLiteral("ScriptWindow_") + id);
+    dock->setObjectName(name);
     const String windowId = ToDodoeString(id);
     auto* remote = new EditorRemoteWidget(
         [this, windowId](Json& out) {
@@ -737,25 +767,15 @@ void EditorWindow::openEditorWindow(const QString& id, const QString& title)
     dock->setFeature(ads::CDockWidget::DockWidgetPinnable,
                      m_layoutMode == WorkspaceLayoutMode::Collapsible);
     m_dockManager->addDockWidget(ads::RightDockWidgetArea, dock);
-    m_editorWindowDocks.emplace_back(id, dock);
-
-    connect(dock, &QObject::destroyed, this, [this, id]() {
-        m_editorWindowDocks.erase(
-            std::remove_if(m_editorWindowDocks.begin(), m_editorWindowDocks.end(),
-                           [&id](const Pair<QString, ads::CDockWidget*>& entry) {
-                               return entry.first == id;
-                           }),
-            m_editorWindowDocks.end());
-    });
 }
 
 void EditorWindow::refreshEditorWindows()
 {
-    for (auto& [id, dock] : m_editorWindowDocks) {
+    for (auto* dock : scriptWindowDocks(m_dockManager)) {
         if (!dock) {
             continue;
         }
-        auto* remote = qobject_cast<EditorRemoteWidget*>(dock->widget());
+        auto* remote = dock->findChild<EditorRemoteWidget*>();
         if (remote) {
             remote->rebuildIfChanged();
         }
@@ -804,7 +824,6 @@ void EditorWindow::resetLayout()
 
 void EditorWindow::registerViews()
 {
-    m_viewRegistry = create_scope<EditorViewRegistry>();
     m_viewDocks.clear();
 
     EditorViewDescriptor scene;
@@ -871,10 +890,10 @@ void EditorWindow::registerViews()
 
 void EditorWindow::registerView(const EditorViewDescriptor& descriptor, ads::CDockWidget* dock)
 {
-    if (!m_viewRegistry || descriptor.viewId.isEmpty() || !dock) {
+    if (descriptor.viewId.isEmpty() || !dock) {
         return;
     }
-    m_viewRegistry->registerView(descriptor);
+    m_viewRegistry.registerView(descriptor);
     m_viewDocks.insert(descriptor.viewId, dock);
     dock->setProperty("cakeryViewId", descriptor.viewId);
     if (!descriptor.iconName.isEmpty()) {
@@ -935,9 +954,7 @@ void EditorWindow::showTabContextMenu(ads::CDockWidget* dock, const QPoint& glob
         return;
     }
     const QString viewId = viewIdForDock(dock);
-    const EditorViewDescriptor* descriptor = (m_viewRegistry && !viewId.isEmpty())
-        ? m_viewRegistry->find(viewId)
-        : nullptr;
+    const EditorViewDescriptor* descriptor = m_viewRegistry.find(viewId);
 
     QMenu menu(this);
     if (!viewId.isEmpty() && isAutoHideAvailable(viewId)
@@ -976,9 +993,7 @@ void EditorWindow::showTabContextMenu(ads::CDockWidget* dock, const QPoint& glob
                     return false;
                 }
                 const QString otherId = viewIdForDock(other);
-                const EditorViewDescriptor* otherDesc = (m_viewRegistry && !otherId.isEmpty())
-                    ? m_viewRegistry->find(otherId)
-                    : nullptr;
+                const EditorViewDescriptor* otherDesc = m_viewRegistry.find(otherId);
                 if (otherDesc) {
                     return otherDesc->closable;
                 }
@@ -1062,7 +1077,7 @@ bool EditorWindow::closeView(const QString& viewId)
     if (!dock || dock->isClosed()) {
         return false;
     }
-    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    const EditorViewDescriptor* descriptor = m_viewRegistry.find(viewId);
     if (descriptor && !descriptor->closable) {
         return false;
     }
@@ -1071,7 +1086,7 @@ bool EditorWindow::closeView(const QString& viewId)
             return false;
         }
     }
-    if (AssetEditorPanel* editor = m_assetEditors.value(viewId, nullptr)) {
+    if (AssetEditorPanel* editor = m_viewRegistry.assetEditor(viewId)) {
         if (editor->isDirty()) {
             UnsavedChangesDialog dialog(this);
             dialog.setWindowTitle(tr("Close Asset Editor"));
@@ -1095,14 +1110,11 @@ bool EditorWindow::closeView(const QString& viewId)
     if (m_maximizedViewId == viewId) {
         restoreMaximizedView();
     }
-    const bool isAssetEditor = m_assetEditors.contains(viewId);
+    const bool isAssetEditor = m_viewRegistry.assetEditor(viewId) != nullptr;
     dock->closeDockWidget();
     if (isAssetEditor) {
-        m_assetEditors.remove(viewId);
         m_viewDocks.remove(viewId);
-        if (m_viewRegistry) {
-            m_viewRegistry->unregisterView(viewId);
-        }
+        m_viewRegistry.unregisterView(viewId);
         dock->deleteDockWidget();
         if (m_inspector) m_inspector->refresh();
     }
@@ -1141,12 +1153,12 @@ AssetEditorPanel* EditorWindow::assetEditorFor(const QString& path)
 {
     if (!m_assetEditorRegistry->hasEditorForPath(path) || !QFileInfo(path).isFile()) return nullptr;
     const auto viewId = m_assetEditorRegistry->viewIdForPath(path);
-    if (auto* existing = m_assetEditors.value(viewId, nullptr)) return existing;
+    if (auto* existing = m_viewRegistry.assetEditor(viewId)) return existing;
     auto* editor = m_assetEditorRegistry->createEditor(path, m_context, this);
     if (!editor) return nullptr;
     editor->hide();
     editor->setEnabled(m_shellViewModel->playState() == PlayState::Edit);
-    m_assetEditors.insert(viewId, editor);
+    m_viewRegistry.registerAssetEditor(viewId, editor);
     connect(editor, &AssetEditorPanel::openRequested, this, [this, path]() { openAssetEditor(path); });
     connect(editor, &AssetEditorPanel::dirtyChanged, this, [this, viewId](bool dirty) {
         setDocumentDirty(viewId, dirty);
@@ -1164,23 +1176,10 @@ QWidget* EditorWindow::assetProperties(const QString& path, QWidget* parent)
 {
     auto* editor = assetEditorFor(path);
     if (!editor) return nullptr;
-    const QString id = m_assetEditorRegistry->viewIdForPath(path);
     auto* box = editor->createInspector(parent);
     box->setObjectName(QStringLiteral("assetProperties"));
     box->setProperty("assetPath", editor->assetPath());
     box->setEnabled(m_shellViewModel->playState() == PlayState::Edit);
-    // Inspector rebuilds can overlap until the next event turn. Only evict
-    // a clean, tabless editor when its last property sheet goes away.
-    editor->setProperty("propertySheets", editor->property("propertySheets").toInt() + 1);
-    connect(box, &QObject::destroyed, this, [this, id, editor]() {
-        if (m_assetEditors.value(id) != editor) return;
-        const int count = editor->property("propertySheets").toInt() - 1;
-        editor->setProperty("propertySheets", count);
-        if (!count && !editor->isDirty() && !m_viewDocks.contains(id)) {
-            m_assetEditors.remove(id);
-            editor->deleteLater();
-        }
-    });
     return box;
 }
 
@@ -1206,9 +1205,7 @@ bool EditorWindow::isAutoHideAvailable(const QString& viewId) const
     if (m_layoutMode != WorkspaceLayoutMode::Collapsible) {
         return false;
     }
-    const EditorViewDescriptor* descriptor = (m_viewRegistry && !viewId.isEmpty())
-        ? m_viewRegistry->find(viewId)
-        : nullptr;
+    const EditorViewDescriptor* descriptor = m_viewRegistry.find(viewId);
     return descriptor && descriptor->autoHideable;
 }
 
@@ -1259,11 +1256,10 @@ void EditorWindow::applyLayoutModeCapabilities()
         dock->setFeature(ads::CDockWidget::DockWidgetPinnable, collapsible && pinnable);
     };
     for (auto it = m_viewDocks.constBegin(); it != m_viewDocks.constEnd(); ++it) {
-        const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(it.key()) : nullptr;
+        const EditorViewDescriptor* descriptor = m_viewRegistry.find(it.key());
         applyToDock(it.value(), descriptor ? descriptor->pinnable : true);
     }
-    for (auto& [id, dock] : m_editorWindowDocks) {
-        Q_UNUSED(id);
+    for (auto* dock : scriptWindowDocks(m_dockManager)) {
         applyToDock(dock, true);
     }
 
@@ -1328,8 +1324,7 @@ void EditorWindow::hideAllViewsExcept(const QString& keepViewId)
         }
         dock->toggleView(false);
     }
-    for (auto& [id, dock] : m_editorWindowDocks) {
-        Q_UNUSED(id);
+    for (auto* dock : scriptWindowDocks(m_dockManager)) {
         if (dock && !dock->isClosed()) {
             dock->toggleView(false);
         }
@@ -1345,7 +1340,7 @@ void EditorWindow::maximizeView(const QString& viewId)
     if (!target) {
         return;
     }
-    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    const EditorViewDescriptor* descriptor = m_viewRegistry.find(viewId);
     if (descriptor && !descriptor->maximizable) {
         return;
     }
@@ -1439,10 +1434,6 @@ ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QSt
         openView(viewId);
         return existing;
     }
-    if (!m_viewRegistry) {
-        m_viewRegistry = create_scope<EditorViewRegistry>();
-    }
-
     auto* dock = new ads::CDockWidget(m_dockManager, title);
     dock->setObjectName(QStringLiteral("Document_") + viewId);
     if (content) {
@@ -1471,7 +1462,7 @@ ads::CDockWidget* EditorWindow::openDocumentTab(const QString& viewId, const QSt
 void EditorWindow::setDocumentDirty(const QString& viewId, bool dirty)
 {
     ads::CDockWidget* dock = dockForView(viewId);
-    const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(viewId) : nullptr;
+    const EditorViewDescriptor* descriptor = m_viewRegistry.find(viewId);
     if (!dock || !descriptor) {
         return;
     }
@@ -1688,7 +1679,7 @@ void EditorWindow::applyWorkspaceLayoutState(const QByteArray& adsState, const Q
     restoreTool(m_problemsDock, m_consoleDock, ads::BottomDockWidgetArea);
     applyLayoutModeCapabilities();
     if (!maximizedView.isEmpty()) {
-        const EditorViewDescriptor* descriptor = m_viewRegistry ? m_viewRegistry->find(maximizedView) : nullptr;
+        const EditorViewDescriptor* descriptor = m_viewRegistry.find(maximizedView);
         if (descriptor && descriptor->maximizable) {
             maximizeView(maximizedView);
         }
@@ -3047,7 +3038,7 @@ void EditorWindow::updateRuntimeControls()
         for (auto* sheet : m_inspector->findChildren<QWidget*>(QStringLiteral("assetProperties")))
             sheet->setEnabled(state == PlayState::Edit);
     }
-    for (AssetEditorPanel* editor : m_assetEditors) {
+    for (AssetEditorPanel* editor : m_viewRegistry.assetEditors()) {
         if (editor) {
             editor->setEnabled(state == PlayState::Edit);
         }
@@ -3133,10 +3124,10 @@ bool EditorWindow::promptUnsavedChanges()
         }
     }
     if (!promptUnsavedScripts()) return false;
-    const auto ids = m_assetEditors.keys();
+    const auto ids = m_viewRegistry.assetEditors().keys();
     QStringList discarded;
     for (const auto& id : ids) {
-        auto* editor = m_assetEditors.value(id, nullptr);
+        auto* editor = m_viewRegistry.assetEditor(id);
         if (!editor || !editor->isDirty()) continue;
         const auto choice = QMessageBox::question(this, tr("Unsaved Asset"),
             tr("Save changes to %1?").arg(QFileInfo(editor->assetPath()).fileName()),
@@ -3150,7 +3141,7 @@ bool EditorWindow::promptUnsavedChanges()
         }
     }
     for (const auto& id : discarded) {
-        if (auto* editor = m_assetEditors.value(id, nullptr)) editor->viewModel()->load();
+        if (auto* editor = m_viewRegistry.assetEditor(id)) editor->viewModel()->load();
     }
     return true;
 }
