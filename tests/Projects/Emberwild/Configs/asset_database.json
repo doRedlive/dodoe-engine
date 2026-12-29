@@ -97,6 +97,20 @@
             "sub_object_id": 0,
             "tags": [],
             "type": "Scene"
+        },
+        "7164028000000201": {
+            "asset_file_mtime": 0,
+            "asset_id": 7164028000000201,
+            "dependencies": [],
+            "import_signature": 1415952421,
+            "is_builtin": false,
+            "meta_file_mtime": 13442888240,
+            "name": "GameHUD",
+            "source_file_mtime": 13442851655,
+            "source_path": "UI/GameHUD.doui",
+            "sub_object_id": 0,
+            "tags": [],
+            "type": "UIDocument"
         }
     },
     "version": 1
