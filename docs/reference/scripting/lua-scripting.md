@@ -89,7 +89,7 @@ return PlayerController
 - `self` 为脚本实例，可通过 `self.xxx` 保存状态。
 - `self.gameObject` 为脚本所在实体的 `GameObject` 门面。
 - 支持 `onStart()`、`onUpdate(dt)`、`onFixedUpdate(fixedDt)`、`onFinalize()`。
-- 组件脚本文件变化后会触发热重载：旧实例先执行 `onFinalize()`，随后重新加载并创建新实例。
+- 组件脚本文件变化后，或 `Assets/Scripts` 下被 `require` 的工程模块变化后会触发热重载：清空工程模块缓存，旧实例先执行 `onFinalize()`，随后重新加载并创建新实例。
 
 ### 调试日志
 
@@ -138,6 +138,7 @@ local scene2 = world:getScene("ModelTest")
 | `getName()` | `string` | 场景名 |
 | `setName(name)` | | 修改场景名 |
 | `createEntity(name)` | `GameObject` | 创建实体并返回门面对象 |
+| `instantiatePrefab(path)` | `GameObject\|nil` | 在活动场景根层级实例化 `Assets/<path>` 的 Prefab |
 | `findEntityByName(name)` | `GameObject\|nil` | 按 `IDComponent.name` 查找 |
 | `findEntityByTag(tag)` | `GameObject\|nil` | 按 `TagComponent.tag` 查找 |
 | `findEntitiesByTag(tag)` | `GameObject[]` | 查找所有匹配 tag 的实体 |
@@ -154,12 +155,15 @@ local scene2 = world:getScene("ModelTest")
 |---|---|---|
 | `isValid()` | `bool` | 实体是否存活 |
 | `getName()` | `string` | 实体名称 |
+| `getId()` | `string` | 场景实体 UUID 字符串，可用作会话表键 |
+| `instantiatePrefab(path)` | `GameObject\|nil` | 加载 `Assets/<path>` 的 Prefab 并作为本实体子节点实例化 |
+| `setParent(parent)` | `bool` | 将本实体挂到另一个 `GameObject` 下 |
 | `getComponent(componentType)` | 组件实例\|nil | 获取组件读写代理 |
 | `getTransform()` | `TransformComponent\|nil` | `getComponent(dodoe.components.TransformComponent)` 的快捷方式 |
 | `hasComponent(componentType)` | `bool` | 检查是否拥有该类型 |
 | `addComponent(componentType)` | 组件代理\|nil | 已存在时取原有组件，要求类型已绑定 |
 | `removeComponent(componentType)` | `bool` | 缺少组件时返回 false。只移除业务持有的可选组件 |
-| `destroy()` | `bool` | 销毁实体 |
+| `destroy()` | `bool` | 销毁实体并从父节点子列表移除；子节点不会递归销毁 |
 
 通过 `dodoe.components.<组件类型>` 传入组件类型，例如：
 
@@ -252,6 +256,23 @@ end
 ```
 
 `pivot` 以精灵中心为原点，按自身宽高计量，向右和向上为正。上例把锚点放在底边中央。修改 `sprite`、`flip`、`color` 或 `pivot` 都会触发刷新。赋值 `nil` 清除基础精灵，沿用无贴图时的纯色四边形。动画播放期间，动画系统指定的帧优先显示。
+
+### Prefab 实例化与层级
+
+`Prefab` 资源本身只保存模板定义。需要创建实例时，优先在场景的已有分组对象上调用 `instantiatePrefab`，这样新实体自动成为该分组的子节点：
+
+```lua
+local scene = dodoe.getWorld():getActiveScene()
+local actors = scene:findEntityByName("Actors")
+local wolf = actors:instantiatePrefab("Prefabs/Wolf.prefab")
+if wolf then
+    wolf:getTransform().position = Vector3.new(0, 0, 0)
+    local script = wolf:getComponent(dodoe.components.LuaScriptComponent)
+    -- Prefab 上的脚本会由引擎按 LuaScriptComponent 自动启动。
+end
+```
+
+也可以使用 `scene:instantiatePrefab("Prefabs/Wolf.prefab")` 在场景根层级创建，再通过 `setParent(child, parent)` 挂到任意分组或实体下。Prefab 路径相对于工程 `Assets` 目录，例如 `Assets/Prefabs/Wolf.prefab` 写作 `Prefabs/Wolf.prefab`。实例上的 `LuaScriptComponent` 会加入脚本生命周期，通常在下一帧开始回调。销毁实例使用 `GameObject:destroy()`，它会同时从父节点的子列表中移除；需要清理子节点时由脚本维护。Emberwild 的 [WorldView.lua](../../../tests/Projects/Emberwild/Assets/Scripts/Emberwild/WorldView.lua) 演示了把建筑和狼群 Prefab 挂到 `Buildings` / `Actors` 分组，并通过 `GameObject:getId()` 把实体与会话记录关联。
 
 ## 游戏存档
 

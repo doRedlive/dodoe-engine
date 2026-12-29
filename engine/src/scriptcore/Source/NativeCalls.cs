@@ -99,6 +99,12 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, byte*, void>                                    native_AnimatorComponent_Play;
         public delegate* unmanaged<ulong, void>                                           native_AnimatorComponent_Stop;
         public delegate* unmanaged<ulong, void>                                           native_AnimatorComponent_Resume;
+        public delegate* unmanaged<ulong, byte*, float, void>                             native_AnimatorComponent_CrossFade;
+        public delegate* unmanaged<ulong, byte*, float, void>                             native_AnimatorComponent_SetFloat;
+        public delegate* unmanaged<ulong, byte*, float>                                   native_AnimatorComponent_GetFloat;
+        public delegate* unmanaged<int>                                                   native_animator_poll_event_count;
+        public delegate* unmanaged<int, ulong>                                            native_animator_get_event_entity;
+        public delegate* unmanaged<int, byte*>                                            native_animator_get_event_name;
         public delegate* unmanaged<ulong, void>                                           native_AudioSourceComponent_Play;
         public delegate* unmanaged<ulong, void>                                           native_AudioSourceComponent_Stop;
         public delegate* unmanaged<ulong, void>                                           native_AudioSourceComponent_Pause;
@@ -1333,6 +1339,57 @@ internal static unsafe partial class NativeCalls
     internal static void Native_Animator_Stop(ulong entityId) => b->native_AnimatorComponent_Stop(entityId);
 
     internal static void Native_Animator_Resume(ulong entityId) => b->native_AnimatorComponent_Resume(entityId);
+
+    internal static void Native_Animator_CrossFade(ulong entityId, string name, float duration)
+    {
+        var ptr = StrToPtr(name);
+        try
+        {
+            var f = b->native_AnimatorComponent_CrossFade;
+            if (f != null) f(entityId, ptr, duration);
+        }
+        finally { Marshal.FreeCoTaskMem((IntPtr)ptr); }
+    }
+
+    internal static void Native_Animator_SetFloat(ulong entityId, string name, float value)
+    {
+        var ptr = StrToPtr(name);
+        try
+        {
+            var f = b->native_AnimatorComponent_SetFloat;
+            if (f != null) f(entityId, ptr, value);
+        }
+        finally { Marshal.FreeCoTaskMem((IntPtr)ptr); }
+    }
+
+    internal static float Native_Animator_GetFloat(ulong entityId, string name)
+    {
+        var ptr = StrToPtr(name);
+        try
+        {
+            var f = b->native_AnimatorComponent_GetFloat;
+            return f != null ? f(entityId, ptr) : 0f;
+        }
+        finally { Marshal.FreeCoTaskMem((IntPtr)ptr); }
+    }
+
+    internal static int Animator_PollEventCount()
+    {
+        var f = b->native_animator_poll_event_count;
+        return f != null ? f() : 0;
+    }
+
+    internal static ulong Animator_GetEventEntity(int index)
+    {
+        var f = b->native_animator_get_event_entity;
+        return f != null ? f(index) : 0ul;
+    }
+
+    internal static unsafe string Animator_GetEventName(int index)
+    {
+        var f = b->native_animator_get_event_name;
+        return f != null ? PtrToStr(f(index)) : "";
+    }
 
     internal static void Native_AudioSource_Play(ulong entityId)
     {

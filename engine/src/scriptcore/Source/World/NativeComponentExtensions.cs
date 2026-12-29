@@ -151,6 +151,72 @@ public static class NativeComponentExtensions
     {
     }
 
+    public static void Play(this AnimatorComponent c, string stateName)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.Native_Animator_Play(c.Entity.ID, stateName ?? "");
+    }
+
+    public static void Stop(this AnimatorComponent c)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.Native_Animator_Stop(c.Entity.ID);
+    }
+
+    public static void Resume(this AnimatorComponent c)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.Native_Animator_Resume(c.Entity.ID);
+    }
+
+    public static void CrossFade(this AnimatorComponent c, string stateName, float duration)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.Native_Animator_CrossFade(c.Entity.ID, stateName ?? "", duration);
+    }
+
+    public static void SetFloat(this AnimatorComponent c, string name, float value)
+    {
+        if (c?.Entity == null) return;
+        NativeCalls.Native_Animator_SetFloat(c.Entity.ID, name, value);
+    }
+
+    public static float GetFloat(this AnimatorComponent c, string name)
+    {
+        if (c?.Entity == null) return 0f;
+        return NativeCalls.Native_Animator_GetFloat(c.Entity.ID, name);
+    }
+
+    public static void SetInt(this AnimatorComponent c, string name, int value)
+    {
+        c.SetFloat(name, value);
+    }
+
+    public static int GetInt(this AnimatorComponent c, string name)
+    {
+        return (int)c.GetFloat(name);
+    }
+
+    public static void SetBool(this AnimatorComponent c, string name, bool value)
+    {
+        c.SetFloat(name, value ? 1f : 0f);
+    }
+
+    public static bool GetBool(this AnimatorComponent c, string name)
+    {
+        return c.GetFloat(name) != 0f;
+    }
+
+    public static void SetTrigger(this AnimatorComponent c, string name)
+    {
+        c.SetFloat(name, 1f);
+    }
+
+    public static void ResetTrigger(this AnimatorComponent c, string name)
+    {
+        c.SetFloat(name, 0f);
+    }
+
     public static void Play(this AudioSourceComponent c)
     {
         if (c?.Entity == null) return;

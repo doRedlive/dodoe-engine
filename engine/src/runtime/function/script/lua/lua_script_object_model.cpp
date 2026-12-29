@@ -33,6 +33,28 @@ namespace dodoe {
                 return entity and entity:getName() or ""
             end
 
+            function GameObject:getId()
+                local entity = entityStore[self]
+                return entity and entity:getId() or ""
+            end
+
+            function GameObject:instantiatePrefab(path)
+                local entity = entityStore[self]
+                if not entity then
+                    return nil
+                end
+                return entity:instantiatePrefab(path)
+            end
+
+            function GameObject:setParent(parent)
+                local entity = entityStore[self]
+                local parentEntity = parent and entityStore[parent]
+                if not entity or not parentEntity then
+                    return false
+                end
+                return entity:setParent(parentEntity)
+            end
+
             function GameObject:getComponent(componentType)
                 local entity = entityStore[self]
                 return entity and entity:getComponent(componentType) or nil

@@ -2,6 +2,7 @@ namespace GreenCake;
 
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 
 internal class CakeBehaviourSystem : CakeSystem
 {
@@ -12,6 +13,7 @@ internal class CakeBehaviourSystem : CakeSystem
         if (scene != null)
         {
             scene.NotifyUpdate(Time.DeltaTime);
+            DispatchAnimationEvents(scene);
         }
     }
 
@@ -39,6 +41,41 @@ internal class CakeBehaviourSystem : CakeSystem
 
     private static readonly List<PendingCollision> _pending = new();
     private static readonly float[] _eventBuffer = new float[9];
+
+    private static void DispatchAnimationEvents(Scene scene)
+    {
+        if (scene == null) return;
+        int count = NativeCalls.Animator_PollEventCount();
+        if (count <= 0) return;
+        for (int i = 0; i < count; i++)
+        {
+            ulong entityId = NativeCalls.Animator_GetEventEntity(i);
+            if (entityId == 0) continue;
+            string functionName = NativeCalls.Animator_GetEventName(i);
+            if (string.IsNullOrEmpty(functionName)) continue;
+            var go = scene.FindByID(entityId);
+            if (go == null) go = scene.RegisterEntity(entityId);
+            foreach (var c in go.GetComponents<CakeBehaviour>())
+            {
+                if (c == null || !c.Enabled) continue;
+                try
+                {
+                    var method = c.GetType().GetMethod(
+                        functionName,
+                        BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                        null,
+                        Type.EmptyTypes,
+                        null);
+                    if (method != null) method.Invoke(c, null);
+                    else c.OnAnimationEvent(functionName);
+                }
+                catch (Exception e)
+                {
+                    Debug.LogError($"Animation event '{functionName}' dispatch: {e}");
+                }
+            }
+        }
+    }
 
     private static unsafe void DispatchCollisionEvents(Scene scene)
     {

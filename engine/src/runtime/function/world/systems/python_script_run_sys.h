@@ -36,6 +36,7 @@ namespace dodoe {
                                DynamicArray<Entity>& active_entities);
         void startScripts(Registry& registry);
         void updateScripts(Registry& registry, float dt);
+        void dispatchAnimationEvents(Registry& registry);
         void finalizeRegistry(Registry& registry);
         void removeInactiveScripts(Scene& scene, const DynamicArray<Entity>& active_entities);
         [[nodiscard]] static FsPath resolveScriptPath(const String& script_path);

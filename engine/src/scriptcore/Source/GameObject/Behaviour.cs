@@ -56,6 +56,7 @@ public abstract class CakeBehaviour : CakeComponent
     public virtual void OnTriggerEnter2D(NativeComponent other) { }
     public virtual void OnTriggerStay2D(NativeComponent other) { }
     public virtual void OnTriggerExit2D(NativeComponent other) { }
+    public virtual void OnAnimationEvent(string functionName) { }
 
     protected Coroutine StartCoroutine(IEnumerator routine)
     {

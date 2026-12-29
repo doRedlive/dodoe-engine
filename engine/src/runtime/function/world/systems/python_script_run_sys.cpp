@@ -6,6 +6,7 @@
 #include "runtime/core/project/project.h"
 #include "runtime/function/world/components/id_component.h"
 #include "runtime/function/world/components/python_script_component.h"
+#include "runtime/function/world/components/animator_component.h"
 #include "runtime/function/world/entity.h"
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/world.h"
@@ -45,6 +46,7 @@ namespace dodoe {
         synchronizeRegistry(registry, poll_file_changes);
         startScripts(registry);
         updateScripts(registry, dt);
+        dispatchAnimationEvents(registry);
 #else
         (void)registry;
         (void)dt;
@@ -192,6 +194,28 @@ namespace dodoe {
 #else
         (void)registry;
         (void)dt;
+#endif
+    }
+
+    void PythonScriptRunSystem::dispatchAnimationEvents(Registry& registry) {
+#if defined(DODOE_PYTHON_ENABLED)
+        Scene* scene = registry.scene_context;
+        PythonScriptExtension* extension = getExtension();
+        if (!scene || !extension) return;
+        for (const PythonScriptInstanceState& instance : m_instances) {
+            if (instance.entity.getScene() != scene || !instance.loaded || !instance.started) continue;
+            if (!registry.valid(instance.entity.handle())) continue;
+            if (!instance.entity.hasComponent<AnimatorComponent>()) continue;
+            const auto& animator = instance.entity.getComponent<AnimatorComponent>();
+            const AnimatorInstance* runtime = FindAnimatorInstance(animator);
+            if (!runtime) continue;
+            for (const String& event_name : runtime->pending_events) {
+                if (event_name.empty()) continue;
+                extension->invokeEntityBehaviour(getInstanceKey(instance.entity), event_name.c_str());
+            }
+        }
+#else
+        (void)registry;
 #endif
     }
 

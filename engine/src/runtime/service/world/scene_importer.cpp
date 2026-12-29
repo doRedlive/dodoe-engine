@@ -218,8 +218,11 @@ namespace dodoe {
         LOG_INFO("SceneImporter::ImportSprite: {}", path);
     }
 
-    Entity SceneImporter::InstantiatePrefab(const PPtr<Prefab>& prefab_ref) {
-        auto cur_scene = Application::Self().context().getWorld()->getActiveScene();
+    Entity SceneImporter::InstantiatePrefab(const PPtr<Prefab>& prefab_ref, Scene* target_scene) {
+        Scene* cur_scene = target_scene;
+        if (!cur_scene && Application::Self().context().getWorld()) {
+            cur_scene = Application::Self().context().getWorld()->getActiveScene();
+        }
         if (!cur_scene) {
             DO_ERROR("SceneImporter::InstantiatePrefab: no active scene");
             return Entity::NullEntity();

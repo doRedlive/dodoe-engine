@@ -9,10 +9,13 @@
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/components/id_component.h"
 #include "runtime/function/world/components/lua_script_component.h"
+#include "runtime/function/world/components/animator_component.h"
 #include "runtime/function/world/entity.h"
 
 #include <algorithm>
+#include <filesystem>
 #include <fstream>
+#include <vector>
 
 #if defined(DODOE_LUA_ENABLED)
 #include <lauxlib.h>
@@ -67,6 +70,8 @@ namespace dodoe {
         if (initializeLua()) {
             ConfigureLuaModuleSearch(m_state);
             ResetLuaProjectModules(m_state);
+            m_project_scripts_signature = getProjectScriptsSignature();
+            m_project_scripts_signature_valid = true;
             if (auto* ui = GetUIManager()) {
                 LuaScriptBindings::CallbackScope scope(m_bindings, m_scene_ui[&registry]);
                 for (const auto& window : ui->claimControllers(registry))
@@ -85,7 +90,23 @@ namespace dodoe {
         if (initializeLua()) {
             m_reload_poll_elapsed += std::max(0.0f, dt);
             const bool poll_file_changes = m_reload_poll_elapsed >= 0.5f;
-            if (poll_file_changes) m_reload_poll_elapsed = 0.0f;
+            if (poll_file_changes) {
+                m_reload_poll_elapsed = 0.0f;
+                const UInt64 current = getProjectScriptsSignature();
+                if (!m_project_scripts_signature_valid) {
+                    m_project_scripts_signature = current;
+                    m_project_scripts_signature_valid = true;
+                } else if (current != 0 && current != m_project_scripts_signature) {
+                    m_project_scripts_signature = current;
+                    ResetLuaProjectModules(m_state);
+                    for (size_t index = 0; index < m_instances.size(); ++index) {
+                        invokeCallback(m_instances[index], "onFinalize");
+                    }
+                    m_instances.clear();
+                } else {
+                    m_project_scripts_signature = current;
+                }
+            }
             synchronizeRegistry(registry, poll_file_changes);
             if (GetUIManager()) {
                 LuaScriptBindings::CallbackScope scope(m_bindings, m_scene_ui[&registry]);
@@ -94,6 +115,7 @@ namespace dodoe {
             }
             startScripts(registry);
             updateScripts(registry, dt);
+            dispatchAnimationEvents(registry);
         }
 #else
         (void)registry;
@@ -156,6 +178,57 @@ namespace dodoe {
         signature.exists = true;
         signature.content_hash = hash;
         return signature;
+    }
+
+    UInt64 LuaScriptRunSystem::getProjectScriptsSignature() {
+        if (!Project::ActiveProject()) return 0;
+        const FsPath scripts_dir = Project::AssetDirectory() / "Scripts";
+        std::error_code error;
+        if (!std::filesystem::exists(scripts_dir, error) || error) return 0;
+
+        struct ScriptEntry {
+            std::string path;
+            UInt64 content_hash{0};
+            UInt64 size{0};
+        };
+        std::vector<ScriptEntry> entries;
+        std::filesystem::recursive_directory_iterator iterator(
+            scripts_dir, std::filesystem::directory_options::skip_permission_denied, error);
+        const std::filesystem::recursive_directory_iterator end;
+        for (; !error && iterator != end; iterator.increment(error)) {
+            std::error_code entry_error;
+            if (!iterator->is_regular_file(entry_error) || entry_error) continue;
+            if (iterator->path().extension() != ".lua") continue;
+            const LuaScriptFileSignature signature = getFileSignature(iterator->path());
+            if (!signature.exists) continue;
+            std::error_code relative_error;
+            const FsPath relative = std::filesystem::relative(iterator->path(), scripts_dir, relative_error);
+            entries.push_back({
+                relative_error ? iterator->path().generic_string() : relative.generic_string(),
+                signature.content_hash,
+                signature.size
+            });
+        }
+        if (error) return 0;
+
+        std::sort(entries.begin(), entries.end(), [](const ScriptEntry& left, const ScriptEntry& right) {
+            return left.path < right.path;
+        });
+        UInt64 hash = 14695981039346656037ull;
+        const auto mix = [&hash](UInt64 value) {
+            hash ^= value;
+            hash *= 1099511628211ull;
+        };
+        for (const ScriptEntry& entry : entries) {
+            for (const unsigned char character : entry.path) {
+                hash ^= character;
+                hash *= 1099511628211ull;
+            }
+            mix(entry.content_hash);
+            mix(entry.size);
+            mix(0x9e3779b97f4a7c15ull);
+        }
+        return hash;
     }
 
     FsPath LuaScriptRunSystem::resolveScriptPath(const String& script_path) {
@@ -362,6 +435,27 @@ namespace dodoe {
 #else
         (void)registry;
         (void)dt;
+#endif
+    }
+
+    void LuaScriptRunSystem::dispatchAnimationEvents(Registry& registry) {
+#if defined(DODOE_LUA_ENABLED)
+        Scene* scene = registry.scene_context;
+        if (!scene) return;
+        for (LuaScriptInstanceState& instance : m_instances) {
+            if (instance.entity.getScene() != scene || !instance.loaded || !instance.started) continue;
+            if (!registry.valid(instance.entity.handle())) continue;
+            if (!instance.entity.hasComponent<AnimatorComponent>()) continue;
+            const auto& animator = instance.entity.getComponent<AnimatorComponent>();
+            const AnimatorInstance* runtime = FindAnimatorInstance(animator);
+            if (!runtime) continue;
+            for (const String& event_name : runtime->pending_events) {
+                if (event_name.empty()) continue;
+                invokeCallback(instance, event_name.c_str());
+            }
+        }
+#else
+        (void)registry;
 #endif
     }
 

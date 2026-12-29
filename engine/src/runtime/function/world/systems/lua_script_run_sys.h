@@ -50,6 +50,7 @@ namespace dodoe {
     private:
         Bool initializeLua();
         [[nodiscard]] static LuaScriptFileSignature getFileSignature(const FsPath& path);
+        [[nodiscard]] static UInt64 getProjectScriptsSignature();
         [[nodiscard]] static FsPath resolveScriptPath(const String& script_path);
         void synchronizeRegistry(Registry& registry, bool poll_file_changes);
         void synchronizeScript(Entity entity,
@@ -62,6 +63,7 @@ namespace dodoe {
         void removeInactiveScripts(Scene& scene, const DynamicArray<Entity>& active_entities);
         void startScripts(Registry& registry);
         void updateScripts(Registry& registry, float dt);
+        void dispatchAnimationEvents(Registry& registry);
         void finalizeRegistry(Registry& registry);
         void invokeCallback(LuaScriptInstanceState& instance,
                            const char* callback_name,
@@ -75,6 +77,8 @@ namespace dodoe {
 #endif
         DynamicArray<LuaScriptInstanceState> m_instances{};
         float m_reload_poll_elapsed{0.0f};
+        UInt64 m_project_scripts_signature{0};
+        bool m_project_scripts_signature_valid{false};
     };
 
 } // namespace dodoe

@@ -27,3 +27,5 @@
 [Scene::serialize](../../../engine/src/runtime/function/world/scene.cpp) 会收集实例下面的内部节点，跳过它们作为独立实体的写出。实例根同步 Transform，`SerializeInstanceOverrides` 按模板 UUID 对照组件，根的原生记录保留 ID、Active 和 PrefabInstance。反序列化时查找 `InstantiatePrefab` 和 `ApplyInstanceOverrides`，核对展开后的位置和覆盖值。
 
 编辑器还有 [实例化命令](../../../engine/src/editor/core/commands/InstantiatePrefabCommand.cpp) 与 [PrefabService](../../../engine/src/editor/services/PrefabService.cpp)。排查重复展开，先分辨标记实体和实际子树，再检查 `IsPrefabInstanceExpanded`。排查资源丢失，先检查模板引用、`.meta` 和导入结果。设计背景见 [Prefab 方案](../../plan/dodoe-prefab-system.md)。
+
+运行时脚本也可以创建实例：对已有的分组或实体调用 `GameObject:instantiatePrefab("Prefabs/Name.prefab")`，或在场景根层级调用 `scene:instantiatePrefab(...)`；返回的 `GameObject` 带有模板内的组件，Prefab 节点上的 `LuaScriptComponent` 会自动进入脚本生命周期。具体接口见 [Lua 脚本参考](../scripting/lua-scripting.md#prefab-实例化与层级)。

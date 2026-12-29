@@ -9,6 +9,10 @@
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/components/id_component.h"
 #include "runtime/function/world/components/tag_component.h"
+#include "runtime/function/world/prefab.h"
+#include "runtime/resource/file/file_id.h"
+#include "runtime/resource/resource_manager.h"
+#include "runtime/service/world/scene_importer.h"
 #include <sol/sol.hpp>
 
 namespace dodoe {
@@ -50,6 +54,18 @@ namespace dodoe {
                 Scene* scene = ResolveLuaScene(self);
                 if (!scene) return sol::make_object(sol::state_view(m_state), sol::lua_nil);
                 return wrapEntity(scene->createEntity(String(name)));
+            },
+            "instantiatePrefab", [this](const LuaSceneHandle& self, const std::string& path) -> sol::object {
+                sol::state_view state(m_state);
+                Scene* scene = ResolveLuaScene(self);
+                if (!scene || path.empty()) return sol::make_object(state, sol::lua_nil);
+                Prefab* prefab = ResourceManager::Self().loadSyncByPath<Prefab>(FileID(String(path)));
+                if (!prefab) {
+                    DO_WARN("Lua: instantiatePrefab could not load '{}'", path);
+                    return sol::make_object(state, sol::lua_nil);
+                }
+                Entity root = SceneImporter::InstantiatePrefab(PPtr<Prefab>(prefab), scene);
+                return root.valid() ? wrapEntity(root) : sol::make_object(state, sol::lua_nil);
             },
             "findEntityByName", [this](const LuaSceneHandle& self, const std::string& name) -> sol::object {
                 Scene* scene = ResolveLuaScene(self);

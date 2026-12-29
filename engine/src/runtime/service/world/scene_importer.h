@@ -12,13 +12,14 @@
 namespace dodoe {
 
     class Prefab;
+    class Scene;
 
     class DODOE_API SceneImporter {
     public:
         static void ImportModel(const String& path);
         static void ImportSprite(const String& path);
         static Entity ImportPrefab(const String& path);
-        static Entity InstantiatePrefab(const PPtr<Prefab>& prefab_ref);
+        static Entity InstantiatePrefab(const PPtr<Prefab>& prefab_ref, Scene* target_scene = nullptr);
         static const SceneRes* ResolvePrefabSceneRes(const PPtr<Prefab>& prefab_ref);
         static ObjectID ExportPrefab(const String& path, Entity root);
         static void ImportAsset(const String& path);

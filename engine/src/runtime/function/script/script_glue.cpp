@@ -777,6 +777,63 @@ namespace dodoe {
             if (e.valid()) animatorResume(e);
         }
 
+        static void native_AnimatorComponent_CrossFade(uint64_t u, const char* name, float duration) {
+            Entity e = TryGetEntityByUuid(u);
+            if (e.valid()) animatorCrossFade(e, name ? name : "", duration);
+        }
+
+        static void native_AnimatorComponent_SetFloat(uint64_t u, const char* name, float value) {
+            if (!name) return;
+            if (auto* c = TryGetComponent<AnimatorComponent>(u)) {
+                GetOrCreateAnimatorInstance(*c)->setParameter(String(name), value);
+            }
+        }
+        static float native_AnimatorComponent_GetFloat(uint64_t u, const char* name) {
+            if (!name) return 0.0f;
+            if (auto* c = TryGetComponent<AnimatorComponent>(u)) {
+                if (const AnimatorInstance* instance = FindAnimatorInstance(*c)) {
+                    const auto it = instance->parameters.find(String(name));
+                    if (it != instance->parameters.end()) return it->second;
+                }
+            }
+            return 0.0f;
+        }
+
+        struct PendingAnimationScriptEvent {
+            uint64_t entity{0};
+            String function_name{};
+        };
+        static thread_local DynamicArray<PendingAnimationScriptEvent> s_animator_events_pending{};
+        static thread_local String s_animator_event_name{};
+
+        static int native_animator_poll_event_count() {
+            s_animator_events_pending.clear();
+            Scene* scene = GetCurrentScene();
+            if (!scene) return 0;
+            auto& reg = scene->registry();
+            for (Entity entity : reg.view<AnimatorComponent>()) {
+                if (!reg.valid(entity.handle()) || !reg.all_of<IDComponent>(entity)) continue;
+                const auto& animator = reg.get<AnimatorComponent>(entity);
+                const AnimatorInstance* instance = FindAnimatorInstance(animator);
+                if (!instance || instance->pending_events.empty()) continue;
+                const uint64_t uuid = static_cast<uint64_t>(reg.get<IDComponent>(entity).id);
+                for (const String& event_name : instance->pending_events) {
+                    if (event_name.empty()) continue;
+                    s_animator_events_pending.push_back(PendingAnimationScriptEvent{uuid, event_name});
+                }
+            }
+            return static_cast<int>(s_animator_events_pending.size());
+        }
+        static uint64_t native_animator_get_event_entity(int index) {
+            if (index < 0 || index >= static_cast<int>(s_animator_events_pending.size())) return 0;
+            return s_animator_events_pending[static_cast<Size_t>(index)].entity;
+        }
+        static const char* native_animator_get_event_name(int index) {
+            if (index < 0 || index >= static_cast<int>(s_animator_events_pending.size())) return "";
+            s_animator_event_name = s_animator_events_pending[static_cast<Size_t>(index)].function_name;
+            return s_animator_event_name.c_str();
+        }
+
         static void native_AudioSourceComponent_Play(uint64_t u) { if (auto* c = TryGetComponent<AudioSourceComponent>(u)) c->play(); }
         static void native_AudioSourceComponent_Stop(uint64_t u) { if (auto* c = TryGetComponent<AudioSourceComponent>(u)) c->stop(); }
         static void native_AudioSourceComponent_Pause(uint64_t u) { if (auto* c = TryGetComponent<AudioSourceComponent>(u)) c->pause(); }
@@ -1541,6 +1598,12 @@ namespace dodoe {
     X(native_AnimatorComponent_Play, void, (uint64_t e, const char* name), e, name) \
     X(native_AnimatorComponent_Stop, void, (uint64_t e), e) \
     X(native_AnimatorComponent_Resume, void, (uint64_t e), e) \
+    X(native_AnimatorComponent_CrossFade, void, (uint64_t e, const char* name, float duration), e, name, duration) \
+    X(native_AnimatorComponent_SetFloat, void, (uint64_t e, const char* name, float v), e, name, v) \
+    X(native_AnimatorComponent_GetFloat, float, (uint64_t e, const char* name), e, name) \
+    X(native_animator_poll_event_count, int, (), ) \
+    X(native_animator_get_event_entity, uint64_t, (int index), index) \
+    X(native_animator_get_event_name, const char*, (int index), index) \
     X(native_AudioSourceComponent_Play, void, (uint64_t e), e) \
     X(native_AudioSourceComponent_Stop, void, (uint64_t e), e) \
     X(native_AudioSourceComponent_Pause, void, (uint64_t e), e) \

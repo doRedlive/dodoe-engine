@@ -702,7 +702,7 @@ namespace dodoe {
         for (Entity marker : prefab_markers) {
             const auto inst = marker.getComponent<PrefabInstanceComponent>();
 
-            Entity root = SceneImporter::InstantiatePrefab(inst.prefab);
+            Entity root = SceneImporter::InstantiatePrefab(inst.prefab, this);
             if (!root.valid()) continue;
 
             if (root.hasComponent<TransformComponent>()) {

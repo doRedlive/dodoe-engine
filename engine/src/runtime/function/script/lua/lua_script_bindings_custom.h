@@ -120,6 +120,99 @@ namespace dodoe {
     };
 
     template <>
+    struct LuaComponentBindingCustomizer<AnimatorComponent> {
+        using View = LuaScriptBindings::ComponentInstance<AnimatorComponent>;
+
+        static void apply(sol::usertype<View>& component_type, sol::state_view lua) {
+            (void)lua;
+            component_type.set_function("play", [](View& view, const std::string& state_name) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->play_request = String(state_name);
+                }
+            });
+            component_type.set_function("stop", [](View& view) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->stop_requested = true;
+                }
+            });
+            component_type.set_function("resume", [](View& view) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->resume_requested = true;
+                }
+            });
+            component_type.set_function("crossFade", [](View& view, const std::string& state_name, float duration) {
+                if (auto* component = view.get()) {
+                    AnimatorInstance* instance = GetOrCreateAnimatorInstance(*component);
+                    instance->play_request = String(state_name);
+                    instance->play_request_fade = duration;
+                }
+            });
+            component_type.set_function("setFloat", [](View& view, const std::string& name, float value) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->setParameter(String(name), value);
+                }
+            });
+            component_type.set_function("setInt", [](View& view, const std::string& name, int value) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->setParameter(String(name), static_cast<Float>(value));
+                }
+            });
+            component_type.set_function("setBool", [](View& view, const std::string& name, bool value) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->setParameter(String(name), value ? 1.0f : 0.0f);
+                }
+            });
+            component_type.set_function("setTrigger", [](View& view, const std::string& name) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->setParameter(String(name), 1.0f);
+                }
+            });
+            component_type.set_function("resetTrigger", [](View& view, const std::string& name) {
+                if (auto* component = view.get()) {
+                    GetOrCreateAnimatorInstance(*component)->setParameter(String(name), 0.0f);
+                }
+            });
+            component_type.set_function("getCurrentFrame", [](View& view) -> int {
+                if (auto* component = view.get()) {
+                    if (const AnimatorInstance* instance = FindAnimatorInstance(*component)) {
+                        if (!instance->layers.empty()) {
+                            return static_cast<int>(instance->layers[0].cur_frame_id);
+                        }
+                    }
+                }
+                return 0;
+            });
+            component_type.set_function("getFloat", [](View& view, const std::string& name) -> float {
+                if (auto* component = view.get()) {
+                    if (const AnimatorInstance* instance = FindAnimatorInstance(*component)) {
+                        const auto it = instance->parameters.find(String(name));
+                        return it != instance->parameters.end() ? it->second : 0.0f;
+                    }
+                }
+                return 0.0f;
+            });
+            component_type.set_function("getInt", [](View& view, const std::string& name) -> int {
+                if (auto* component = view.get()) {
+                    if (const AnimatorInstance* instance = FindAnimatorInstance(*component)) {
+                        const auto it = instance->parameters.find(String(name));
+                        return it != instance->parameters.end() ? static_cast<int>(it->second) : 0;
+                    }
+                }
+                return 0;
+            });
+            component_type.set_function("getBool", [](View& view, const std::string& name) -> bool {
+                if (auto* component = view.get()) {
+                    if (const AnimatorInstance* instance = FindAnimatorInstance(*component)) {
+                        const auto it = instance->parameters.find(String(name));
+                        return it != instance->parameters.end() && it->second != 0.0f;
+                    }
+                }
+                return false;
+            });
+        }
+    };
+
+    template <>
     struct LuaComponentBindingCustomizer<RigidbodyComponent> {
         static void apply(
             sol::usertype<LuaScriptBindings::ComponentInstance<RigidbodyComponent>>& component_type,
