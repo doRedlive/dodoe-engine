@@ -23,6 +23,7 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("active_self")) {
                 dodoe::Serializer::read(json_context.at("active_self"), obj->active_self);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -50,7 +51,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ActiveComponent*>(instance)->active_self)>>;
-                    static_cast<ActiveComponent*>(instance)->active_self = *static_cast<FieldType*>(value);
+                    static_cast<ActiveComponent*>(instance)->active_self = *static_cast<FieldType*>(value); static_cast<ActiveComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ActiveComponent*>(instance)->active_self);
@@ -62,6 +63,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );

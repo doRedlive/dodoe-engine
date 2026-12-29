@@ -23,24 +23,31 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("texture")) {
                 dodoe::Serializer::read(json_context.at("texture"), obj->texture);
+                obj->dirty = true;
             }
             if (json_context.contains("tint")) {
                 dodoe::Serializer::read(json_context.at("tint"), obj->tint);
+                obj->dirty = true;
             }
             if (json_context.contains("opacity")) {
                 dodoe::Serializer::read(json_context.at("opacity"), obj->opacity);
+                obj->dirty = true;
             }
             if (json_context.contains("projection_depth")) {
                 dodoe::Serializer::read(json_context.at("projection_depth"), obj->projection_depth);
+                obj->dirty = true;
             }
             if (json_context.contains("normal_fade")) {
                 dodoe::Serializer::read(json_context.at("normal_fade"), obj->normal_fade);
+                obj->dirty = true;
             }
             if (json_context.contains("edge_fade")) {
                 dodoe::Serializer::read(json_context.at("edge_fade"), obj->edge_fade);
+                obj->dirty = true;
             }
             if (json_context.contains("enabled")) {
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -74,7 +81,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->texture)>>;
-                    static_cast<DecalRendererComponent*>(instance)->texture = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->texture = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->texture);
@@ -85,7 +92,10 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Texture");
+                    out.emplace_back("CSharpType", "Texture2D");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -94,7 +104,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->tint)>>;
-                    static_cast<DecalRendererComponent*>(instance)->tint = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->tint = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->tint);
@@ -105,7 +115,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec4; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Tint");
+                    out.emplace_back("CSharpType", "Vector4f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -114,7 +129,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->opacity)>>;
-                    static_cast<DecalRendererComponent*>(instance)->opacity = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->opacity = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->opacity);
@@ -125,7 +140,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Opacity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -134,7 +154,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->projection_depth)>>;
-                    static_cast<DecalRendererComponent*>(instance)->projection_depth = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->projection_depth = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->projection_depth);
@@ -145,7 +165,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "ProjectionDepth");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -154,7 +179,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->normal_fade)>>;
-                    static_cast<DecalRendererComponent*>(instance)->normal_fade = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->normal_fade = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->normal_fade);
@@ -165,7 +190,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "NormalFade");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -174,7 +204,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->edge_fade)>>;
-                    static_cast<DecalRendererComponent*>(instance)->edge_fade = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->edge_fade = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->edge_fade);
@@ -185,7 +215,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "EdgeFade");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -194,7 +229,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DecalRendererComponent*>(instance)->enabled)>>;
-                    static_cast<DecalRendererComponent*>(instance)->enabled = *static_cast<FieldType*>(value);
+                    static_cast<DecalRendererComponent*>(instance)->enabled = *static_cast<FieldType*>(value); static_cast<DecalRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DecalRendererComponent*>(instance)->enabled);
@@ -205,7 +240,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Enabled");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

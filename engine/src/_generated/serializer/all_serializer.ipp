@@ -16,6 +16,7 @@ ActiveComponent& Serializer::read(const Json& json_context, ActiveComponent& ins
     if (json_context.is_object()) {
         if (json_context.contains("active_self")) {
             Serializer::read(json_context.at("active_self"), instance.active_self);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -162,22 +163,33 @@ template<>
 AudioSourceComponent& Serializer::read(const Json& json_context, AudioSourceComponent& instance) {
     if (json_context.is_object()) {
         if (json_context.contains("clip")) {
-            Serializer::read(json_context.at("clip"), instance.clip);
+            auto value = instance.clip;
+            Serializer::read(json_context.at("clip"), value);
+            instance.setClip(value);
         }
         if (json_context.contains("volume")) {
-            Serializer::read(json_context.at("volume"), instance.volume);
+            auto value = instance.volume;
+            Serializer::read(json_context.at("volume"), value);
+            instance.setVolume(value);
         }
         if (json_context.contains("pitch")) {
-            Serializer::read(json_context.at("pitch"), instance.pitch);
+            auto value = instance.pitch;
+            Serializer::read(json_context.at("pitch"), value);
+            instance.setPitch(value);
         }
         if (json_context.contains("loop")) {
-            Serializer::read(json_context.at("loop"), instance.loop);
+            auto value = instance.loop;
+            Serializer::read(json_context.at("loop"), value);
+            instance.setLoop(value);
         }
         if (json_context.contains("play_on_awake")) {
             Serializer::read(json_context.at("play_on_awake"), instance.play_on_awake);
+            instance.dirty = true;
         }
         if (json_context.contains("spatial_blend")) {
-            Serializer::read(json_context.at("spatial_blend"), instance.spatial_blend);
+            auto value = instance.spatial_blend;
+            Serializer::read(json_context.at("spatial_blend"), value);
+            instance.setSpatialBlend(value);
         }
     }
     return instance;
@@ -276,24 +288,32 @@ CameraComponent& Serializer::read(const Json& json_context, CameraComponent& ins
     if (json_context.is_object()) {
         if (json_context.contains("type")) {
             Serializer::read(json_context.at("type"), instance.type);
+            instance.dirty = true;
         }
         if (json_context.contains("zoom")) {
-            Serializer::read(json_context.at("zoom"), instance.zoom);
+            auto value = instance.zoom;
+            Serializer::read(json_context.at("zoom"), value);
+            instance.setZoom(value);
         }
         if (json_context.contains("fov")) {
             Serializer::read(json_context.at("fov"), instance.fov);
+            instance.dirty = true;
         }
         if (json_context.contains("near_plane")) {
             Serializer::read(json_context.at("near_plane"), instance.near_plane);
+            instance.dirty = true;
         }
         if (json_context.contains("far_plane")) {
             Serializer::read(json_context.at("far_plane"), instance.far_plane);
+            instance.dirty = true;
         }
         if (json_context.contains("aspect_ratio")) {
             Serializer::read(json_context.at("aspect_ratio"), instance.aspect_ratio);
+            instance.dirty = true;
         }
         if (json_context.contains("background")) {
             Serializer::read(json_context.at("background"), instance.background);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -369,15 +389,19 @@ CircleRendererComponent& Serializer::read(const Json& json_context, CircleRender
     if (json_context.is_object()) {
         if (json_context.contains("radius")) {
             Serializer::read(json_context.at("radius"), instance.radius);
+            instance.dirty = true;
         }
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
         if (json_context.contains("segments")) {
             Serializer::read(json_context.at("segments"), instance.segments);
+            instance.dirty = true;
         }
         if (json_context.contains("thickness")) {
             Serializer::read(json_context.at("thickness"), instance.thickness);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -764,24 +788,31 @@ DecalRendererComponent& Serializer::read(const Json& json_context, DecalRenderer
     if (json_context.is_object()) {
         if (json_context.contains("texture")) {
             Serializer::read(json_context.at("texture"), instance.texture);
+            instance.dirty = true;
         }
         if (json_context.contains("tint")) {
             Serializer::read(json_context.at("tint"), instance.tint);
+            instance.dirty = true;
         }
         if (json_context.contains("opacity")) {
             Serializer::read(json_context.at("opacity"), instance.opacity);
+            instance.dirty = true;
         }
         if (json_context.contains("projection_depth")) {
             Serializer::read(json_context.at("projection_depth"), instance.projection_depth);
+            instance.dirty = true;
         }
         if (json_context.contains("normal_fade")) {
             Serializer::read(json_context.at("normal_fade"), instance.normal_fade);
+            instance.dirty = true;
         }
         if (json_context.contains("edge_fade")) {
             Serializer::read(json_context.at("edge_fade"), instance.edge_fade);
+            instance.dirty = true;
         }
         if (json_context.contains("enabled")) {
             Serializer::read(json_context.at("enabled"), instance.enabled);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -868,24 +899,31 @@ FoliageRendererComponent& Serializer::read(const Json& json_context, FoliageRend
     if (json_context.is_object()) {
         if (json_context.contains("mesh")) {
             Serializer::read(json_context.at("mesh"), instance.mesh);
+            instance.dirty = true;
         }
         if (json_context.contains("override_materials")) {
             Serializer::read(json_context.at("override_materials"), instance.override_materials);
+            instance.dirty = true;
         }
         if (json_context.contains("mobility")) {
             Serializer::read(json_context.at("mobility"), instance.mobility);
+            instance.dirty = true;
         }
         if (json_context.contains("visible")) {
             Serializer::read(json_context.at("visible"), instance.visible);
+            instance.dirty = true;
         }
         if (json_context.contains("cast_shadow")) {
             Serializer::read(json_context.at("cast_shadow"), instance.cast_shadow);
+            instance.dirty = true;
         }
         if (json_context.contains("instance_bounds_extent")) {
             Serializer::read(json_context.at("instance_bounds_extent"), instance.instance_bounds_extent);
+            instance.dirty = true;
         }
         if (json_context.contains("instances")) {
             Serializer::read(json_context.at("instances"), instance.instances);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -903,9 +941,11 @@ HierarchyComponent& Serializer::read(const Json& json_context, HierarchyComponen
     if (json_context.is_object()) {
         if (json_context.contains("parent_uuid")) {
             Serializer::read(json_context.at("parent_uuid"), instance.parent_uuid);
+            instance.dirty = true;
         }
         if (json_context.contains("child_count")) {
             Serializer::read(json_context.at("child_count"), instance.child_count);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -923,9 +963,12 @@ IDComponent& Serializer::read(const Json& json_context, IDComponent& instance) {
     if (json_context.is_object()) {
         if (json_context.contains("id")) {
             Serializer::read(json_context.at("id"), instance.id);
+            instance.dirty = true;
         }
         if (json_context.contains("name")) {
-            Serializer::read(json_context.at("name"), instance.name);
+            auto value = instance.name;
+            Serializer::read(json_context.at("name"), value);
+            instance.setName(value);
         }
     }
     return instance;
@@ -976,24 +1019,31 @@ InstancedMeshRendererComponent& Serializer::read(const Json& json_context, Insta
     if (json_context.is_object()) {
         if (json_context.contains("mesh")) {
             Serializer::read(json_context.at("mesh"), instance.mesh);
+            instance.dirty = true;
         }
         if (json_context.contains("section_index")) {
             Serializer::read(json_context.at("section_index"), instance.section_index);
+            instance.dirty = true;
         }
         if (json_context.contains("override_materials")) {
             Serializer::read(json_context.at("override_materials"), instance.override_materials);
+            instance.dirty = true;
         }
         if (json_context.contains("mobility")) {
             Serializer::read(json_context.at("mobility"), instance.mobility);
+            instance.dirty = true;
         }
         if (json_context.contains("visible")) {
             Serializer::read(json_context.at("visible"), instance.visible);
+            instance.dirty = true;
         }
         if (json_context.contains("cast_shadow")) {
             Serializer::read(json_context.at("cast_shadow"), instance.cast_shadow);
+            instance.dirty = true;
         }
         if (json_context.contains("instances")) {
             Serializer::read(json_context.at("instances"), instance.instances);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1327,9 +1377,11 @@ DirectionalLightComponent& Serializer::read(const Json& json_context, Directiona
     if (json_context.is_object()) {
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
         if (json_context.contains("intensity")) {
             Serializer::read(json_context.at("intensity"), instance.intensity);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1349,15 +1401,19 @@ PointLightComponent& Serializer::read(const Json& json_context, PointLightCompon
     if (json_context.is_object()) {
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
         if (json_context.contains("intensity")) {
             Serializer::read(json_context.at("intensity"), instance.intensity);
+            instance.dirty = true;
         }
         if (json_context.contains("radius")) {
             Serializer::read(json_context.at("radius"), instance.radius);
+            instance.dirty = true;
         }
         if (json_context.contains("range")) {
             Serializer::read(json_context.at("range"), instance.range);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1379,21 +1435,27 @@ SpotLightComponent& Serializer::read(const Json& json_context, SpotLightComponen
     if (json_context.is_object()) {
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
         if (json_context.contains("intensity")) {
             Serializer::read(json_context.at("intensity"), instance.intensity);
+            instance.dirty = true;
         }
         if (json_context.contains("radius")) {
             Serializer::read(json_context.at("radius"), instance.radius);
+            instance.dirty = true;
         }
         if (json_context.contains("range")) {
             Serializer::read(json_context.at("range"), instance.range);
+            instance.dirty = true;
         }
         if (json_context.contains("inner_angle")) {
             Serializer::read(json_context.at("inner_angle"), instance.inner_angle);
+            instance.dirty = true;
         }
         if (json_context.contains("outer_angle")) {
             Serializer::read(json_context.at("outer_angle"), instance.outer_angle);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1413,15 +1475,19 @@ LineRendererComponent& Serializer::read(const Json& json_context, LineRendererCo
     if (json_context.is_object()) {
         if (json_context.contains("direction")) {
             Serializer::read(json_context.at("direction"), instance.direction);
+            instance.dirty = true;
         }
         if (json_context.contains("length")) {
             Serializer::read(json_context.at("length"), instance.length);
+            instance.dirty = true;
         }
         if (json_context.contains("thickness")) {
             Serializer::read(json_context.at("thickness"), instance.thickness);
+            instance.dirty = true;
         }
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1439,9 +1505,11 @@ LuaScriptComponent& Serializer::read(const Json& json_context, LuaScriptComponen
     if (json_context.is_object()) {
         if (json_context.contains("script_path")) {
             Serializer::read(json_context.at("script_path"), instance.script_path);
+            instance.dirty = true;
         }
         if (json_context.contains("enabled")) {
             Serializer::read(json_context.at("enabled"), instance.enabled);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1563,21 +1631,27 @@ MeshRendererComponent& Serializer::read(const Json& json_context, MeshRendererCo
     if (json_context.is_object()) {
         if (json_context.contains("mesh")) {
             Serializer::read(json_context.at("mesh"), instance.mesh);
+            instance.dirty = true;
         }
         if (json_context.contains("section_index")) {
             Serializer::read(json_context.at("section_index"), instance.section_index);
+            instance.dirty = true;
         }
         if (json_context.contains("override_materials")) {
             Serializer::read(json_context.at("override_materials"), instance.override_materials);
+            instance.dirty = true;
         }
         if (json_context.contains("visible")) {
             Serializer::read(json_context.at("visible"), instance.visible);
+            instance.dirty = true;
         }
         if (json_context.contains("cast_shadow")) {
             Serializer::read(json_context.at("cast_shadow"), instance.cast_shadow);
+            instance.dirty = true;
         }
         if (json_context.contains("mobility")) {
             Serializer::read(json_context.at("mobility"), instance.mobility);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -1899,21 +1973,27 @@ ParticleEmitterComponent& Serializer::read(const Json& json_context, ParticleEmi
     if (json_context.is_object()) {
         if (json_context.contains("effect")) {
             Serializer::read(json_context.at("effect"), instance.effect);
+            instance.dirty = true;
         }
         if (json_context.contains("play_on_awake")) {
             Serializer::read(json_context.at("play_on_awake"), instance.play_on_awake);
+            instance.dirty = true;
         }
         if (json_context.contains("time_scale")) {
             Serializer::read(json_context.at("time_scale"), instance.time_scale);
+            instance.dirty = true;
         }
         if (json_context.contains("seed")) {
             Serializer::read(json_context.at("seed"), instance.seed);
+            instance.dirty = true;
         }
         if (json_context.contains("backend")) {
             Serializer::read(json_context.at("backend"), instance.backend);
+            instance.dirty = true;
         }
         if (json_context.contains("simulate_when_hidden")) {
             Serializer::read(json_context.at("simulate_when_hidden"), instance.simulate_when_hidden);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2039,9 +2119,11 @@ PythonScriptComponent& Serializer::read(const Json& json_context, PythonScriptCo
     if (json_context.is_object()) {
         if (json_context.contains("script_path")) {
             Serializer::read(json_context.at("script_path"), instance.script_path);
+            instance.dirty = true;
         }
         if (json_context.contains("enabled")) {
             Serializer::read(json_context.at("enabled"), instance.enabled);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2060,12 +2142,15 @@ RectRendererComponent& Serializer::read(const Json& json_context, RectRendererCo
     if (json_context.is_object()) {
         if (json_context.contains("size")) {
             Serializer::read(json_context.at("size"), instance.size);
+            instance.dirty = true;
         }
         if (json_context.contains("color")) {
             Serializer::read(json_context.at("color"), instance.color);
+            instance.dirty = true;
         }
         if (json_context.contains("thickness")) {
             Serializer::read(json_context.at("thickness"), instance.thickness);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2247,9 +2332,11 @@ SkyLightComponent& Serializer::read(const Json& json_context, SkyLightComponent&
     if (json_context.is_object()) {
         if (json_context.contains("cubemap")) {
             Serializer::read(json_context.at("cubemap"), instance.cubemap);
+            instance.dirty = true;
         }
         if (json_context.contains("intensity")) {
             Serializer::read(json_context.at("intensity"), instance.intensity);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2324,24 +2411,34 @@ SpriteRendererComponent& Serializer::read(const Json& json_context, SpriteRender
     if (json_context.is_object()) {
         if (json_context.contains("sprite")) {
             Serializer::read(json_context.at("sprite"), instance.sprite);
+            instance.dirty = true;
         }
         if (json_context.contains("flip")) {
-            Serializer::read(json_context.at("flip"), instance.flip);
+            auto value = instance.flip;
+            Serializer::read(json_context.at("flip"), value);
+            instance.setFlip(value);
         }
         if (json_context.contains("pivot")) {
-            Serializer::read(json_context.at("pivot"), instance.pivot);
+            auto value = instance.pivot;
+            Serializer::read(json_context.at("pivot"), value);
+            instance.setPivot(value);
         }
         if (json_context.contains("depth")) {
             Serializer::read(json_context.at("depth"), instance.depth);
+            instance.dirty = true;
         }
         if (json_context.contains("color")) {
-            Serializer::read(json_context.at("color"), instance.color);
+            auto value = instance.color;
+            Serializer::read(json_context.at("color"), value);
+            instance.setColor(value);
         }
         if (json_context.contains("sorting_layer")) {
             Serializer::read(json_context.at("sorting_layer"), instance.sorting_layer);
+            instance.dirty = true;
         }
         if (json_context.contains("order_in_layer")) {
             Serializer::read(json_context.at("order_in_layer"), instance.order_in_layer);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2357,7 +2454,9 @@ template<>
 TagComponent& Serializer::read(const Json& json_context, TagComponent& instance) {
     if (json_context.is_object()) {
         if (json_context.contains("tag")) {
-            Serializer::read(json_context.at("tag"), instance.tag);
+            auto value = instance.tag;
+            Serializer::read(json_context.at("tag"), value);
+            instance.setTag(value);
         }
     }
     return instance;
@@ -2431,21 +2530,27 @@ TilemapComponent& Serializer::read(const Json& json_context, TilemapComponent& i
     if (json_context.is_object()) {
         if (json_context.contains("map_width")) {
             Serializer::read(json_context.at("map_width"), instance.map_width);
+            instance.dirty = true;
         }
         if (json_context.contains("map_height")) {
             Serializer::read(json_context.at("map_height"), instance.map_height);
+            instance.dirty = true;
         }
         if (json_context.contains("tile_width")) {
             Serializer::read(json_context.at("tile_width"), instance.tile_width);
+            instance.dirty = true;
         }
         if (json_context.contains("tile_height")) {
             Serializer::read(json_context.at("tile_height"), instance.tile_height);
+            instance.dirty = true;
         }
         if (json_context.contains("pixels_per_unit")) {
             Serializer::read(json_context.at("pixels_per_unit"), instance.pixels_per_unit);
+            instance.dirty = true;
         }
         if (json_context.contains("tilesets")) {
             Serializer::read(json_context.at("tilesets"), instance.tilesets);
+            instance.dirty = true;
         }
     }
     return instance;
@@ -2511,13 +2616,19 @@ template<>
 TransformComponent& Serializer::read(const Json& json_context, TransformComponent& instance) {
     if (json_context.is_object()) {
         if (json_context.contains("position")) {
-            Serializer::read(json_context.at("position"), instance.position);
+            auto value = instance.position;
+            Serializer::read(json_context.at("position"), value);
+            instance.setPosition(value);
         }
         if (json_context.contains("rotation")) {
-            Serializer::read(json_context.at("rotation"), instance.rotation);
+            auto value = instance.rotation;
+            Serializer::read(json_context.at("rotation"), value);
+            instance.setRotation(value);
         }
         if (json_context.contains("scale")) {
-            Serializer::read(json_context.at("scale"), instance.scale);
+            auto value = instance.scale;
+            Serializer::read(json_context.at("scale"), value);
+            instance.setScale(value);
         }
     }
     return instance;

@@ -1,6 +1,7 @@
 #include "common/precompiled.h"
 
 #include "generator/reflection_generator.h"
+#include "generator/field_schema.h"
 
 #include "language_types/class.h"
 #include "language_types/enum_def.h"
@@ -8,9 +9,50 @@
 
 #include <map>
 #include <set>
+#include <cmath>
+#include <locale>
+#include <sstream>
+#include <stdexcept>
 
 namespace Generator
 {
+    // Export the same field decisions used by the reflection and binding templates.
+    static nlohmann::json exportField(const Field& field)
+    {
+        const auto schema = describeField(field);
+        const auto& attrs = schema.attributes;
+        nlohmann::json item = {{"name", schema.name}, {"type", field.m_type},
+                               {"hidden", attrs.count("Hidden") != 0}, {"readOnly", attrs.count("ReadOnly") != 0},
+                               {"bindings", nlohmann::json::object()}};
+        if (attrs.count("Tooltip")) item["tooltip"] = attrs.at("Tooltip");
+        if (attrs.count("Range")) {
+            std::istringstream input(attrs.at("Range"));
+            input.imbue(std::locale::classic());
+            double lower, upper;
+            char comma;
+            if (!(input >> lower >> comma >> upper) || comma != ',' || !(input >> std::ws).eof() ||
+                !std::isfinite(lower) || !std::isfinite(upper) || lower > upper)
+                throw std::runtime_error("Invalid Range on " + field.m_parent->getClassName() + "." + schema.name);
+            item["range"] = {lower, upper};
+        }
+        if (attrs.count("EntityReference")) item["widget"] = "EntityReference";
+        else if (attrs.count("LayerMask")) item["widget"] = "LayerMask";
+        else if (schema.reflectionType == "Array") item["widget"] = "Array";
+        else if (attrs.count("AssetHandle") || schema.reflectionType == "Ptr" ||
+                 field.m_type.rfind("AssetHandle<", 0) == 0) item["widget"] = "AssetHandle";
+        if (auto it = g_enum_table.find(field.m_type); it != g_enum_table.end()) {
+            for (const auto& [name, value] : it->second->m_values)
+                item["enum"].push_back({{"name", name}, {"value", value}});
+        }
+        if (!schema.setter.empty()) item["setter"] = schema.setter;
+        if (schema.markDirty) item["markDirty"] = true;
+        if (attrs.count("Lua")) item["bindings"]["lua"] = attrs.at("Lua");
+        if (attrs.count("Python")) item["bindings"]["python"] = attrs.at("Python");
+        if (attrs.count("CSharp"))
+            item["bindings"]["csharp"] = {{"name", schema.csName}, {"type", schema.csType}};
+        return item;
+    }
+
     ReflectionGenerator::ReflectionGenerator(std::string                             source_directory,
                                              std::function<std::string(std::string)> get_include_function) :
         GeneratorInterface(source_directory + "/_generated/reflection", source_directory, get_include_function)
@@ -33,8 +75,6 @@ namespace Generator
 
     int ReflectionGenerator::generate(std::string path, SchemaMoudle schema)
     {
-        static const std::string vector_prefix = "std::vector<";
-
         std::string    file_path = processFileName(path);
 
         Mustache::data mustache_data;
@@ -62,12 +102,20 @@ namespace Generator
             Mustache::data vector_defines(Mustache::data::type::list);
 
             genClassRenderData(class_temp, class_def);
+            const auto className = class_temp->getClassName();
+            const bool component = isComponentClass(className);
+            if (component) {
+                m_components[className] = {
+                    {"name", className}, {"fields", nlohmann::json::array()},
+                    {"source", Utils::makeRelativePath(m_root_path, path).generic_string()}};
+            }
             for (auto field : class_temp->m_fields)
             {
                 if (!field->shouldCompile())
                     continue;
                 field_names.emplace_back(field->m_name);
-                bool is_array = field->m_type.find(vector_prefix) == 0;
+                if (component) m_components[className]["fields"].push_back(exportField(*field));
+                const bool is_array = isArrayType(field->m_type);
                 if (is_array)
                 {
                     std::string array_useful_name = field->m_type;
@@ -163,6 +211,8 @@ namespace Generator
         std::string render_string =
             TemplateManager::getInstance()->renderByTemplate("allReflectionFile", mustache_data);
         Utils::saveFile(render_string, m_out_path + "/all_reflection.h");
+        const nlohmann::json catalog = {{"schemaVersion", 1}, {"components", m_components}};
+        Utils::saveFile(catalog.dump(2), m_out_path + "/components.schema.json");
     }
 
     ReflectionGenerator::~ReflectionGenerator() {}

@@ -206,24 +206,31 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("mesh")) {
                 dodoe::Serializer::read(json_context.at("mesh"), obj->mesh);
+                obj->dirty = true;
             }
             if (json_context.contains("override_materials")) {
                 dodoe::Serializer::read(json_context.at("override_materials"), obj->override_materials);
+                obj->dirty = true;
             }
             if (json_context.contains("mobility")) {
                 dodoe::Serializer::read(json_context.at("mobility"), obj->mobility);
+                obj->dirty = true;
             }
             if (json_context.contains("visible")) {
                 dodoe::Serializer::read(json_context.at("visible"), obj->visible);
+                obj->dirty = true;
             }
             if (json_context.contains("cast_shadow")) {
                 dodoe::Serializer::read(json_context.at("cast_shadow"), obj->cast_shadow);
+                obj->dirty = true;
             }
             if (json_context.contains("instance_bounds_extent")) {
                 dodoe::Serializer::read(json_context.at("instance_bounds_extent"), obj->instance_bounds_extent);
+                obj->dirty = true;
             }
             if (json_context.contains("instances")) {
                 dodoe::Serializer::read(json_context.at("instances"), obj->instances);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -257,7 +264,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->mesh)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->mesh = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->mesh = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->mesh);
@@ -268,7 +275,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Mesh");
+                    out.emplace_back("CSharpType", "Mesh");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -277,7 +289,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->override_materials)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->override_materials = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->override_materials = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->override_materials);
@@ -285,10 +297,11 @@ public:
                 []() -> const char* { return "FoliageRendererComponent"; },
                 []() -> const char* { return "override_materials"; },
                 []() -> const char* { return "DynamicArray<PPtr<Material>>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -297,7 +310,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->mobility)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->mobility = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->mobility = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->mobility);
@@ -309,6 +322,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Enum; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -317,7 +331,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->visible)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->visible = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->visible = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->visible);
@@ -328,7 +342,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Visible");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -337,7 +356,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->cast_shadow)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->cast_shadow = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->cast_shadow = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->cast_shadow);
@@ -348,7 +367,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "CastShadow");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -357,7 +381,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->instance_bounds_extent)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->instance_bounds_extent = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->instance_bounds_extent = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->instance_bounds_extent);
@@ -368,7 +392,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "InstanceBoundsExtent");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -377,7 +406,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<FoliageRendererComponent*>(instance)->instances)>>;
-                    static_cast<FoliageRendererComponent*>(instance)->instances = *static_cast<FieldType*>(value);
+                    static_cast<FoliageRendererComponent*>(instance)->instances = *static_cast<FieldType*>(value); static_cast<FoliageRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<FoliageRendererComponent*>(instance)->instances);
@@ -385,15 +414,53 @@ public:
                 []() -> const char* { return "FoliageRendererComponent"; },
                 []() -> const char* { return "instances"; },
                 []() -> const char* { return "DynamicArray<FoliageRendererInstance>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
 
-        
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<FoliageRendererInstance>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<FoliageRendererInstance>*>(instance);
+                    (*vec)[index] = *static_cast<FoliageRendererInstance*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<FoliageRendererInstance>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<FoliageRendererInstance>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<FoliageRendererInstance>"; },
+                []() -> const char* { return "FoliageRendererInstance"; }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<PPtr<Material>>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    (*vec)[index] = *static_cast<PPtr<Material>*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<PPtr<Material>>"; },
+                []() -> const char* { return "PPtr<Material>"; }
+            )
+        );
 
         
     }

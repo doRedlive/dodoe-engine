@@ -23,9 +23,11 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("script_path")) {
                 dodoe::Serializer::read(json_context.at("script_path"), obj->script_path);
+                obj->dirty = true;
             }
             if (json_context.contains("enabled")) {
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -54,7 +56,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->script_path)>>;
-                    static_cast<LuaScriptComponent*>(instance)->script_path = *static_cast<FieldType*>(value);
+                    static_cast<LuaScriptComponent*>(instance)->script_path = *static_cast<FieldType*>(value); static_cast<LuaScriptComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<LuaScriptComponent*>(instance)->script_path);
@@ -66,6 +68,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -74,7 +77,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->enabled)>>;
-                    static_cast<LuaScriptComponent*>(instance)->enabled = *static_cast<FieldType*>(value);
+                    static_cast<LuaScriptComponent*>(instance)->enabled = *static_cast<FieldType*>(value); static_cast<LuaScriptComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<LuaScriptComponent*>(instance)->enabled);
@@ -86,6 +89,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );

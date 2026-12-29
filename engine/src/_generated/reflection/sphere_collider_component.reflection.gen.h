@@ -97,7 +97,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Offset");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -117,7 +121,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Rotation");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -137,7 +145,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Radius");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -157,7 +169,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "IsSensor");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -177,7 +193,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Layer");
+                    out.emplace_back("CSharpType", "uint");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("LayerMask", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -197,7 +218,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Mask");
+                    out.emplace_back("CSharpType", "uint");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("LayerMask", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -217,7 +243,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Density");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -237,7 +267,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Friction");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -257,7 +291,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Restitution");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -277,6 +315,8 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Material");
+                    out.emplace_back("CSharpType", "PhysicsMaterial");
                     out.emplace_back("Enable", "");
                 }
             )

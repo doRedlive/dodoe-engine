@@ -1,3 +1,4 @@
+#include "generator/field_schema.h"
 #include "generator/script_binding_generator.h"
 #include "common/precompiled.h"
 #include "language_types/class.h"
@@ -34,69 +35,6 @@ namespace Generator
             std::string cs_bind_get_type, cs_bind_set_type;
         };
 
-        static std::string snakeToPascal(const std::string& snake)
-        {
-            std::string result;
-            bool upper = true;
-            for (size_t i = 0; i < snake.size(); ++i) {
-                char c = snake[i];
-                if (c == '_') { upper = true; continue; }
-                result += upper ? (char)toupper(c) : (char)tolower(c);
-                upper = false;
-            }
-            return result;
-        }
-
-        static std::string snakeToCamel(const std::string& snake)
-        {
-            std::string result;
-            bool upper = false;
-            for (char c : snake) {
-                if (c == '_') {
-                    upper = true;
-                    continue;
-                }
-                result += upper ? static_cast<char>(toupper(c)) : c;
-                upper = false;
-            }
-            if (!result.empty()) result.front() = static_cast<char>(tolower(result.front()));
-            return result;
-        }
-
-        static std::string resolveCsType(const std::string& cppType, std::string& outCppType)
-        {
-            std::string t = cppType;
-            if (t.find("const ") == 0) t = t.substr(6);
-            while (!t.empty() && t.back() == '&') t.pop_back();
-            while (!t.empty() && t.back() == ' ') t.pop_back();
-            outCppType = t;
-
-            if (t.find("PPtr<") == 0) {
-                size_t s = 5, e = t.rfind('>');
-                if (e != std::string::npos && e > s)
-                    return t.substr(s, e - s);
-                return "";
-            }
-            if (t.find('<') != std::string::npos) return "";
-
-            if (t == "float")  return "float";
-            if (t == "int" || t == "int32_t" || t == "Int32")  return "int";
-            if (t == "uint32_t" || t == "UInt32" || t == "unsigned int") return "uint";
-            if (t == "uint64_t" || t == "UInt64" || t == "unsigned long long") return "ulong";
-            if (t == "bool" || t == "Bool") return "bool";
-            if (t == "Vector2i") return "Vector2i";
-            if (t == "Vector2f") return "Vector2f";
-            if (t == "Vector3i") return "Vector3i";
-            if (t == "Vector3f") return "Vector3f";
-            if (t == "Vector4i") return "Vector4i";
-            if (t == "Vector4f") return "Vector4f";
-            if (t == "Color") return "Color";
-            if (t == "std::string" || t == "String") return "string";
-            if (t == "Float")  return "float";
-            if (t == "UUID" || t == "UUID") return "ulong";
-            return "";
-        }
-
         static bool isValueCsType(const std::string& t)
         {
             return t == "float" || t == "int" || t == "uint" || t == "ulong" || t == "bool";
@@ -120,39 +58,6 @@ namespace Generator
         }
 
         static bool isObjectType(const std::string& t) { return t.find("PPtr<") == 0; }
-
-        static bool isComponentClass(const std::string& name)
-        {
-            const std::string suffix = "Component";
-            return name.size() > suffix.size() &&
-                   name.compare(name.size() - suffix.size(), suffix.size(), suffix) == 0;
-        }
-
-        static bool isPyBindable(const std::string& t)
-        {
-            return !isObjectType(t) && t != "UUID";
-        }
-
-        static bool hasDirtyField(const std::shared_ptr<Class>& class_temp)
-        {
-            for (const auto& field : class_temp->m_fields) {
-                if (field && field->m_name == "dirty") {
-                    return true;
-                }
-            }
-            return false;
-        }
-
-        static bool hasDirtyField(const Class* class_temp)
-        {
-            if (!class_temp) return false;
-            for (const auto& field : class_temp->m_fields) {
-                if (field && field->m_name == "dirty") {
-                    return true;
-                }
-            }
-            return false;
-        }
 
         static void buildCsProxyBodies(const std::string& compName, const std::string& csField, const std::string& csType, FieldBindingInfo& info)
         {
@@ -249,8 +154,14 @@ namespace Generator
             return out;
         }
 
-        static void buildCppBodies(const std::string& compName, const std::string& fieldName, const std::string& fieldNameCs, const std::string& csType, FieldBindingInfo& info, bool hasGetter = false, bool hasSetter = false, bool markDirty = false)
+        static void buildCppBodies(const std::string& compName, const std::string& fieldName, const std::string& fieldNameCs, const std::string& csType, FieldBindingInfo& info, const FieldSchema& schema)
         {
+            const bool hasGetter = !schema.getter.empty();
+            // A buffered write has an else branch. Keep assignment and invalidation in the same arm.
+            const auto writeStatement = [&](const std::string& value) {
+                const auto body = schema.write("c->", value);
+                return schema.markDirty ? "{ " + body + " }" : body;
+            };
             std::string fnGet = cppFuncName(compName, fieldName, "get");
             std::string fnSet = cppFuncName(compName, fieldName, "set");
             info.cpp_func_get = fnGet;
@@ -264,25 +175,23 @@ namespace Generator
                     "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { "
                     "if (auto* obj = c->" + fieldName + ".get()) return (int)obj->getInstanceID(); "
                     "} return 0;";
-                const std::string dirtyAssign = markDirty ? "        c->dirty = true;\n" : "";
+                const auto clear = schema.write("c->", "{}");
+                const auto assign = schema.write("c->", info.field_type_cpp + "(static_cast<" +
+                    info.field_type_cpp.substr(5, info.field_type_cpp.size() - 6) + "*>(obj))");
                 info.cpp_setter_body =
                     "if (auto* c = TryGetComponent<" + compName + ">(uuid)) {\n"
                     "    if (v == 0) {\n"
-                    "        c->" + fieldName + " = {};\n" +
-                    dirtyAssign +
+                    "        " + clear + "\n"
                     "        return;\n"
                     "    }\n"
                     "    if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {\n"
-                    "        c->" + fieldName + " = " + info.field_type_cpp + "(static_cast<" +
-                        info.field_type_cpp.substr(5, info.field_type_cpp.size() - 6) + "*>(obj));\n" +
-                    dirtyAssign +
+                    "        " + assign + "\n"
                     "        return;\n"
                     "    }\n"
                     "    DO_ERROR(\"" + compName + "." + fieldName + ": invalid object instance id {}\", v);\n"
-                    "    c->" + fieldName + " = {};\n" +
-                    dirtyAssign +
+                    "    " + clear + "\n"
                     "}";
-            } else if (info.field_type_cpp == "UUID" || info.field_type_cpp == "UUID") {
+            } else if (info.field_type_cpp == "UUID") {
                 info.cpp_ret_type = "uint64_t";
                 info.cpp_get_params = "";
                 info.cpp_set_params = "uint64_t v";
@@ -290,10 +199,7 @@ namespace Generator
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return (uint64_t)c->get" + fieldNameCs + "(); return 0;";
                 else
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return (uint64_t)c->" + fieldName + "; return 0;";
-                if (hasSetter)
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->set" + fieldNameCs + "(UUID(v));";
-                else
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->" + fieldName + " = UUID(v);";
+                info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) " + writeStatement("UUID(v)");
             } else if (isValueCsType(csType)) {
                 info.cpp_ret_type = csType;
                 info.cpp_get_params = "";
@@ -302,10 +208,7 @@ namespace Generator
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return c->get" + fieldNameCs + "(); return {};";
                 else
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return c->" + fieldName + "; return {};";
-                if (hasSetter)
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->set" + fieldNameCs + "(v);";
-                else
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->" + fieldName + " = v;";
+                info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) " + writeStatement("v");
             } else if (isStructCsType(csType)) {
                 info.cpp_ret_type = "void";
                 std::string comps, zero, getAssign, setAssign;
@@ -319,7 +222,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y});") : ("c->" + fieldName + " = {x, y};");
+                    setAssign = writeStatement("{x, y}");
                 } else if (csType == "Vector2f") {
                     comps = "x, y";
                     info.cpp_get_params = "float* x, float* y";
@@ -330,7 +233,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y});") : ("c->" + fieldName + " = {x, y};");
+                    setAssign = writeStatement("{x, y}");
                 } else if (csType == "Vector3i") {
                     comps = "x, y, z";
                     info.cpp_get_params = "int* x, int* y, int* z";
@@ -341,7 +244,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y, z});") : ("c->" + fieldName + " = {x, y, z};");
+                    setAssign = writeStatement("{x, y, z}");
                 } else if (csType == "Vector3f") {
                     comps = "x, y, z";
                     info.cpp_get_params = "float* x, float* y, float* z";
@@ -352,7 +255,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y, z});") : ("c->" + fieldName + " = {x, y, z};");
+                    setAssign = writeStatement("{x, y, z}");
                 } else if (csType == "Vector4i") {
                     info.cpp_get_params = "int* x, int* y, int* z, int* w";
                     info.cpp_set_params = "int x, int y, int z, int w";
@@ -362,7 +265,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; if (w) *w = v.w;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y, z, w});") : ("c->" + fieldName + " = {x, y, z, w};");
+                    setAssign = writeStatement("{x, y, z, w}");
                 } else if (csType == "Vector4f") {
                     info.cpp_get_params = "float* x, float* y, float* z, float* w";
                     info.cpp_set_params = "float x, float y, float z, float w";
@@ -372,7 +275,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (x) *x = v.x; if (y) *y = v.y; if (z) *z = v.z; if (w) *w = v.w;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({x, y, z, w});") : ("c->" + fieldName + " = {x, y, z, w};");
+                    setAssign = writeStatement("{x, y, z, w}");
                 } else {
                     info.cpp_get_params = "float* r, float* g, float* b, float* a";
                     info.cpp_set_params = "float r, float g, float b, float a";
@@ -382,7 +285,7 @@ namespace Generator
                     } else {
                         getAssign = "auto v = c->" + fieldName + "; if (r) *r = v.r; if (g) *g = v.g; if (b) *b = v.b; if (a) *a = v.a;";
                     }
-                    setAssign = hasSetter ? ("c->set" + fieldNameCs + "({r, g, b, a});") : ("c->" + fieldName + " = {r, g, b, a};");
+                    setAssign = writeStatement("{r, g, b, a}");
                 }
                 info.cpp_getter_body = zero + " if (auto* c = TryGetComponent<" + compName + ">(uuid)) { " + getAssign + " }";
                 info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) " + setAssign;
@@ -395,10 +298,7 @@ namespace Generator
                     info.cpp_getter_body = "DEF_STR_RET(" + tag + "); auto* c = TryGetComponent<" + compName + ">(uuid); if (c) { _s_" + tag + " = c->get" + fieldNameCs + "(); return _s_" + tag + ".c_str(); } return \"\";";
                 else
                     info.cpp_getter_body = "DEF_STR_RET(" + tag + "); auto* c = TryGetComponent<" + compName + ">(uuid); if (c) { _s_" + tag + " = c->" + fieldName + "; return _s_" + tag + ".c_str(); } return \"\";";
-                if (hasSetter)
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { if (v) c->set" + fieldNameCs + "(v); }";
-                else
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { if (v) c->" + fieldName + " = v; }";
+                info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) { if (v) " + writeStatement("v") + " }";
             } else {
                 info.cpp_ret_type = csType;
                 info.cpp_get_params = "";
@@ -407,10 +307,7 @@ namespace Generator
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return c->get" + fieldNameCs + "(); return {};";
                 else
                     info.cpp_getter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) return c->" + fieldName + "; return {};";
-                if (hasSetter)
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->set" + fieldNameCs + "(v);";
-                else
-                    info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) c->" + fieldName + " = v;";
+                info.cpp_setter_body = "if (auto* c = TryGetComponent<" + compName + ">(uuid)) " + writeStatement("v");
             }
 
             if (!info.cpp_setter_body.empty() && !info.cpp_set_params.empty()) {
@@ -436,7 +333,7 @@ namespace Generator
             info.cpp_bind_get_name = nativeGet;
             info.cpp_bind_set_name = nativeSet;
 
-            bool isUuid = (info.field_type_cpp == "UUID" || info.field_type_cpp == "UUID");
+            bool isUuid = (info.field_type_cpp == "UUID");
             std::string bindCsType = isObjectType(info.field_type_cpp) ? "int" : (isUuid ? "uint64_t" : csType);
 
             // C# delegate type mapper
@@ -550,34 +447,19 @@ namespace Generator
             }
         }
 
-        static bool buildBinding(const std::string& className, std::shared_ptr<Field> field, FieldBindingInfo& info)
+        static bool buildBinding(const std::string& className, const FieldSchema& schema, FieldBindingInfo& info)
         {
-            info.field_name = field->m_name;
-            info.field_name_cs = snakeToPascal(field->m_name);
-            info.field_type_cs = resolveCsType(field->m_type, info.field_type_cpp);
-            if (info.field_type_cs.empty()) return false;
-
-            bool hasGetter = false;
-            bool hasSetter = false;
-            if (field->m_parent) {
-                std::string getterName = "get" + info.field_name_cs;
-                std::string setterName = "set" + info.field_name_cs;
-                for (auto& method : field->m_parent->m_methods) {
-                    if (method->m_name == getterName) hasGetter = true;
-                    if (method->m_name == setterName) hasSetter = true;
-                }
-            }
-
-            info.lua_getter_expression = hasGetter
-                ? "component->get" + info.field_name_cs + "()"
-                : "component->" + info.field_name;
-            info.lua_setter_statement = hasSetter
-                ? "component->set" + info.field_name_cs + "(value);"
-                : "component->" + info.field_name + " = value;";
+            if (schema.csType.empty()) return false;
+            info.field_name = schema.name;
+            info.field_name_cs = schema.csName;
+            info.field_type_cpp = schema.cppType;
+            info.field_type_cs = schema.csType;
+            info.lua_getter_expression = schema.read("component->");
+            info.lua_setter_statement = schema.write("component->", "value");
 
             buildCsProxyBodies(className, info.field_name_cs, info.field_type_cs, info);
             buildCsNativeCallBodies(className, info.field_name, info.field_type_cs, info);
-            buildCppBodies(className, info.field_name, info.field_name_cs, info.field_type_cs, info, hasGetter, hasSetter, hasDirtyField(field->m_parent));
+            buildCppBodies(className, info.field_name, info.field_name_cs, info.field_type_cs, info, schema);
             buildBindingsEntries(className, info.field_name, info.field_type_cs, info);
             return true;
         }
@@ -616,6 +498,7 @@ namespace Generator
             Mustache::data cpp_field_list(Mustache::data::type::list);
             Mustache::data lua_field_list(Mustache::data::type::list);
             int count = 0;
+            bool customLua = false, customPython = false;
             const bool is_component = isComponentClass(class_temp->getClassName());
 
             for (auto field : class_temp->m_fields)
@@ -623,7 +506,10 @@ namespace Generator
                 if (!field->shouldCompile()) continue;
 
                 FieldBindingInfo info;
-                if (!buildBinding(class_temp->getClassName(), field, info)) continue;
+                const auto descriptor = describeField(*field);
+                customLua |= descriptor.attributes.count("Lua") && !descriptor.autoLua;
+                customPython |= descriptor.attributes.count("Python") && !descriptor.autoPython;
+                if (!buildBinding(class_temp->getClassName(), descriptor, info)) continue;
                 ++count;
 
                 // NativeComponents.generated.cs — proxy class fields
@@ -632,15 +518,15 @@ namespace Generator
                 fd.set("field_name_py", info.field_name);
                 fd.set("field_name_cs", info.field_name_cs);
                 fd.set("field_type_cs", info.field_type_cs);
-                fd.set("py_property", class_temp->getClassName() == "TransformComponent");
-                fd.set("py_bindable", isPyBindable(info.field_type_cpp));
-                fd.set("getter_name", "get" + info.field_name_cs);
-                fd.set("setter_name", "set" + info.field_name_cs);
+                fd.set("py_property", !descriptor.getter.empty() || !descriptor.setter.empty() || descriptor.markDirty);
+                fd.set("py_bindable", descriptor.autoPython);
+                fd.set("py_get", descriptor.read("self."));
+                fd.set("py_set", descriptor.write("self.", "value"));
                 fd.set("getter_body", info.cs_proxy_getter);
                 fd.set("setter_body", info.cs_proxy_setter);
                 field_list.push_back(fd);
 
-                if (!isObjectType(info.field_type_cpp) && info.field_type_cpp != "UUID") {
+                if (descriptor.autoLua) {
                     Mustache::data lua_field;
                     lua_field.set("field_name", info.field_name);
                     const std::string lua_field_type =
@@ -710,9 +596,9 @@ namespace Generator
                 }
             }
 
-            if (count == 0) continue;
+            if (count == 0 && !customLua && !customPython) continue;
 
-            if (is_component) {
+            if (is_component && count > 0) {
                 Mustache::data class_entry;
                 class_entry.set("class_name", class_temp->getClassName());
                 class_entry.set("field_defines", field_list);
@@ -727,11 +613,10 @@ namespace Generator
             Mustache::data py_class;
             py_class.set("class_name", class_temp->getClassName());
             py_class.set("is_component", is_component);
-            py_class.set("is_transform", class_temp->getClassName() == "TransformComponent");
             py_class.set("field_defines", field_list);
-            m_pybind_defines.push_back(py_class);
+            if (count || customPython) m_pybind_defines.push_back(py_class);
 
-            if (!lua_field_list.list_value().empty()) {
+            if (customLua || !lua_field_list.list_value().empty()) {
                 Mustache::data lua_class;
                 lua_class.set("class_name", class_temp->getClassName());
                 lua_class.set("is_component", is_component);

@@ -39,15 +39,20 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("volume", &AudioSourceComponent::volume)
+        .def_property("volume", [](AudioSourceComponent& self) -> decltype(auto) { return (self.volume); },
+                      [](AudioSourceComponent& self, const decltype(AudioSourceComponent::volume)& value) { self.setVolume(value); })
 
-        .def_readwrite("pitch", &AudioSourceComponent::pitch)
+        .def_property("pitch", [](AudioSourceComponent& self) -> decltype(auto) { return (self.pitch); },
+                      [](AudioSourceComponent& self, const decltype(AudioSourceComponent::pitch)& value) { self.setPitch(value); })
 
-        .def_readwrite("loop", &AudioSourceComponent::loop)
+        .def_property("loop", [](AudioSourceComponent& self) -> decltype(auto) { return (self.loop); },
+                      [](AudioSourceComponent& self, const decltype(AudioSourceComponent::loop)& value) { self.setLoop(value); })
 
-        .def_readwrite("play_on_awake", &AudioSourceComponent::play_on_awake)
+        .def_property("play_on_awake", [](AudioSourceComponent& self) -> decltype(auto) { return (self.play_on_awake); },
+                      [](AudioSourceComponent& self, const decltype(AudioSourceComponent::play_on_awake)& value) { self.play_on_awake = value; self.dirty = true; })
 
-        .def_readwrite("spatial_blend", &AudioSourceComponent::spatial_blend)
+        .def_property("spatial_blend", [](AudioSourceComponent& self) -> decltype(auto) { return (self.spatial_blend); },
+                      [](AudioSourceComponent& self, const decltype(AudioSourceComponent::spatial_blend)& value) { self.setSpatialBlend(value); })
         ;
 
     CustomizeComponentBinding(cls);
@@ -98,17 +103,23 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<CameraComponent> cls(m, "CameraComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("zoom", &CameraComponent::zoom)
+        .def_property("zoom", [](CameraComponent& self) -> decltype(auto) { return (self.zoom); },
+                      [](CameraComponent& self, const decltype(CameraComponent::zoom)& value) { self.setZoom(value); })
 
-        .def_readwrite("fov", &CameraComponent::fov)
+        .def_property("fov", [](CameraComponent& self) -> decltype(auto) { return (self.fov); },
+                      [](CameraComponent& self, const decltype(CameraComponent::fov)& value) { self.fov = value; self.dirty = true; })
 
-        .def_readwrite("near_plane", &CameraComponent::near_plane)
+        .def_property("near_plane", [](CameraComponent& self) -> decltype(auto) { return (self.near_plane); },
+                      [](CameraComponent& self, const decltype(CameraComponent::near_plane)& value) { self.near_plane = value; self.dirty = true; })
 
-        .def_readwrite("far_plane", &CameraComponent::far_plane)
+        .def_property("far_plane", [](CameraComponent& self) -> decltype(auto) { return (self.far_plane); },
+                      [](CameraComponent& self, const decltype(CameraComponent::far_plane)& value) { self.far_plane = value; self.dirty = true; })
 
-        .def_readwrite("aspect_ratio", &CameraComponent::aspect_ratio)
+        .def_property("aspect_ratio", [](CameraComponent& self) -> decltype(auto) { return (self.aspect_ratio); },
+                      [](CameraComponent& self, const decltype(CameraComponent::aspect_ratio)& value) { self.aspect_ratio = value; self.dirty = true; })
 
-        .def_readwrite("background", &CameraComponent::background)
+        .def_property("background", [](CameraComponent& self) -> decltype(auto) { return (self.background); },
+                      [](CameraComponent& self, const decltype(CameraComponent::background)& value) { self.background = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -147,13 +158,17 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<CircleRendererComponent> cls(m, "CircleRendererComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("radius", &CircleRendererComponent::radius)
+        .def_property("radius", [](CircleRendererComponent& self) -> decltype(auto) { return (self.radius); },
+                      [](CircleRendererComponent& self, const decltype(CircleRendererComponent::radius)& value) { self.radius = value; self.dirty = true; })
 
-        .def_readwrite("color", &CircleRendererComponent::color)
+        .def_property("color", [](CircleRendererComponent& self) -> decltype(auto) { return (self.color); },
+                      [](CircleRendererComponent& self, const decltype(CircleRendererComponent::color)& value) { self.color = value; self.dirty = true; })
 
-        .def_readwrite("segments", &CircleRendererComponent::segments)
+        .def_property("segments", [](CircleRendererComponent& self) -> decltype(auto) { return (self.segments); },
+                      [](CircleRendererComponent& self, const decltype(CircleRendererComponent::segments)& value) { self.segments = value; self.dirty = true; })
 
-        .def_readwrite("thickness", &CircleRendererComponent::thickness)
+        .def_property("thickness", [](CircleRendererComponent& self) -> decltype(auto) { return (self.thickness); },
+                      [](CircleRendererComponent& self, const decltype(CircleRendererComponent::thickness)& value) { self.thickness = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -342,17 +357,23 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("tint", &DecalRendererComponent::tint)
+        .def_property("tint", [](DecalRendererComponent& self) -> decltype(auto) { return (self.tint); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::tint)& value) { self.tint = value; self.dirty = true; })
 
-        .def_readwrite("opacity", &DecalRendererComponent::opacity)
+        .def_property("opacity", [](DecalRendererComponent& self) -> decltype(auto) { return (self.opacity); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::opacity)& value) { self.opacity = value; self.dirty = true; })
 
-        .def_readwrite("projection_depth", &DecalRendererComponent::projection_depth)
+        .def_property("projection_depth", [](DecalRendererComponent& self) -> decltype(auto) { return (self.projection_depth); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::projection_depth)& value) { self.projection_depth = value; self.dirty = true; })
 
-        .def_readwrite("normal_fade", &DecalRendererComponent::normal_fade)
+        .def_property("normal_fade", [](DecalRendererComponent& self) -> decltype(auto) { return (self.normal_fade); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::normal_fade)& value) { self.normal_fade = value; self.dirty = true; })
 
-        .def_readwrite("edge_fade", &DecalRendererComponent::edge_fade)
+        .def_property("edge_fade", [](DecalRendererComponent& self) -> decltype(auto) { return (self.edge_fade); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::edge_fade)& value) { self.edge_fade = value; self.dirty = true; })
 
-        .def_readwrite("enabled", &DecalRendererComponent::enabled)
+        .def_property("enabled", [](DecalRendererComponent& self) -> decltype(auto) { return (self.enabled); },
+                      [](DecalRendererComponent& self, const decltype(DecalRendererComponent::enabled)& value) { self.enabled = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -383,11 +404,14 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("visible", &FoliageRendererComponent::visible)
+        .def_property("visible", [](FoliageRendererComponent& self) -> decltype(auto) { return (self.visible); },
+                      [](FoliageRendererComponent& self, const decltype(FoliageRendererComponent::visible)& value) { self.visible = value; self.dirty = true; })
 
-        .def_readwrite("cast_shadow", &FoliageRendererComponent::cast_shadow)
+        .def_property("cast_shadow", [](FoliageRendererComponent& self) -> decltype(auto) { return (self.cast_shadow); },
+                      [](FoliageRendererComponent& self, const decltype(FoliageRendererComponent::cast_shadow)& value) { self.cast_shadow = value; self.dirty = true; })
 
-        .def_readwrite("instance_bounds_extent", &FoliageRendererComponent::instance_bounds_extent)
+        .def_property("instance_bounds_extent", [](FoliageRendererComponent& self) -> decltype(auto) { return (self.instance_bounds_extent); },
+                      [](FoliageRendererComponent& self, const decltype(FoliageRendererComponent::instance_bounds_extent)& value) { self.instance_bounds_extent = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -398,7 +422,8 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("child_count", &HierarchyComponent::child_count)
+        .def_property("child_count", [](HierarchyComponent& self) -> decltype(auto) { return (self.child_count); },
+                      [](HierarchyComponent& self, const decltype(HierarchyComponent::child_count)& value) { self.child_count = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -425,11 +450,14 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("section_index", &InstancedMeshRendererComponent::section_index)
+        .def_property("section_index", [](InstancedMeshRendererComponent& self) -> decltype(auto) { return (self.section_index); },
+                      [](InstancedMeshRendererComponent& self, const decltype(InstancedMeshRendererComponent::section_index)& value) { self.section_index = value; self.dirty = true; })
 
-        .def_readwrite("visible", &InstancedMeshRendererComponent::visible)
+        .def_property("visible", [](InstancedMeshRendererComponent& self) -> decltype(auto) { return (self.visible); },
+                      [](InstancedMeshRendererComponent& self, const decltype(InstancedMeshRendererComponent::visible)& value) { self.visible = value; self.dirty = true; })
 
-        .def_readwrite("cast_shadow", &InstancedMeshRendererComponent::cast_shadow)
+        .def_property("cast_shadow", [](InstancedMeshRendererComponent& self) -> decltype(auto) { return (self.cast_shadow); },
+                      [](InstancedMeshRendererComponent& self, const decltype(InstancedMeshRendererComponent::cast_shadow)& value) { self.cast_shadow = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -601,9 +629,11 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<DirectionalLightComponent> cls(m, "DirectionalLightComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("color", &DirectionalLightComponent::color)
+        .def_property("color", [](DirectionalLightComponent& self) -> decltype(auto) { return (self.color); },
+                      [](DirectionalLightComponent& self, const decltype(DirectionalLightComponent::color)& value) { self.color = value; self.dirty = true; })
 
-        .def_readwrite("intensity", &DirectionalLightComponent::intensity)
+        .def_property("intensity", [](DirectionalLightComponent& self) -> decltype(auto) { return (self.intensity); },
+                      [](DirectionalLightComponent& self, const decltype(DirectionalLightComponent::intensity)& value) { self.intensity = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -613,13 +643,17 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<PointLightComponent> cls(m, "PointLightComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("color", &PointLightComponent::color)
+        .def_property("color", [](PointLightComponent& self) -> decltype(auto) { return (self.color); },
+                      [](PointLightComponent& self, const decltype(PointLightComponent::color)& value) { self.color = value; self.dirty = true; })
 
-        .def_readwrite("intensity", &PointLightComponent::intensity)
+        .def_property("intensity", [](PointLightComponent& self) -> decltype(auto) { return (self.intensity); },
+                      [](PointLightComponent& self, const decltype(PointLightComponent::intensity)& value) { self.intensity = value; self.dirty = true; })
 
-        .def_readwrite("radius", &PointLightComponent::radius)
+        .def_property("radius", [](PointLightComponent& self) -> decltype(auto) { return (self.radius); },
+                      [](PointLightComponent& self, const decltype(PointLightComponent::radius)& value) { self.radius = value; self.dirty = true; })
 
-        .def_readwrite("range", &PointLightComponent::range)
+        .def_property("range", [](PointLightComponent& self) -> decltype(auto) { return (self.range); },
+                      [](PointLightComponent& self, const decltype(PointLightComponent::range)& value) { self.range = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -629,17 +663,23 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<SpotLightComponent> cls(m, "SpotLightComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("color", &SpotLightComponent::color)
+        .def_property("color", [](SpotLightComponent& self) -> decltype(auto) { return (self.color); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::color)& value) { self.color = value; self.dirty = true; })
 
-        .def_readwrite("intensity", &SpotLightComponent::intensity)
+        .def_property("intensity", [](SpotLightComponent& self) -> decltype(auto) { return (self.intensity); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::intensity)& value) { self.intensity = value; self.dirty = true; })
 
-        .def_readwrite("radius", &SpotLightComponent::radius)
+        .def_property("radius", [](SpotLightComponent& self) -> decltype(auto) { return (self.radius); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::radius)& value) { self.radius = value; self.dirty = true; })
 
-        .def_readwrite("range", &SpotLightComponent::range)
+        .def_property("range", [](SpotLightComponent& self) -> decltype(auto) { return (self.range); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::range)& value) { self.range = value; self.dirty = true; })
 
-        .def_readwrite("inner_angle", &SpotLightComponent::inner_angle)
+        .def_property("inner_angle", [](SpotLightComponent& self) -> decltype(auto) { return (self.inner_angle); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::inner_angle)& value) { self.inner_angle = value; self.dirty = true; })
 
-        .def_readwrite("outer_angle", &SpotLightComponent::outer_angle)
+        .def_property("outer_angle", [](SpotLightComponent& self) -> decltype(auto) { return (self.outer_angle); },
+                      [](SpotLightComponent& self, const decltype(SpotLightComponent::outer_angle)& value) { self.outer_angle = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -649,13 +689,17 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<LineRendererComponent> cls(m, "LineRendererComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("direction", &LineRendererComponent::direction)
+        .def_property("direction", [](LineRendererComponent& self) -> decltype(auto) { return (self.direction); },
+                      [](LineRendererComponent& self, const decltype(LineRendererComponent::direction)& value) { self.direction = value; self.dirty = true; })
 
-        .def_readwrite("length", &LineRendererComponent::length)
+        .def_property("length", [](LineRendererComponent& self) -> decltype(auto) { return (self.length); },
+                      [](LineRendererComponent& self, const decltype(LineRendererComponent::length)& value) { self.length = value; self.dirty = true; })
 
-        .def_readwrite("thickness", &LineRendererComponent::thickness)
+        .def_property("thickness", [](LineRendererComponent& self) -> decltype(auto) { return (self.thickness); },
+                      [](LineRendererComponent& self, const decltype(LineRendererComponent::thickness)& value) { self.thickness = value; self.dirty = true; })
 
-        .def_readwrite("color", &LineRendererComponent::color)
+        .def_property("color", [](LineRendererComponent& self) -> decltype(auto) { return (self.color); },
+                      [](LineRendererComponent& self, const decltype(LineRendererComponent::color)& value) { self.color = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -694,11 +738,14 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("section_index", &MeshRendererComponent::section_index)
+        .def_property("section_index", [](MeshRendererComponent& self) -> decltype(auto) { return (self.section_index); },
+                      [](MeshRendererComponent& self, const decltype(MeshRendererComponent::section_index)& value) { self.section_index = value; self.dirty = true; })
 
-        .def_readwrite("visible", &MeshRendererComponent::visible)
+        .def_property("visible", [](MeshRendererComponent& self) -> decltype(auto) { return (self.visible); },
+                      [](MeshRendererComponent& self, const decltype(MeshRendererComponent::visible)& value) { self.visible = value; self.dirty = true; })
 
-        .def_readwrite("cast_shadow", &MeshRendererComponent::cast_shadow)
+        .def_property("cast_shadow", [](MeshRendererComponent& self) -> decltype(auto) { return (self.cast_shadow); },
+                      [](MeshRendererComponent& self, const decltype(MeshRendererComponent::cast_shadow)& value) { self.cast_shadow = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -709,13 +756,17 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("play_on_awake", &ParticleEmitterComponent::play_on_awake)
+        .def_property("play_on_awake", [](ParticleEmitterComponent& self) -> decltype(auto) { return (self.play_on_awake); },
+                      [](ParticleEmitterComponent& self, const decltype(ParticleEmitterComponent::play_on_awake)& value) { self.play_on_awake = value; self.dirty = true; })
 
-        .def_readwrite("time_scale", &ParticleEmitterComponent::time_scale)
+        .def_property("time_scale", [](ParticleEmitterComponent& self) -> decltype(auto) { return (self.time_scale); },
+                      [](ParticleEmitterComponent& self, const decltype(ParticleEmitterComponent::time_scale)& value) { self.time_scale = value; self.dirty = true; })
 
-        .def_readwrite("seed", &ParticleEmitterComponent::seed)
+        .def_property("seed", [](ParticleEmitterComponent& self) -> decltype(auto) { return (self.seed); },
+                      [](ParticleEmitterComponent& self, const decltype(ParticleEmitterComponent::seed)& value) { self.seed = value; self.dirty = true; })
 
-        .def_readwrite("simulate_when_hidden", &ParticleEmitterComponent::simulate_when_hidden)
+        .def_property("simulate_when_hidden", [](ParticleEmitterComponent& self) -> decltype(auto) { return (self.simulate_when_hidden); },
+                      [](ParticleEmitterComponent& self, const decltype(ParticleEmitterComponent::simulate_when_hidden)& value) { self.simulate_when_hidden = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -742,9 +793,11 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<PythonScriptComponent> cls(m, "PythonScriptComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("script_path", &PythonScriptComponent::script_path)
+        .def_property("script_path", [](PythonScriptComponent& self) -> decltype(auto) { return (self.script_path); },
+                      [](PythonScriptComponent& self, const decltype(PythonScriptComponent::script_path)& value) { self.script_path = value; self.dirty = true; })
 
-        .def_readwrite("enabled", &PythonScriptComponent::enabled)
+        .def_property("enabled", [](PythonScriptComponent& self) -> decltype(auto) { return (self.enabled); },
+                      [](PythonScriptComponent& self, const decltype(PythonScriptComponent::enabled)& value) { self.enabled = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -754,11 +807,14 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<RectRendererComponent> cls(m, "RectRendererComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("size", &RectRendererComponent::size)
+        .def_property("size", [](RectRendererComponent& self) -> decltype(auto) { return (self.size); },
+                      [](RectRendererComponent& self, const decltype(RectRendererComponent::size)& value) { self.size = value; self.dirty = true; })
 
-        .def_readwrite("color", &RectRendererComponent::color)
+        .def_property("color", [](RectRendererComponent& self) -> decltype(auto) { return (self.color); },
+                      [](RectRendererComponent& self, const decltype(RectRendererComponent::color)& value) { self.color = value; self.dirty = true; })
 
-        .def_readwrite("thickness", &RectRendererComponent::thickness)
+        .def_property("thickness", [](RectRendererComponent& self) -> decltype(auto) { return (self.thickness); },
+                      [](RectRendererComponent& self, const decltype(RectRendererComponent::thickness)& value) { self.thickness = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -811,7 +867,8 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("intensity", &SkyLightComponent::intensity)
+        .def_property("intensity", [](SkyLightComponent& self) -> decltype(auto) { return (self.intensity); },
+                      [](SkyLightComponent& self, const decltype(SkyLightComponent::intensity)& value) { self.intensity = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -849,17 +906,23 @@ void RegisterGeneratedComponents(py::module_& m) {
     cls.def(py::init<>())
 
 
-        .def_readwrite("flip", &SpriteRendererComponent::flip)
+        .def_property("flip", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.flip); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::flip)& value) { self.setFlip(value); })
 
-        .def_readwrite("pivot", &SpriteRendererComponent::pivot)
+        .def_property("pivot", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.pivot); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::pivot)& value) { self.setPivot(value); })
 
-        .def_readwrite("depth", &SpriteRendererComponent::depth)
+        .def_property("depth", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.depth); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::depth)& value) { self.depth = value; self.dirty = true; })
 
-        .def_readwrite("color", &SpriteRendererComponent::color)
+        .def_property("color", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.color); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::color)& value) { self.setColor(value); })
 
-        .def_readwrite("sorting_layer", &SpriteRendererComponent::sorting_layer)
+        .def_property("sorting_layer", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.sorting_layer); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::sorting_layer)& value) { self.sorting_layer = value; self.dirty = true; })
 
-        .def_readwrite("order_in_layer", &SpriteRendererComponent::order_in_layer)
+        .def_property("order_in_layer", [](SpriteRendererComponent& self) -> decltype(auto) { return (self.order_in_layer); },
+                      [](SpriteRendererComponent& self, const decltype(SpriteRendererComponent::order_in_layer)& value) { self.order_in_layer = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -869,7 +932,8 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<TagComponent> cls(m, "TagComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("tag", &TagComponent::tag)
+        .def_property("tag", [](TagComponent& self) -> decltype(auto) { return (self.getTag()); },
+                      [](TagComponent& self, const decltype(TagComponent::tag)& value) { self.setTag(value); })
         ;
 
     CustomizeComponentBinding(cls);
@@ -905,15 +969,20 @@ void RegisterGeneratedComponents(py::module_& m) {
     py::class_<TilemapComponent> cls(m, "TilemapComponent");
     cls.def(py::init<>())
 
-        .def_readwrite("map_width", &TilemapComponent::map_width)
+        .def_property("map_width", [](TilemapComponent& self) -> decltype(auto) { return (self.map_width); },
+                      [](TilemapComponent& self, const decltype(TilemapComponent::map_width)& value) { self.map_width = value; self.dirty = true; })
 
-        .def_readwrite("map_height", &TilemapComponent::map_height)
+        .def_property("map_height", [](TilemapComponent& self) -> decltype(auto) { return (self.map_height); },
+                      [](TilemapComponent& self, const decltype(TilemapComponent::map_height)& value) { self.map_height = value; self.dirty = true; })
 
-        .def_readwrite("tile_width", &TilemapComponent::tile_width)
+        .def_property("tile_width", [](TilemapComponent& self) -> decltype(auto) { return (self.tile_width); },
+                      [](TilemapComponent& self, const decltype(TilemapComponent::tile_width)& value) { self.tile_width = value; self.dirty = true; })
 
-        .def_readwrite("tile_height", &TilemapComponent::tile_height)
+        .def_property("tile_height", [](TilemapComponent& self) -> decltype(auto) { return (self.tile_height); },
+                      [](TilemapComponent& self, const decltype(TilemapComponent::tile_height)& value) { self.tile_height = value; self.dirty = true; })
 
-        .def_readwrite("pixels_per_unit", &TilemapComponent::pixels_per_unit)
+        .def_property("pixels_per_unit", [](TilemapComponent& self) -> decltype(auto) { return (self.getPixelsPerUnit()); },
+                      [](TilemapComponent& self, const decltype(TilemapComponent::pixels_per_unit)& value) { self.pixels_per_unit = value; self.dirty = true; })
         ;
 
     CustomizeComponentBinding(cls);
@@ -922,11 +991,14 @@ void RegisterGeneratedComponents(py::module_& m) {
     {
     py::class_<TransformComponent> cls(m, "TransformComponent");
     cls.def(py::init<>())
-        .def_property("position", &TransformComponent::getPosition, &TransformComponent::setPosition)
+        .def_property("position", [](TransformComponent& self) -> decltype(auto) { return (self.getPosition()); },
+                      [](TransformComponent& self, const decltype(TransformComponent::position)& value) { self.setPosition(value); })
 
-        .def_property("rotation", &TransformComponent::getRotation, &TransformComponent::setRotation)
+        .def_property("rotation", [](TransformComponent& self) -> decltype(auto) { return (self.getRotation()); },
+                      [](TransformComponent& self, const decltype(TransformComponent::rotation)& value) { self.setRotation(value); })
 
-        .def_property("scale", &TransformComponent::getScale, &TransformComponent::setScale)
+        .def_property("scale", [](TransformComponent& self) -> decltype(auto) { return (self.getScale()); },
+                      [](TransformComponent& self, const decltype(TransformComponent::scale)& value) { self.setScale(value); })
 
         ;
 

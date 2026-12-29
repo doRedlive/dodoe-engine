@@ -77,7 +77,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Prefab");
+                    out.emplace_back("CSharpType", "Prefab");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -97,7 +101,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Position");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -117,7 +125,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Rotation");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -137,7 +149,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Scale");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -157,7 +173,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Overrides");
+                    out.emplace_back("CSharpType", "string");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

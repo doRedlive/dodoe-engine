@@ -964,8 +964,8 @@ public:
                 []() -> const char* { return "ParticleEmitterDefinition"; },
                 []() -> const char* { return "bursts"; },
                 []() -> const char* { return "DynamicArray<ParticleBurst>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }
@@ -1264,8 +1264,8 @@ public:
                 []() -> const char* { return "ParticleEmitterDefinition"; },
                 []() -> const char* { return "color_over_life"; },
                 []() -> const char* { return "DynamicArray<ParticleColorKey>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }
@@ -1284,8 +1284,8 @@ public:
                 []() -> const char* { return "ParticleEmitterDefinition"; },
                 []() -> const char* { return "size_over_life"; },
                 []() -> const char* { return "DynamicArray<ParticleFloatKey>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }
@@ -1304,8 +1304,8 @@ public:
                 []() -> const char* { return "ParticleEmitterDefinition"; },
                 []() -> const char* { return "events"; },
                 []() -> const char* { return "DynamicArray<ParticleEventBinding>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }
@@ -1452,7 +1452,82 @@ public:
             )
         );
 
-        
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<ParticleBurst>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<ParticleBurst>*>(instance);
+                    (*vec)[index] = *static_cast<ParticleBurst*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<ParticleBurst>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<ParticleBurst>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<ParticleBurst>"; },
+                []() -> const char* { return "ParticleBurst"; }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<ParticleColorKey>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<ParticleColorKey>*>(instance);
+                    (*vec)[index] = *static_cast<ParticleColorKey*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<ParticleColorKey>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<ParticleColorKey>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<ParticleColorKey>"; },
+                []() -> const char* { return "ParticleColorKey"; }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<ParticleEventBinding>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<ParticleEventBinding>*>(instance);
+                    (*vec)[index] = *static_cast<ParticleEventBinding*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<ParticleEventBinding>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<ParticleEventBinding>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<ParticleEventBinding>"; },
+                []() -> const char* { return "ParticleEventBinding"; }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<ParticleFloatKey>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<ParticleFloatKey>*>(instance);
+                    (*vec)[index] = *static_cast<ParticleFloatKey*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<ParticleFloatKey>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<ParticleFloatKey>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<ParticleFloatKey>"; },
+                []() -> const char* { return "ParticleFloatKey"; }
+            )
+        );
 
         
     }
@@ -1531,15 +1606,33 @@ public:
                 []() -> const char* { return "ParticleEffectDefinition"; },
                 []() -> const char* { return "emitters"; },
                 []() -> const char* { return "DynamicArray<ParticleEmitterDefinition>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                 }
             )
         );
 
-        
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<ParticleEmitterDefinition>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<ParticleEmitterDefinition>*>(instance);
+                    (*vec)[index] = *static_cast<ParticleEmitterDefinition*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<ParticleEmitterDefinition>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<ParticleEmitterDefinition>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<ParticleEmitterDefinition>"; },
+                []() -> const char* { return "ParticleEmitterDefinition"; }
+            )
+        );
 
         
     }

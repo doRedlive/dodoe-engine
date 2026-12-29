@@ -1,0 +1,4698 @@
+{
+  "components": {
+    "ActiveComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "active_self",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "ActiveComponent",
+      "source": "runtime/function/world/components/active_component.h"
+    },
+    "AnimationDriveModeComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Animated",
+              "value": 0
+            },
+            {
+              "name": "Kinematic",
+              "value": 1
+            },
+            {
+              "name": "Ragdoll",
+              "value": 2
+            },
+            {
+              "name": "Partial",
+              "value": 3
+            }
+          ],
+          "hidden": false,
+          "name": "mode",
+          "readOnly": false,
+          "type": "DriveMode"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Enabled",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enabled",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "RagdollBlend",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "ragdoll_blend",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "AnimationDriveModeComponent",
+      "source": "runtime/function/world/components/animation_drive_mode_component.h"
+    },
+    "AnimatorComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Controller",
+              "type": "AnimatorController"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "controller",
+          "readOnly": false,
+          "type": "PPtr<AnimatorController>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Speed",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "speed",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "PlayOnAwake",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "play_on_awake",
+          "readOnly": false,
+          "type": "Bool"
+        }
+      ],
+      "name": "AnimatorComponent",
+      "source": "runtime/function/world/components/animator_component.h"
+    },
+    "AudioListenerComponent": {
+      "fields": [],
+      "name": "AudioListenerComponent",
+      "source": "runtime/function/world/components/audio_listener_component.h"
+    },
+    "AudioSourceComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Clip",
+              "type": "AudioClip"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "clip",
+          "readOnly": false,
+          "setter": "setClip",
+          "type": "PPtr<AudioClip>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Volume",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "volume",
+          "readOnly": false,
+          "setter": "setVolume",
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Pitch",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "pitch",
+          "readOnly": false,
+          "setter": "setPitch",
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Loop",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "loop",
+          "readOnly": false,
+          "setter": "setLoop",
+          "type": "Bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "PlayOnAwake",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "play_on_awake",
+          "readOnly": false,
+          "type": "Bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SpatialBlend",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "spatial_blend",
+          "readOnly": false,
+          "setter": "setSpatialBlend",
+          "type": "Float"
+        }
+      ],
+      "name": "AudioSourceComponent",
+      "source": "runtime/function/world/components/audio_source_component.h"
+    },
+    "BoneAttachmentComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "BoneName",
+              "type": "string"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "bone_name",
+          "readOnly": false,
+          "type": "String"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalOffset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "FollowRotation",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "follow_rotation",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "BoneAttachmentComponent",
+      "source": "runtime/function/world/components/bone_attachment_component.h"
+    },
+    "BoxCollider2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Size",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "size",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "RestitutionThreshold",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution_threshold",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "BoxCollider2DComponent",
+      "source": "runtime/function/world/components/collider2d_component.h"
+    },
+    "BoxColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Size",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "size",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "BoxColliderComponent",
+      "source": "runtime/function/world/components/box_collider_component.h"
+    },
+    "CameraComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "None",
+              "value": 0
+            },
+            {
+              "name": "Perspective",
+              "value": 1
+            },
+            {
+              "name": "Orthographic",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "markDirty": true,
+          "name": "type",
+          "readOnly": false,
+          "type": "CameraType"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Zoom",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "zoom",
+          "readOnly": false,
+          "setter": "setZoom",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Fov",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "fov",
+          "range": [
+            1.0,
+            179.0
+          ],
+          "readOnly": false,
+          "tooltip": "Vertical field of view in degrees",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "NearPlane",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "near_plane",
+          "range": [
+            0.001,
+            1000.0
+          ],
+          "readOnly": false,
+          "tooltip": "Near clipping distance",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "FarPlane",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "far_plane",
+          "range": [
+            1.0,
+            100000.0
+          ],
+          "readOnly": false,
+          "tooltip": "Far clipping distance",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "AspectRatio",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "aspect_ratio",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Background",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "background",
+          "readOnly": false,
+          "type": "Color"
+        }
+      ],
+      "name": "CameraComponent",
+      "source": "runtime/function/world/components/camera_component.h"
+    },
+    "CapsuleCollider2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Size",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "size",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "RestitutionThreshold",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution_threshold",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "CapsuleCollider2DComponent",
+      "source": "runtime/function/world/components/collider2d_component.h"
+    },
+    "CapsuleColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "HalfHeight",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "half_height",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "CapsuleColliderComponent",
+      "source": "runtime/function/world/components/capsule_collider_component.h"
+    },
+    "CircleCollider2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "RestitutionThreshold",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution_threshold",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "CircleCollider2DComponent",
+      "source": "runtime/function/world/components/collider2d_component.h"
+    },
+    "CircleRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "radius",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Segments",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "segments",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Thickness",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "thickness",
+          "readOnly": false,
+          "type": "Float"
+        }
+      ],
+      "name": "CircleRendererComponent",
+      "source": "runtime/function/world/components/circle_renderer_component.h"
+    },
+    "ConvexHullColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "name": "points",
+          "readOnly": false,
+          "type": "DynamicArray<Vector3f>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "ConvexHullColliderComponent",
+      "source": "runtime/function/world/components/convex_hull_collider_component.h"
+    },
+    "CylinderColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "HalfHeight",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "half_height",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "CylinderColliderComponent",
+      "source": "runtime/function/world/components/cylinder_collider_component.h"
+    },
+    "DecalRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Texture",
+              "type": "Texture2D"
+            }
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "texture",
+          "readOnly": false,
+          "type": "PPtr<Texture2D>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Tint",
+              "type": "Vector4f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "tint",
+          "readOnly": false,
+          "type": "Vector4f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Opacity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "opacity",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "ProjectionDepth",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "projection_depth",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "NormalFade",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "normal_fade",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EdgeFade",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "edge_fade",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Enabled",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "enabled",
+          "readOnly": false,
+          "type": "Bool"
+        }
+      ],
+      "name": "DecalRendererComponent",
+      "source": "runtime/function/world/components/decal_renderer_component.h"
+    },
+    "DirectionalLightComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Intensity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "intensity",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "DirectionalLightComponent",
+      "source": "runtime/function/world/components/light_component.h"
+    },
+    "DistanceJoint2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Length",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "length",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Frequency",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "frequency",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "DampingRatio",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "damping_ratio",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "DistanceJoint2DComponent",
+      "source": "runtime/function/world/components/joint2d_component.h"
+    },
+    "EdgeCollider2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "name": "points",
+          "readOnly": false,
+          "type": "DynamicArray<Vector2f>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "EdgeCollider2DComponent",
+      "source": "runtime/function/world/components/collider2d_component.h"
+    },
+    "FixedJoint2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Frequency",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "frequency",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "DampingRatio",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "damping_ratio",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "FixedJoint2DComponent",
+      "source": "runtime/function/world/components/joint2d_component.h"
+    },
+    "FoliageRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mesh",
+              "type": "Mesh"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "mesh",
+          "readOnly": false,
+          "type": "PPtr<Mesh>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "override_materials",
+          "readOnly": false,
+          "type": "DynamicArray<PPtr<Material>>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Static",
+              "value": 0
+            },
+            {
+              "name": "Stationary",
+              "value": 1
+            },
+            {
+              "name": "Movable",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "markDirty": true,
+          "name": "mobility",
+          "readOnly": false,
+          "type": "PrimitiveMobility"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Visible",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "visible",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "CastShadow",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "cast_shadow",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "InstanceBoundsExtent",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "instance_bounds_extent",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "instances",
+          "readOnly": false,
+          "type": "DynamicArray<FoliageRendererInstance>",
+          "widget": "Array"
+        }
+      ],
+      "name": "FoliageRendererComponent",
+      "source": "runtime/function/world/components/foliage_renderer_component.h"
+    },
+    "HierarchyComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "ParentUuid",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "parent_uuid",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "ChildCount",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "child_count",
+          "readOnly": false,
+          "type": "int"
+        }
+      ],
+      "name": "HierarchyComponent",
+      "source": "runtime/function/world/components/hierarchy_component.h"
+    },
+    "IDComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "id",
+          "readOnly": false,
+          "type": "UUID"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "name": "name",
+          "readOnly": false,
+          "setter": "setName",
+          "type": "String"
+        }
+      ],
+      "name": "IDComponent",
+      "source": "runtime/function/world/components/id_component.h"
+    },
+    "InstancedMeshRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mesh",
+              "type": "Mesh"
+            },
+            "lua": "custom",
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "mesh",
+          "readOnly": false,
+          "type": "PPtr<Mesh>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SectionIndex",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "section_index",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "override_materials",
+          "readOnly": false,
+          "type": "DynamicArray<PPtr<Material>>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Static",
+              "value": 0
+            },
+            {
+              "name": "Stationary",
+              "value": 1
+            },
+            {
+              "name": "Movable",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "markDirty": true,
+          "name": "mobility",
+          "readOnly": false,
+          "type": "PrimitiveMobility"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Visible",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "visible",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "CastShadow",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "cast_shadow",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "lua": "custom",
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "instances",
+          "readOnly": false,
+          "type": "DynamicArray<InstancedMeshRendererInstance>",
+          "widget": "Array"
+        }
+      ],
+      "name": "InstancedMeshRendererComponent",
+      "source": "runtime/function/world/components/instanced_mesh_renderer_component.h"
+    },
+    "Joint3DComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Fixed",
+              "value": 0
+            },
+            {
+              "name": "Point",
+              "value": 1
+            },
+            {
+              "name": "Distance",
+              "value": 2
+            },
+            {
+              "name": "Hinge",
+              "value": 3
+            },
+            {
+              "name": "Slider",
+              "value": 4
+            },
+            {
+              "name": "SwingTwist",
+              "value": 5
+            }
+          ],
+          "hidden": false,
+          "name": "type",
+          "readOnly": false,
+          "type": "JointType"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            }
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "AxisA",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "axis_a",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "AxisB",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "axis_b",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "NormalA",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "normal_a",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "NormalB",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "normal_b",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableLimit",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_limit",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LowerLimit",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "lower_limit",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "UpperLimit",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "upper_limit",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "ConeAngle",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "cone_angle",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableMotor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_motor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotorVelocity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motor_velocity",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotorMaxForce",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motor_max_force",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SpringFrequency",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "spring_frequency",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SpringDamping",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "spring_damping",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "BreakImpulse",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "break_impulse",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "CollideBodies",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "collide_bodies",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "Joint3DComponent",
+      "source": "runtime/function/world/components/joint3d_component.h"
+    },
+    "LineRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Direction",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "direction",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Length",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "length",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Thickness",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "thickness",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        }
+      ],
+      "name": "LineRendererComponent",
+      "source": "runtime/function/world/components/line_renderer_component.h"
+    },
+    "LuaScriptComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "script_path",
+          "readOnly": false,
+          "type": "String"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "enabled",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "LuaScriptComponent",
+      "source": "runtime/function/world/components/lua_script_component.h"
+    },
+    "MeshColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mesh",
+              "type": "Mesh"
+            }
+          },
+          "hidden": false,
+          "name": "mesh",
+          "readOnly": false,
+          "type": "PPtr<Mesh>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Convex",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "convex",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "MeshColliderComponent",
+      "source": "runtime/function/world/components/mesh_collider_component.h"
+    },
+    "MeshRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mesh",
+              "type": "Mesh"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "mesh",
+          "readOnly": false,
+          "type": "PPtr<Mesh>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SectionIndex",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "section_index",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "override_materials",
+          "readOnly": false,
+          "type": "DynamicArray<PPtr<Material>>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Visible",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "visible",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "CastShadow",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "cast_shadow",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Static",
+              "value": 0
+            },
+            {
+              "name": "Stationary",
+              "value": 1
+            },
+            {
+              "name": "Movable",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "markDirty": true,
+          "name": "mobility",
+          "readOnly": false,
+          "type": "PrimitiveMobility"
+        }
+      ],
+      "name": "MeshRendererComponent",
+      "source": "runtime/function/world/components/mesh_renderer_component.h"
+    },
+    "ParticleEmitterComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Effect",
+              "type": "ParticleEffect"
+            }
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "effect",
+          "readOnly": false,
+          "type": "PPtr<ParticleEffect>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "PlayOnAwake",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "play_on_awake",
+          "readOnly": false,
+          "type": "Bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TimeScale",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "time_scale",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Seed",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "seed",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {},
+          "enum": [
+            {
+              "name": "Auto",
+              "value": 0
+            },
+            {
+              "name": "ForceCPU",
+              "value": 1
+            },
+            {
+              "name": "ForceGPU",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "markDirty": true,
+          "name": "backend",
+          "readOnly": false,
+          "type": "ParticleBackendPolicy"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SimulateWhenHidden",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "simulate_when_hidden",
+          "readOnly": false,
+          "type": "Bool"
+        }
+      ],
+      "name": "ParticleEmitterComponent",
+      "source": "runtime/function/world/components/particle_emitter_component.h"
+    },
+    "PointLightComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Intensity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "intensity",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Range",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "range",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "PointLightComponent",
+      "source": "runtime/function/world/components/light_component.h"
+    },
+    "PolygonCollider2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "name": "points",
+          "readOnly": false,
+          "type": "DynamicArray<Vector2f>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "RestitutionThreshold",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution_threshold",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "PolygonCollider2DComponent",
+      "source": "runtime/function/world/components/collider2d_component.h"
+    },
+    "PrefabInstanceComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Prefab",
+              "type": "Prefab"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "prefab",
+          "readOnly": false,
+          "type": "PPtr<Prefab>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Position",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "position",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Scale",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "scale",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Overrides",
+              "type": "string"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "overrides",
+          "readOnly": false,
+          "type": "String"
+        }
+      ],
+      "name": "PrefabInstanceComponent",
+      "source": "runtime/function/world/components/prefab_instance_component.h"
+    },
+    "PythonScriptComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "ScriptPath",
+              "type": "string"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "script_path",
+          "readOnly": false,
+          "type": "String"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Enabled",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "enabled",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "PythonScriptComponent",
+      "source": "runtime/function/world/components/python_script_component.h"
+    },
+    "RectRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Size",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "size",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Thickness",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "thickness",
+          "readOnly": false,
+          "type": "Float"
+        }
+      ],
+      "name": "RectRendererComponent",
+      "source": "runtime/function/world/components/rect_renderer_component.h"
+    },
+    "RevoluteJoint2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableLimit",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_limit",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LowerAngle",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "lower_angle",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "UpperAngle",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "upper_angle",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableMotor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_motor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotorSpeed",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motor_speed",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MaxMotorTorque",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "max_motor_torque",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "RevoluteJoint2DComponent",
+      "source": "runtime/function/world/components/joint2d_component.h"
+    },
+    "Rigidbody2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "python": "custom"
+          },
+          "enum": [
+            {
+              "name": "Static",
+              "value": 0
+            },
+            {
+              "name": "Dynamic",
+              "value": 1
+            },
+            {
+              "name": "Kinematic",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "name": "type",
+          "readOnly": false,
+          "type": "BodyType"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "GravityScale",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "gravity_scale",
+          "range": [
+            0.0,
+            10.0
+          ],
+          "readOnly": false,
+          "tooltip": "Multiplier for world gravity",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LinearDrag",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "linear_drag",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "AngularDrag",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "angular_drag",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "FixedRotation",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "fixed_rotation",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "Rigidbody2DComponent",
+      "source": "runtime/function/world/components/rigidbody2d_component.h"
+    },
+    "RigidbodyComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "lua": "custom",
+            "python": "custom"
+          },
+          "enum": [
+            {
+              "name": "Static",
+              "value": 0
+            },
+            {
+              "name": "Dynamic",
+              "value": 1
+            },
+            {
+              "name": "Kinematic",
+              "value": 2
+            }
+          ],
+          "hidden": false,
+          "name": "type",
+          "readOnly": false,
+          "type": "BodyType"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "GravityScale",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "gravity_scale",
+          "range": [
+            0.0,
+            10.0
+          ],
+          "readOnly": false,
+          "tooltip": "Multiplier for world gravity",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LinearDamping",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "linear_damping",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "AngularDamping",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "angular_damping",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MassOverride",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mass_override",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LockRotation",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "lock_rotation",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsBullet",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_bullet",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Enabled",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enabled",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotionLockFlags",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motion_lock_flags",
+          "readOnly": false,
+          "type": "uint32_t"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EmitContactEvents",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "emit_contact_events",
+          "readOnly": false,
+          "type": "bool"
+        }
+      ],
+      "name": "RigidbodyComponent",
+      "source": "runtime/function/world/components/rigidbody_component.h"
+    },
+    "SkyLightComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Cubemap",
+              "type": "TextureCubemap"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "cubemap",
+          "readOnly": false,
+          "type": "PPtr<TextureCubemap>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Intensity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "intensity",
+          "readOnly": false,
+          "type": "Float"
+        }
+      ],
+      "name": "SkyLightComponent",
+      "source": "runtime/function/world/components/sky_light_component.h"
+    },
+    "SliderJoint2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Axis",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "axis",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableLimit",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_limit",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LowerTranslation",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "lower_translation",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "UpperTranslation",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "upper_translation",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableMotor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_motor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotorSpeed",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motor_speed",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MaxMotorForce",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "max_motor_force",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "SliderJoint2DComponent",
+      "source": "runtime/function/world/components/joint2d_component.h"
+    },
+    "SphereColliderComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Offset",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "readOnly": false,
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "IsSensor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "is_sensor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Layer",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Mask",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "mask",
+          "readOnly": false,
+          "type": "uint32_t",
+          "widget": "LayerMask"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Density",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "density",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Friction",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "friction",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Restitution",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "restitution",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Material",
+              "type": "PhysicsMaterial"
+            }
+          },
+          "hidden": false,
+          "name": "material",
+          "readOnly": false,
+          "type": "PPtr<PhysicsMaterial>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "SphereColliderComponent",
+      "source": "runtime/function/world/components/sphere_collider_component.h"
+    },
+    "SpotLightComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "color",
+          "readOnly": false,
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Intensity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "intensity",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Radius",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "radius",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Range",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "range",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "InnerAngle",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "inner_angle",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "OuterAngle",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "outer_angle",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "SpotLightComponent",
+      "source": "runtime/function/world/components/light_component.h"
+    },
+    "SpriteRendererComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Sprite",
+              "type": "Sprite"
+            },
+            "lua": "custom",
+            "python": "custom"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "sprite",
+          "readOnly": false,
+          "type": "PPtr<Sprite>",
+          "widget": "AssetHandle"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Flip",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "flip",
+          "readOnly": false,
+          "setter": "setFlip",
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Pivot",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "pivot",
+          "readOnly": false,
+          "setter": "setPivot",
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Depth",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "depth",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Color",
+              "type": "Color"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "color",
+          "readOnly": false,
+          "setter": "setColor",
+          "type": "Color"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SortingLayer",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "sorting_layer",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "OrderInLayer",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "order_in_layer",
+          "readOnly": false,
+          "type": "Int32"
+        }
+      ],
+      "name": "SpriteRendererComponent",
+      "source": "runtime/function/world/components/sprite_renderer_component.h"
+    },
+    "TagComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Tag",
+              "type": "string"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "tag",
+          "readOnly": false,
+          "setter": "setTag",
+          "tooltip": "Changing the tag also updates its hash",
+          "type": "String"
+        }
+      ],
+      "name": "TagComponent",
+      "source": "runtime/function/world/components/tag_component.h"
+    },
+    "TileLayerComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LayerName",
+              "type": "string"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer_name",
+          "readOnly": false,
+          "type": "String"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LayerWidth",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer_width",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LayerHeight",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "layer_height",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "tiles",
+          "readOnly": false,
+          "type": "DynamicArray<UInt32>",
+          "widget": "Array"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Visible",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "visible",
+          "readOnly": false,
+          "type": "Bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Opacity",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "opacity",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "OffsetX",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset_x",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "OffsetY",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "offset_y",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "SortingLayer",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "sorting_layer",
+          "readOnly": false,
+          "type": "Int32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "OrderInLayer",
+              "type": "int"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "order_in_layer",
+          "readOnly": false,
+          "type": "Int32"
+        }
+      ],
+      "name": "TileLayerComponent",
+      "source": "runtime/function/world/components/tilemap/tile_layer_component.h"
+    },
+    "TilemapComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MapWidth",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "map_width",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MapHeight",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "map_height",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TileWidth",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "tile_width",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TileHeight",
+              "type": "uint"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "tile_height",
+          "readOnly": false,
+          "type": "UInt32"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "PixelsPerUnit",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "pixels_per_unit",
+          "readOnly": false,
+          "type": "Float"
+        },
+        {
+          "bindings": {},
+          "hidden": false,
+          "markDirty": true,
+          "name": "tilesets",
+          "readOnly": false,
+          "type": "DynamicArray<PPtr<Tileset>>",
+          "widget": "Array"
+        }
+      ],
+      "name": "TilemapComponent",
+      "source": "runtime/function/world/components/tilemap/tilemap_component.h"
+    },
+    "TransformComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Position",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "position",
+          "readOnly": false,
+          "setter": "setPosition",
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Rotation",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "rotation",
+          "range": [
+            0.0,
+            360.0
+          ],
+          "readOnly": false,
+          "setter": "setRotation",
+          "tooltip": "Euler angles (degrees)",
+          "type": "Vector3f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Scale",
+              "type": "Vector3f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "scale",
+          "readOnly": false,
+          "setter": "setScale",
+          "type": "Vector3f"
+        }
+      ],
+      "name": "TransformComponent",
+      "source": "runtime/function/world/components/transform_component.h"
+    },
+    "UIDocumentComponent": {
+      "fields": [
+        {
+          "bindings": {},
+          "hidden": false,
+          "name": "document",
+          "readOnly": false,
+          "type": "PPtr<UIDocument>",
+          "widget": "AssetHandle"
+        }
+      ],
+      "name": "UIDocumentComponent",
+      "source": "runtime/function/world/components/ui_document_component.h"
+    },
+    "WheelJoint2DComponent": {
+      "fields": [
+        {
+          "bindings": {
+            "csharp": {
+              "name": "TargetEntity",
+              "type": "ulong"
+            },
+            "python": "custom"
+          },
+          "hidden": false,
+          "name": "target_entity",
+          "readOnly": false,
+          "type": "UUID",
+          "widget": "EntityReference"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorA",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_a",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LocalAnchorB",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "local_anchor_b",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Axis",
+              "type": "Vector2f"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "axis",
+          "readOnly": false,
+          "type": "Vector2f"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "Frequency",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "frequency",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "DampingRatio",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "damping_ratio",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableLimit",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_limit",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "LowerTranslation",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "lower_translation",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "UpperTranslation",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "upper_translation",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "EnableMotor",
+              "type": "bool"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "enable_motor",
+          "readOnly": false,
+          "type": "bool"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MotorSpeed",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "motor_speed",
+          "readOnly": false,
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
+              "name": "MaxMotorTorque",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "name": "max_motor_torque",
+          "readOnly": false,
+          "type": "float"
+        }
+      ],
+      "name": "WheelJoint2DComponent",
+      "source": "runtime/function/world/components/joint2d_component.h"
+    }
+  },
+  "schemaVersion": 1
+}

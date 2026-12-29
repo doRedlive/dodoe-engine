@@ -97,7 +97,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "LayerName");
+                    out.emplace_back("CSharpType", "string");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -117,7 +121,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "LayerWidth");
+                    out.emplace_back("CSharpType", "uint");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -137,7 +145,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "LayerHeight");
+                    out.emplace_back("CSharpType", "uint");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -154,10 +166,12 @@ public:
                 []() -> const char* { return "TileLayerComponent"; },
                 []() -> const char* { return "tiles"; },
                 []() -> const char* { return "DynamicArray<UInt32>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -177,7 +191,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Visible");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -197,7 +215,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Opacity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -217,7 +239,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OffsetX");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -237,7 +263,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OffsetY");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -257,7 +287,11 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "SortingLayer");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -277,12 +311,34 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OrderInLayer");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
 
-        
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<UInt32>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<UInt32>*>(instance);
+                    (*vec)[index] = *static_cast<UInt32*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<UInt32>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<UInt32>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<UInt32>"; },
+                []() -> const char* { return "UInt32"; }
+            )
+        );
 
         
     }

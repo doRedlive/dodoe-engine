@@ -19,7 +19,17 @@ template<>
     if (json_context.is_object()) {
         {{#class_field_defines}}
         if (json_context.contains("{{class_field_name}}")) {
+            {{#field_has_setter}}
+            auto value = instance.{{class_field_name}};
+            Serializer::read(json_context.at("{{class_field_name}}"), value);
+            instance.{{field_setter}}(value);
+            {{/field_has_setter}}
+            {{^field_has_setter}}
             Serializer::read(json_context.at("{{class_field_name}}"), instance.{{class_field_name}});
+            {{#field_mark_dirty}}
+            instance.dirty = true;
+            {{/field_mark_dirty}}
+            {{/field_has_setter}}
         }
         {{/class_field_defines}}
     }

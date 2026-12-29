@@ -23,24 +23,32 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("type")) {
                 dodoe::Serializer::read(json_context.at("type"), obj->type);
+                obj->dirty = true;
             }
             if (json_context.contains("zoom")) {
-                dodoe::Serializer::read(json_context.at("zoom"), obj->zoom);
+                auto value = obj->zoom;
+                dodoe::Serializer::read(json_context.at("zoom"), value);
+                obj->setZoom(value);
             }
             if (json_context.contains("fov")) {
                 dodoe::Serializer::read(json_context.at("fov"), obj->fov);
+                obj->dirty = true;
             }
             if (json_context.contains("near_plane")) {
                 dodoe::Serializer::read(json_context.at("near_plane"), obj->near_plane);
+                obj->dirty = true;
             }
             if (json_context.contains("far_plane")) {
                 dodoe::Serializer::read(json_context.at("far_plane"), obj->far_plane);
+                obj->dirty = true;
             }
             if (json_context.contains("aspect_ratio")) {
                 dodoe::Serializer::read(json_context.at("aspect_ratio"), obj->aspect_ratio);
+                obj->dirty = true;
             }
             if (json_context.contains("background")) {
                 dodoe::Serializer::read(json_context.at("background"), obj->background);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -74,7 +82,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->type)>>;
-                    static_cast<CameraComponent*>(instance)->type = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->type = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->type);
@@ -86,6 +94,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Enum; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -94,7 +103,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->zoom)>>;
-                    static_cast<CameraComponent*>(instance)->zoom = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->setZoom(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->zoom);
@@ -105,7 +114,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Zoom");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setZoom");
                 }
             )
         );
@@ -114,7 +128,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->fov)>>;
-                    static_cast<CameraComponent*>(instance)->fov = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->fov = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->fov);
@@ -125,7 +139,14 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Fov");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "1,179");
+                    out.emplace_back("Tooltip", "Vertical field of view in degrees");
                 }
             )
         );
@@ -134,7 +155,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->near_plane)>>;
-                    static_cast<CameraComponent*>(instance)->near_plane = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->near_plane = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->near_plane);
@@ -145,7 +166,14 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "NearPlane");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "0.001,1000");
+                    out.emplace_back("Tooltip", "Near clipping distance");
                 }
             )
         );
@@ -154,7 +182,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->far_plane)>>;
-                    static_cast<CameraComponent*>(instance)->far_plane = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->far_plane = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->far_plane);
@@ -165,7 +193,14 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "FarPlane");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "1,100000");
+                    out.emplace_back("Tooltip", "Far clipping distance");
                 }
             )
         );
@@ -174,7 +209,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->aspect_ratio)>>;
-                    static_cast<CameraComponent*>(instance)->aspect_ratio = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->aspect_ratio = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->aspect_ratio);
@@ -185,7 +220,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "AspectRatio");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -194,7 +234,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->background)>>;
-                    static_cast<CameraComponent*>(instance)->background = *static_cast<FieldType*>(value);
+                    static_cast<CameraComponent*>(instance)->background = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<CameraComponent*>(instance)->background);
@@ -205,7 +245,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Background");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

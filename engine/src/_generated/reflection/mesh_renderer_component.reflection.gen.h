@@ -23,21 +23,27 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("mesh")) {
                 dodoe::Serializer::read(json_context.at("mesh"), obj->mesh);
+                obj->dirty = true;
             }
             if (json_context.contains("section_index")) {
                 dodoe::Serializer::read(json_context.at("section_index"), obj->section_index);
+                obj->dirty = true;
             }
             if (json_context.contains("override_materials")) {
                 dodoe::Serializer::read(json_context.at("override_materials"), obj->override_materials);
+                obj->dirty = true;
             }
             if (json_context.contains("visible")) {
                 dodoe::Serializer::read(json_context.at("visible"), obj->visible);
+                obj->dirty = true;
             }
             if (json_context.contains("cast_shadow")) {
                 dodoe::Serializer::read(json_context.at("cast_shadow"), obj->cast_shadow);
+                obj->dirty = true;
             }
             if (json_context.contains("mobility")) {
                 dodoe::Serializer::read(json_context.at("mobility"), obj->mobility);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -70,7 +76,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->mesh)>>;
-                    static_cast<MeshRendererComponent*>(instance)->mesh = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->mesh = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->mesh);
@@ -81,7 +87,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Mesh");
+                    out.emplace_back("CSharpType", "Mesh");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -90,7 +101,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->section_index)>>;
-                    static_cast<MeshRendererComponent*>(instance)->section_index = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->section_index = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->section_index);
@@ -101,7 +112,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "SectionIndex");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -110,7 +126,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->override_materials)>>;
-                    static_cast<MeshRendererComponent*>(instance)->override_materials = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->override_materials = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->override_materials);
@@ -118,10 +134,11 @@ public:
                 []() -> const char* { return "MeshRendererComponent"; },
                 []() -> const char* { return "override_materials"; },
                 []() -> const char* { return "DynamicArray<PPtr<Material>>"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
+                []() -> bool { return true; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -130,7 +147,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->visible)>>;
-                    static_cast<MeshRendererComponent*>(instance)->visible = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->visible = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->visible);
@@ -141,7 +158,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Visible");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -150,7 +172,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->cast_shadow)>>;
-                    static_cast<MeshRendererComponent*>(instance)->cast_shadow = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->cast_shadow = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->cast_shadow);
@@ -161,7 +183,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "CastShadow");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -170,7 +197,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<MeshRendererComponent*>(instance)->mobility)>>;
-                    static_cast<MeshRendererComponent*>(instance)->mobility = *static_cast<FieldType*>(value);
+                    static_cast<MeshRendererComponent*>(instance)->mobility = *static_cast<FieldType*>(value); static_cast<MeshRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<MeshRendererComponent*>(instance)->mobility);
@@ -182,11 +209,30 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Enum; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
 
-        
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "DynamicArray<PPtr<Material>>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    (*vec)[index] = *static_cast<PPtr<Material>*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<DynamicArray<PPtr<Material>>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "DynamicArray<PPtr<Material>>"; },
+                []() -> const char* { return "PPtr<Material>"; }
+            )
+        );
 
         
     }

@@ -23,9 +23,11 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("cubemap")) {
                 dodoe::Serializer::read(json_context.at("cubemap"), obj->cubemap);
+                obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -54,7 +56,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SkyLightComponent*>(instance)->cubemap)>>;
-                    static_cast<SkyLightComponent*>(instance)->cubemap = *static_cast<FieldType*>(value);
+                    static_cast<SkyLightComponent*>(instance)->cubemap = *static_cast<FieldType*>(value); static_cast<SkyLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SkyLightComponent*>(instance)->cubemap);
@@ -65,7 +67,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Cubemap");
+                    out.emplace_back("CSharpType", "TextureCubemap");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -74,7 +81,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SkyLightComponent*>(instance)->intensity)>>;
-                    static_cast<SkyLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value);
+                    static_cast<SkyLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value); static_cast<SkyLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SkyLightComponent*>(instance)->intensity);
@@ -85,7 +92,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Intensity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

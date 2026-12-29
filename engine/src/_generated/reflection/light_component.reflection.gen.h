@@ -23,9 +23,11 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
+                obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -54,7 +56,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DirectionalLightComponent*>(instance)->color)>>;
-                    static_cast<DirectionalLightComponent*>(instance)->color = *static_cast<FieldType*>(value);
+                    static_cast<DirectionalLightComponent*>(instance)->color = *static_cast<FieldType*>(value); static_cast<DirectionalLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DirectionalLightComponent*>(instance)->color);
@@ -65,7 +67,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Color");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -74,7 +81,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<DirectionalLightComponent*>(instance)->intensity)>>;
-                    static_cast<DirectionalLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value);
+                    static_cast<DirectionalLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value); static_cast<DirectionalLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<DirectionalLightComponent*>(instance)->intensity);
@@ -85,7 +92,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Intensity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -110,15 +122,19 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
+                obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
+                obj->dirty = true;
             }
             if (json_context.contains("radius")) {
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
+                obj->dirty = true;
             }
             if (json_context.contains("range")) {
                 dodoe::Serializer::read(json_context.at("range"), obj->range);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -149,7 +165,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<PointLightComponent*>(instance)->color)>>;
-                    static_cast<PointLightComponent*>(instance)->color = *static_cast<FieldType*>(value);
+                    static_cast<PointLightComponent*>(instance)->color = *static_cast<FieldType*>(value); static_cast<PointLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<PointLightComponent*>(instance)->color);
@@ -160,7 +176,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Color");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -169,7 +190,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<PointLightComponent*>(instance)->intensity)>>;
-                    static_cast<PointLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value);
+                    static_cast<PointLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value); static_cast<PointLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<PointLightComponent*>(instance)->intensity);
@@ -180,7 +201,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Intensity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -189,7 +215,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<PointLightComponent*>(instance)->radius)>>;
-                    static_cast<PointLightComponent*>(instance)->radius = *static_cast<FieldType*>(value);
+                    static_cast<PointLightComponent*>(instance)->radius = *static_cast<FieldType*>(value); static_cast<PointLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<PointLightComponent*>(instance)->radius);
@@ -200,7 +226,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Radius");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -209,7 +240,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<PointLightComponent*>(instance)->range)>>;
-                    static_cast<PointLightComponent*>(instance)->range = *static_cast<FieldType*>(value);
+                    static_cast<PointLightComponent*>(instance)->range = *static_cast<FieldType*>(value); static_cast<PointLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<PointLightComponent*>(instance)->range);
@@ -220,7 +251,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Range");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -245,21 +281,27 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
+                obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
+                obj->dirty = true;
             }
             if (json_context.contains("radius")) {
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
+                obj->dirty = true;
             }
             if (json_context.contains("range")) {
                 dodoe::Serializer::read(json_context.at("range"), obj->range);
+                obj->dirty = true;
             }
             if (json_context.contains("inner_angle")) {
                 dodoe::Serializer::read(json_context.at("inner_angle"), obj->inner_angle);
+                obj->dirty = true;
             }
             if (json_context.contains("outer_angle")) {
                 dodoe::Serializer::read(json_context.at("outer_angle"), obj->outer_angle);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -292,7 +334,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->color)>>;
-                    static_cast<SpotLightComponent*>(instance)->color = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->color = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->color);
@@ -303,7 +345,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Color");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -312,7 +359,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->intensity)>>;
-                    static_cast<SpotLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->intensity = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->intensity);
@@ -323,7 +370,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Intensity");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -332,7 +384,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->radius)>>;
-                    static_cast<SpotLightComponent*>(instance)->radius = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->radius = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->radius);
@@ -343,7 +395,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Radius");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -352,7 +409,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->range)>>;
-                    static_cast<SpotLightComponent*>(instance)->range = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->range = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->range);
@@ -363,7 +420,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Range");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -372,7 +434,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->inner_angle)>>;
-                    static_cast<SpotLightComponent*>(instance)->inner_angle = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->inner_angle = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->inner_angle);
@@ -383,7 +445,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "InnerAngle");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -392,7 +459,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpotLightComponent*>(instance)->outer_angle)>>;
-                    static_cast<SpotLightComponent*>(instance)->outer_angle = *static_cast<FieldType*>(value);
+                    static_cast<SpotLightComponent*>(instance)->outer_angle = *static_cast<FieldType*>(value); static_cast<SpotLightComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpotLightComponent*>(instance)->outer_angle);
@@ -403,7 +470,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OuterAngle");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

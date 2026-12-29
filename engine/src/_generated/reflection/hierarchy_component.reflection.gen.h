@@ -23,9 +23,11 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("parent_uuid")) {
                 dodoe::Serializer::read(json_context.at("parent_uuid"), obj->parent_uuid);
+                obj->dirty = true;
             }
             if (json_context.contains("child_count")) {
                 dodoe::Serializer::read(json_context.at("child_count"), obj->child_count);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -54,7 +56,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<HierarchyComponent*>(instance)->parent_uuid)>>;
-                    static_cast<HierarchyComponent*>(instance)->parent_uuid = *static_cast<FieldType*>(value);
+                    static_cast<HierarchyComponent*>(instance)->parent_uuid = *static_cast<FieldType*>(value); static_cast<HierarchyComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<HierarchyComponent*>(instance)->parent_uuid);
@@ -65,7 +67,13 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "ParentUuid");
+                    out.emplace_back("CSharpType", "ulong");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("EntityReference", "");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -74,7 +82,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<HierarchyComponent*>(instance)->child_count)>>;
-                    static_cast<HierarchyComponent*>(instance)->child_count = *static_cast<FieldType*>(value);
+                    static_cast<HierarchyComponent*>(instance)->child_count = *static_cast<FieldType*>(value); static_cast<HierarchyComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<HierarchyComponent*>(instance)->child_count);
@@ -85,7 +93,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "ChildCount");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

@@ -23,12 +23,15 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("size")) {
                 dodoe::Serializer::read(json_context.at("size"), obj->size);
+                obj->dirty = true;
             }
             if (json_context.contains("color")) {
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
+                obj->dirty = true;
             }
             if (json_context.contains("thickness")) {
                 dodoe::Serializer::read(json_context.at("thickness"), obj->thickness);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -58,7 +61,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<RectRendererComponent*>(instance)->size)>>;
-                    static_cast<RectRendererComponent*>(instance)->size = *static_cast<FieldType*>(value);
+                    static_cast<RectRendererComponent*>(instance)->size = *static_cast<FieldType*>(value); static_cast<RectRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<RectRendererComponent*>(instance)->size);
@@ -69,7 +72,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec2; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Size");
+                    out.emplace_back("CSharpType", "Vector2f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -78,7 +86,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<RectRendererComponent*>(instance)->color)>>;
-                    static_cast<RectRendererComponent*>(instance)->color = *static_cast<FieldType*>(value);
+                    static_cast<RectRendererComponent*>(instance)->color = *static_cast<FieldType*>(value); static_cast<RectRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<RectRendererComponent*>(instance)->color);
@@ -89,7 +97,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Color");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -98,7 +111,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<RectRendererComponent*>(instance)->thickness)>>;
-                    static_cast<RectRendererComponent*>(instance)->thickness = *static_cast<FieldType*>(value);
+                    static_cast<RectRendererComponent*>(instance)->thickness = *static_cast<FieldType*>(value); static_cast<RectRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<RectRendererComponent*>(instance)->thickness);
@@ -109,7 +122,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Thickness");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

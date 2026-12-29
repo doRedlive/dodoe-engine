@@ -23,24 +23,34 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("sprite")) {
                 dodoe::Serializer::read(json_context.at("sprite"), obj->sprite);
+                obj->dirty = true;
             }
             if (json_context.contains("flip")) {
-                dodoe::Serializer::read(json_context.at("flip"), obj->flip);
+                auto value = obj->flip;
+                dodoe::Serializer::read(json_context.at("flip"), value);
+                obj->setFlip(value);
             }
             if (json_context.contains("pivot")) {
-                dodoe::Serializer::read(json_context.at("pivot"), obj->pivot);
+                auto value = obj->pivot;
+                dodoe::Serializer::read(json_context.at("pivot"), value);
+                obj->setPivot(value);
             }
             if (json_context.contains("depth")) {
                 dodoe::Serializer::read(json_context.at("depth"), obj->depth);
+                obj->dirty = true;
             }
             if (json_context.contains("color")) {
-                dodoe::Serializer::read(json_context.at("color"), obj->color);
+                auto value = obj->color;
+                dodoe::Serializer::read(json_context.at("color"), value);
+                obj->setColor(value);
             }
             if (json_context.contains("sorting_layer")) {
                 dodoe::Serializer::read(json_context.at("sorting_layer"), obj->sorting_layer);
+                obj->dirty = true;
             }
             if (json_context.contains("order_in_layer")) {
                 dodoe::Serializer::read(json_context.at("order_in_layer"), obj->order_in_layer);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -74,7 +84,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->sprite)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->sprite = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->sprite = *static_cast<FieldType*>(value); static_cast<SpriteRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->sprite);
@@ -85,7 +95,14 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Sprite");
+                    out.emplace_back("CSharpType", "Sprite");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "custom");
+                    out.emplace_back("LuaCustom", "");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "custom");
+                    out.emplace_back("PythonCustom", "");
                 }
             )
         );
@@ -94,7 +111,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->flip)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->flip = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->setFlip(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->flip);
@@ -105,7 +122,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Flip");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setFlip");
                 }
             )
         );
@@ -114,7 +136,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->pivot)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->pivot = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->setPivot(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->pivot);
@@ -125,7 +147,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec2; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Pivot");
+                    out.emplace_back("CSharpType", "Vector2f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setPivot");
                 }
             )
         );
@@ -134,7 +161,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->depth)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->depth = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->depth = *static_cast<FieldType*>(value); static_cast<SpriteRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->depth);
@@ -145,7 +172,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Depth");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -154,7 +186,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->color)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->color = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->setColor(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->color);
@@ -165,7 +197,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Color; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Color");
+                    out.emplace_back("CSharpType", "Color");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setColor");
                 }
             )
         );
@@ -174,7 +211,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->sorting_layer)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->sorting_layer = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->sorting_layer = *static_cast<FieldType*>(value); static_cast<SpriteRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->sorting_layer);
@@ -185,7 +222,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "SortingLayer");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -194,7 +236,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<SpriteRendererComponent*>(instance)->order_in_layer)>>;
-                    static_cast<SpriteRendererComponent*>(instance)->order_in_layer = *static_cast<FieldType*>(value);
+                    static_cast<SpriteRendererComponent*>(instance)->order_in_layer = *static_cast<FieldType*>(value); static_cast<SpriteRendererComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<SpriteRendererComponent*>(instance)->order_in_layer);
@@ -205,7 +247,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::I32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OrderInLayer");
+                    out.emplace_back("CSharpType", "int");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

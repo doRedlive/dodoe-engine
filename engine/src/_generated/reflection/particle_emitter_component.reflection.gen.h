@@ -23,21 +23,27 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("effect")) {
                 dodoe::Serializer::read(json_context.at("effect"), obj->effect);
+                obj->dirty = true;
             }
             if (json_context.contains("play_on_awake")) {
                 dodoe::Serializer::read(json_context.at("play_on_awake"), obj->play_on_awake);
+                obj->dirty = true;
             }
             if (json_context.contains("time_scale")) {
                 dodoe::Serializer::read(json_context.at("time_scale"), obj->time_scale);
+                obj->dirty = true;
             }
             if (json_context.contains("seed")) {
                 dodoe::Serializer::read(json_context.at("seed"), obj->seed);
+                obj->dirty = true;
             }
             if (json_context.contains("backend")) {
                 dodoe::Serializer::read(json_context.at("backend"), obj->backend);
+                obj->dirty = true;
             }
             if (json_context.contains("simulate_when_hidden")) {
                 dodoe::Serializer::read(json_context.at("simulate_when_hidden"), obj->simulate_when_hidden);
+                obj->dirty = true;
             }
         }
         return obj;
@@ -70,7 +76,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->effect)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->effect = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->effect = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->effect);
@@ -81,7 +87,10 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Effect");
+                    out.emplace_back("CSharpType", "ParticleEffect");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -90,7 +99,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->play_on_awake)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->play_on_awake = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->play_on_awake = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->play_on_awake);
@@ -101,7 +110,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "PlayOnAwake");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -110,7 +124,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->time_scale)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->time_scale = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->time_scale = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->time_scale);
@@ -121,7 +135,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "TimeScale");
+                    out.emplace_back("CSharpType", "float");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -130,7 +149,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->seed)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->seed = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->seed = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->seed);
@@ -141,7 +160,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::U32; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Seed");
+                    out.emplace_back("CSharpType", "uint");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );
@@ -150,7 +174,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->backend)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->backend = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->backend = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->backend);
@@ -162,6 +186,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Enum; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -170,7 +195,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<ParticleEmitterComponent*>(instance)->simulate_when_hidden)>>;
-                    static_cast<ParticleEmitterComponent*>(instance)->simulate_when_hidden = *static_cast<FieldType*>(value);
+                    static_cast<ParticleEmitterComponent*>(instance)->simulate_when_hidden = *static_cast<FieldType*>(value); static_cast<ParticleEmitterComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<ParticleEmitterComponent*>(instance)->simulate_when_hidden);
@@ -181,7 +206,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Bool; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "SimulateWhenHidden");
+                    out.emplace_back("CSharpType", "bool");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
                 }
             )
         );

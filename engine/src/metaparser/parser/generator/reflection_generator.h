@@ -1,5 +1,6 @@
 #pragma once
 #include "generator/generator.h"
+#include <nlohmann/json.hpp>
 namespace Generator
 {
     class ReflectionGenerator : public GeneratorInterface
@@ -16,6 +17,7 @@ namespace Generator
         virtual std::string processFileName(std::string path) override;
 
     private:
+        nlohmann::json m_components = nlohmann::json::object();
         std::vector<std::string> m_head_file_list;
         std::vector<std::string> m_sourcefile_list;
     };

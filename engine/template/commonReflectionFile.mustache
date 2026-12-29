@@ -37,7 +37,17 @@ public:
         if (json_context.is_object()) {
             {{#class_field_defines}}
             if (json_context.contains("{{class_field_name}}")) {
+                {{#field_has_setter}}
+                auto value = obj->{{class_field_name}};
+                dodoe::Serializer::read(json_context.at("{{class_field_name}}"), value);
+                obj->{{field_setter}}(value);
+                {{/field_has_setter}}
+                {{^field_has_setter}}
                 dodoe::Serializer::read(json_context.at("{{class_field_name}}"), obj->{{class_field_name}});
+                {{#field_mark_dirty}}
+                obj->dirty = true;
+                {{/field_mark_dirty}}
+                {{/field_has_setter}}
             }
             {{/class_field_defines}}
         }
@@ -69,7 +79,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<{{class_name}}*>(instance)->{{class_field_name}})>>;
-                    {{#class_field_transform}}static_cast<{{class_name}}*>(instance)->{{class_field_setter_name}}(*static_cast<FieldType*>(value));{{/class_field_transform}}{{^class_field_transform}}static_cast<{{class_name}}*>(instance)->{{class_field_name}} = *static_cast<FieldType*>(value);{{/class_field_transform}}
+                    {{{class_field_write}}}
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<{{class_name}}*>(instance)->{{class_field_name}});

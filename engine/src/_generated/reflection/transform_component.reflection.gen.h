@@ -22,13 +22,19 @@ public:
         auto* obj = new TransformComponent();
         if (json_context.is_object()) {
             if (json_context.contains("position")) {
-                dodoe::Serializer::read(json_context.at("position"), obj->position);
+                auto value = obj->position;
+                dodoe::Serializer::read(json_context.at("position"), value);
+                obj->setPosition(value);
             }
             if (json_context.contains("rotation")) {
-                dodoe::Serializer::read(json_context.at("rotation"), obj->rotation);
+                auto value = obj->rotation;
+                dodoe::Serializer::read(json_context.at("rotation"), value);
+                obj->setRotation(value);
             }
             if (json_context.contains("scale")) {
-                dodoe::Serializer::read(json_context.at("scale"), obj->scale);
+                auto value = obj->scale;
+                dodoe::Serializer::read(json_context.at("scale"), value);
+                obj->setScale(value);
             }
         }
         return obj;
@@ -69,7 +75,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Position");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setPosition");
                 }
             )
         );
@@ -89,7 +100,14 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Rotation");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "0,360");
+                    out.emplace_back("Setter", "setRotation");
+                    out.emplace_back("Tooltip", "Euler angles (degrees)");
                 }
             )
         );
@@ -109,7 +127,12 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Vec3; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Scale");
+                    out.emplace_back("CSharpType", "Vector3f");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setScale");
                 }
             )
         );

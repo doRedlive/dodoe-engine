@@ -110,7 +110,7 @@ namespace dodoe {
                     return component ? Bool(component->play_on_awake) : Bool{};
                 },
                 [](ComponentView& view, const Bool& value) {
-                    if (auto* component = view.get()) { component->play_on_awake = value; }
+                    if (auto* component = view.get()) { component->play_on_awake = value; component->dirty = true; }
                 });
 
             component_type["spatial_blend"] = sol::property(
@@ -266,7 +266,7 @@ namespace dodoe {
                     return component ? float(component->fov) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->fov = value; }
+                    if (auto* component = view.get()) { component->fov = value; component->dirty = true; }
                 });
 
             component_type["near_plane"] = sol::property(
@@ -275,7 +275,7 @@ namespace dodoe {
                     return component ? float(component->near_plane) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->near_plane = value; }
+                    if (auto* component = view.get()) { component->near_plane = value; component->dirty = true; }
                 });
 
             component_type["far_plane"] = sol::property(
@@ -284,7 +284,7 @@ namespace dodoe {
                     return component ? float(component->far_plane) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->far_plane = value; }
+                    if (auto* component = view.get()) { component->far_plane = value; component->dirty = true; }
                 });
 
             component_type["aspect_ratio"] = sol::property(
@@ -293,7 +293,7 @@ namespace dodoe {
                     return component ? float(component->aspect_ratio) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->aspect_ratio = value; }
+                    if (auto* component = view.get()) { component->aspect_ratio = value; component->dirty = true; }
                 });
 
             component_type["background"] = sol::property(
@@ -302,7 +302,7 @@ namespace dodoe {
                     return component ? Color(component->background) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->background = value; }
+                    if (auto* component = view.get()) { component->background = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<CameraComponent>::apply(component_type, lua);
@@ -415,7 +415,7 @@ namespace dodoe {
                     return component ? Float(component->radius) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->radius = value; }
+                    if (auto* component = view.get()) { component->radius = value; component->dirty = true; }
                 });
 
             component_type["color"] = sol::property(
@@ -424,7 +424,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             component_type["segments"] = sol::property(
@@ -433,7 +433,7 @@ namespace dodoe {
                     return component ? UInt32(component->segments) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->segments = value; }
+                    if (auto* component = view.get()) { component->segments = value; component->dirty = true; }
                 });
 
             component_type["thickness"] = sol::property(
@@ -442,7 +442,7 @@ namespace dodoe {
                     return component ? Float(component->thickness) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->thickness = value; }
+                    if (auto* component = view.get()) { component->thickness = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<CircleRendererComponent>::apply(component_type, lua);
@@ -1047,7 +1047,7 @@ namespace dodoe {
                     return component ? Vector4f(component->tint) : Vector4f{};
                 },
                 [](ComponentView& view, const Vector4f& value) {
-                    if (auto* component = view.get()) { component->tint = value; }
+                    if (auto* component = view.get()) { component->tint = value; component->dirty = true; }
                 });
 
             component_type["opacity"] = sol::property(
@@ -1056,7 +1056,7 @@ namespace dodoe {
                     return component ? Float(component->opacity) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->opacity = value; }
+                    if (auto* component = view.get()) { component->opacity = value; component->dirty = true; }
                 });
 
             component_type["projection_depth"] = sol::property(
@@ -1065,7 +1065,7 @@ namespace dodoe {
                     return component ? Float(component->projection_depth) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->projection_depth = value; }
+                    if (auto* component = view.get()) { component->projection_depth = value; component->dirty = true; }
                 });
 
             component_type["normal_fade"] = sol::property(
@@ -1074,7 +1074,7 @@ namespace dodoe {
                     return component ? Float(component->normal_fade) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->normal_fade = value; }
+                    if (auto* component = view.get()) { component->normal_fade = value; component->dirty = true; }
                 });
 
             component_type["edge_fade"] = sol::property(
@@ -1083,7 +1083,7 @@ namespace dodoe {
                     return component ? Float(component->edge_fade) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->edge_fade = value; }
+                    if (auto* component = view.get()) { component->edge_fade = value; component->dirty = true; }
                 });
 
             component_type["enabled"] = sol::property(
@@ -1092,7 +1092,7 @@ namespace dodoe {
                     return component ? Bool(component->enabled) : Bool{};
                 },
                 [](ComponentView& view, const Bool& value) {
-                    if (auto* component = view.get()) { component->enabled = value; }
+                    if (auto* component = view.get()) { component->enabled = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<DecalRendererComponent>::apply(component_type, lua);
@@ -1174,7 +1174,7 @@ namespace dodoe {
                     return component ? bool(component->visible) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->visible = value; }
+                    if (auto* component = view.get()) { component->visible = value; component->dirty = true; }
                 });
 
             component_type["cast_shadow"] = sol::property(
@@ -1183,7 +1183,7 @@ namespace dodoe {
                     return component ? bool(component->cast_shadow) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->cast_shadow = value; }
+                    if (auto* component = view.get()) { component->cast_shadow = value; component->dirty = true; }
                 });
 
             component_type["instance_bounds_extent"] = sol::property(
@@ -1192,7 +1192,7 @@ namespace dodoe {
                     return component ? Vector3f(component->instance_bounds_extent) : Vector3f{};
                 },
                 [](ComponentView& view, const Vector3f& value) {
-                    if (auto* component = view.get()) { component->instance_bounds_extent = value; }
+                    if (auto* component = view.get()) { component->instance_bounds_extent = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<FoliageRendererComponent>::apply(component_type, lua);
@@ -1208,7 +1208,7 @@ namespace dodoe {
                     return component ? int(component->child_count) : int{};
                 },
                 [](ComponentView& view, const int& value) {
-                    if (auto* component = view.get()) { component->child_count = value; }
+                    if (auto* component = view.get()) { component->child_count = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<HierarchyComponent>::apply(component_type, lua);
@@ -1270,7 +1270,7 @@ namespace dodoe {
                     return component ? Int32(component->section_index) : Int32{};
                 },
                 [](ComponentView& view, const Int32& value) {
-                    if (auto* component = view.get()) { component->section_index = value; }
+                    if (auto* component = view.get()) { component->section_index = value; component->dirty = true; }
                 });
 
             component_type["visible"] = sol::property(
@@ -1279,7 +1279,7 @@ namespace dodoe {
                     return component ? bool(component->visible) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->visible = value; }
+                    if (auto* component = view.get()) { component->visible = value; component->dirty = true; }
                 });
 
             component_type["cast_shadow"] = sol::property(
@@ -1288,7 +1288,7 @@ namespace dodoe {
                     return component ? bool(component->cast_shadow) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->cast_shadow = value; }
+                    if (auto* component = view.get()) { component->cast_shadow = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<InstancedMeshRendererComponent>::apply(component_type, lua);
@@ -1832,7 +1832,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             component_type["intensity"] = sol::property(
@@ -1841,7 +1841,7 @@ namespace dodoe {
                     return component ? float(component->intensity) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->intensity = value; }
+                    if (auto* component = view.get()) { component->intensity = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<DirectionalLightComponent>::apply(component_type, lua);
@@ -1857,7 +1857,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             component_type["intensity"] = sol::property(
@@ -1866,7 +1866,7 @@ namespace dodoe {
                     return component ? float(component->intensity) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->intensity = value; }
+                    if (auto* component = view.get()) { component->intensity = value; component->dirty = true; }
                 });
 
             component_type["radius"] = sol::property(
@@ -1875,7 +1875,7 @@ namespace dodoe {
                     return component ? float(component->radius) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->radius = value; }
+                    if (auto* component = view.get()) { component->radius = value; component->dirty = true; }
                 });
 
             component_type["range"] = sol::property(
@@ -1884,7 +1884,7 @@ namespace dodoe {
                     return component ? float(component->range) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->range = value; }
+                    if (auto* component = view.get()) { component->range = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<PointLightComponent>::apply(component_type, lua);
@@ -1900,7 +1900,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             component_type["intensity"] = sol::property(
@@ -1909,7 +1909,7 @@ namespace dodoe {
                     return component ? float(component->intensity) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->intensity = value; }
+                    if (auto* component = view.get()) { component->intensity = value; component->dirty = true; }
                 });
 
             component_type["radius"] = sol::property(
@@ -1918,7 +1918,7 @@ namespace dodoe {
                     return component ? float(component->radius) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->radius = value; }
+                    if (auto* component = view.get()) { component->radius = value; component->dirty = true; }
                 });
 
             component_type["range"] = sol::property(
@@ -1927,7 +1927,7 @@ namespace dodoe {
                     return component ? float(component->range) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->range = value; }
+                    if (auto* component = view.get()) { component->range = value; component->dirty = true; }
                 });
 
             component_type["inner_angle"] = sol::property(
@@ -1936,7 +1936,7 @@ namespace dodoe {
                     return component ? float(component->inner_angle) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->inner_angle = value; }
+                    if (auto* component = view.get()) { component->inner_angle = value; component->dirty = true; }
                 });
 
             component_type["outer_angle"] = sol::property(
@@ -1945,7 +1945,7 @@ namespace dodoe {
                     return component ? float(component->outer_angle) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->outer_angle = value; }
+                    if (auto* component = view.get()) { component->outer_angle = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<SpotLightComponent>::apply(component_type, lua);
@@ -1961,7 +1961,7 @@ namespace dodoe {
                     return component ? Vector2f(component->direction) : Vector2f{};
                 },
                 [](ComponentView& view, const Vector2f& value) {
-                    if (auto* component = view.get()) { component->direction = value; }
+                    if (auto* component = view.get()) { component->direction = value; component->dirty = true; }
                 });
 
             component_type["length"] = sol::property(
@@ -1970,7 +1970,7 @@ namespace dodoe {
                     return component ? Float(component->length) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->length = value; }
+                    if (auto* component = view.get()) { component->length = value; component->dirty = true; }
                 });
 
             component_type["thickness"] = sol::property(
@@ -1979,7 +1979,7 @@ namespace dodoe {
                     return component ? Float(component->thickness) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->thickness = value; }
+                    if (auto* component = view.get()) { component->thickness = value; component->dirty = true; }
                 });
 
             component_type["color"] = sol::property(
@@ -1988,7 +1988,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<LineRendererComponent>::apply(component_type, lua);
@@ -2092,7 +2092,7 @@ namespace dodoe {
                     return component ? Int32(component->section_index) : Int32{};
                 },
                 [](ComponentView& view, const Int32& value) {
-                    if (auto* component = view.get()) { component->section_index = value; }
+                    if (auto* component = view.get()) { component->section_index = value; component->dirty = true; }
                 });
 
             component_type["visible"] = sol::property(
@@ -2101,7 +2101,7 @@ namespace dodoe {
                     return component ? bool(component->visible) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->visible = value; }
+                    if (auto* component = view.get()) { component->visible = value; component->dirty = true; }
                 });
 
             component_type["cast_shadow"] = sol::property(
@@ -2110,7 +2110,7 @@ namespace dodoe {
                     return component ? bool(component->cast_shadow) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->cast_shadow = value; }
+                    if (auto* component = view.get()) { component->cast_shadow = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<MeshRendererComponent>::apply(component_type, lua);
@@ -2126,7 +2126,7 @@ namespace dodoe {
                     return component ? Bool(component->play_on_awake) : Bool{};
                 },
                 [](ComponentView& view, const Bool& value) {
-                    if (auto* component = view.get()) { component->play_on_awake = value; }
+                    if (auto* component = view.get()) { component->play_on_awake = value; component->dirty = true; }
                 });
 
             component_type["time_scale"] = sol::property(
@@ -2135,7 +2135,7 @@ namespace dodoe {
                     return component ? Float(component->time_scale) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->time_scale = value; }
+                    if (auto* component = view.get()) { component->time_scale = value; component->dirty = true; }
                 });
 
             component_type["seed"] = sol::property(
@@ -2144,7 +2144,7 @@ namespace dodoe {
                     return component ? UInt32(component->seed) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->seed = value; }
+                    if (auto* component = view.get()) { component->seed = value; component->dirty = true; }
                 });
 
             component_type["simulate_when_hidden"] = sol::property(
@@ -2153,7 +2153,7 @@ namespace dodoe {
                     return component ? Bool(component->simulate_when_hidden) : Bool{};
                 },
                 [](ComponentView& view, const Bool& value) {
-                    if (auto* component = view.get()) { component->simulate_when_hidden = value; }
+                    if (auto* component = view.get()) { component->simulate_when_hidden = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<ParticleEmitterComponent>::apply(component_type, lua);
@@ -2212,7 +2212,7 @@ namespace dodoe {
                     return component ? std::string(component->script_path) : std::string{};
                 },
                 [](ComponentView& view, const std::string& value) {
-                    if (auto* component = view.get()) { component->script_path = value; }
+                    if (auto* component = view.get()) { component->script_path = value; component->dirty = true; }
                 });
 
             component_type["enabled"] = sol::property(
@@ -2221,7 +2221,7 @@ namespace dodoe {
                     return component ? bool(component->enabled) : bool{};
                 },
                 [](ComponentView& view, const bool& value) {
-                    if (auto* component = view.get()) { component->enabled = value; }
+                    if (auto* component = view.get()) { component->enabled = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<PythonScriptComponent>::apply(component_type, lua);
@@ -2237,7 +2237,7 @@ namespace dodoe {
                     return component ? Vector2f(component->size) : Vector2f{};
                 },
                 [](ComponentView& view, const Vector2f& value) {
-                    if (auto* component = view.get()) { component->size = value; }
+                    if (auto* component = view.get()) { component->size = value; component->dirty = true; }
                 });
 
             component_type["color"] = sol::property(
@@ -2246,7 +2246,7 @@ namespace dodoe {
                     return component ? Color(component->color) : Color{};
                 },
                 [](ComponentView& view, const Color& value) {
-                    if (auto* component = view.get()) { component->color = value; }
+                    if (auto* component = view.get()) { component->color = value; component->dirty = true; }
                 });
 
             component_type["thickness"] = sol::property(
@@ -2255,7 +2255,7 @@ namespace dodoe {
                     return component ? Float(component->thickness) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->thickness = value; }
+                    if (auto* component = view.get()) { component->thickness = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<RectRendererComponent>::apply(component_type, lua);
@@ -2402,7 +2402,7 @@ namespace dodoe {
                     return component ? Float(component->intensity) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->intensity = value; }
+                    if (auto* component = view.get()) { component->intensity = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<SkyLightComponent>::apply(component_type, lua);
@@ -2524,7 +2524,7 @@ namespace dodoe {
                     return component ? float(component->depth) : float{};
                 },
                 [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->depth = value; }
+                    if (auto* component = view.get()) { component->depth = value; component->dirty = true; }
                 });
 
             component_type["color"] = sol::property(
@@ -2542,7 +2542,7 @@ namespace dodoe {
                     return component ? Int32(component->sorting_layer) : Int32{};
                 },
                 [](ComponentView& view, const Int32& value) {
-                    if (auto* component = view.get()) { component->sorting_layer = value; }
+                    if (auto* component = view.get()) { component->sorting_layer = value; component->dirty = true; }
                 });
 
             component_type["order_in_layer"] = sol::property(
@@ -2551,7 +2551,7 @@ namespace dodoe {
                     return component ? Int32(component->order_in_layer) : Int32{};
                 },
                 [](ComponentView& view, const Int32& value) {
-                    if (auto* component = view.get()) { component->order_in_layer = value; }
+                    if (auto* component = view.get()) { component->order_in_layer = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<SpriteRendererComponent>::apply(component_type, lua);
@@ -2671,7 +2671,7 @@ namespace dodoe {
                     return component ? UInt32(component->map_width) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->map_width = value; }
+                    if (auto* component = view.get()) { component->map_width = value; component->dirty = true; }
                 });
 
             component_type["map_height"] = sol::property(
@@ -2680,7 +2680,7 @@ namespace dodoe {
                     return component ? UInt32(component->map_height) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->map_height = value; }
+                    if (auto* component = view.get()) { component->map_height = value; component->dirty = true; }
                 });
 
             component_type["tile_width"] = sol::property(
@@ -2689,7 +2689,7 @@ namespace dodoe {
                     return component ? UInt32(component->tile_width) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->tile_width = value; }
+                    if (auto* component = view.get()) { component->tile_width = value; component->dirty = true; }
                 });
 
             component_type["tile_height"] = sol::property(
@@ -2698,7 +2698,7 @@ namespace dodoe {
                     return component ? UInt32(component->tile_height) : UInt32{};
                 },
                 [](ComponentView& view, const UInt32& value) {
-                    if (auto* component = view.get()) { component->tile_height = value; }
+                    if (auto* component = view.get()) { component->tile_height = value; component->dirty = true; }
                 });
 
             component_type["pixels_per_unit"] = sol::property(
@@ -2707,7 +2707,7 @@ namespace dodoe {
                     return component ? Float(component->getPixelsPerUnit()) : Float{};
                 },
                 [](ComponentView& view, const Float& value) {
-                    if (auto* component = view.get()) { component->pixels_per_unit = value; }
+                    if (auto* component = view.get()) { component->pixels_per_unit = value; component->dirty = true; }
                 });
 
             LuaComponentBindingCustomizer<TilemapComponent>::apply(component_type, lua);

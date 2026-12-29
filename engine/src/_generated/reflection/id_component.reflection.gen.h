@@ -23,9 +23,12 @@ public:
         if (json_context.is_object()) {
             if (json_context.contains("id")) {
                 dodoe::Serializer::read(json_context.at("id"), obj->id);
+                obj->dirty = true;
             }
             if (json_context.contains("name")) {
-                dodoe::Serializer::read(json_context.at("name"), obj->name);
+                auto value = obj->name;
+                dodoe::Serializer::read(json_context.at("name"), value);
+                obj->setName(value);
             }
         }
         return obj;
@@ -54,7 +57,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<IDComponent*>(instance)->id)>>;
-                    static_cast<IDComponent*>(instance)->id = *static_cast<FieldType*>(value);
+                    static_cast<IDComponent*>(instance)->id = *static_cast<FieldType*>(value); static_cast<IDComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<IDComponent*>(instance)->id);
@@ -66,6 +69,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::Struct; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("MarkDirty", "true");
                 }
             )
         );
@@ -74,7 +78,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<IDComponent*>(instance)->name)>>;
-                    static_cast<IDComponent*>(instance)->name = *static_cast<FieldType*>(value);
+                    static_cast<IDComponent*>(instance)->setName(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<IDComponent*>(instance)->name);
@@ -86,6 +90,7 @@ public:
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Setter", "setName");
                 }
             )
         );

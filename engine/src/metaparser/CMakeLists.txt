@@ -18,6 +18,7 @@ include_directories(${LLVM_INCLUDE_DIRS} ${CMAKE_CURRENT_SOURCE_DIR}/parser)
 # header files are superflous, but some IDEs (Visual Studio) don't include
 # them in the solution explorer without them being added to the list of sources
 add_executable(${TARGET_NAME} ${HEADERS} ${SOURCES})
+target_include_directories(${TARGET_NAME} PRIVATE "${ENGINE_ROOT_DIR}/external/json/single_include")
 
 #set_target_properties(meta_parser PROPERTIES FOLDER "generator" ) 
 

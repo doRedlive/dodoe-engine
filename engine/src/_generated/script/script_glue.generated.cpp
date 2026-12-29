@@ -56,18 +56,15 @@ static int native_AudioSourceComponent_clip_get(uint64_t uuid) {
 static void native_AudioSourceComponent_clip_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<AudioSourceComponent>(uuid)) {
     if (v == 0) {
-        c->clip = {};
-        c->dirty = true;
+        c->setClip({});
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->clip = PPtr<AudioClip>(static_cast<AudioClip*>(obj));
-        c->dirty = true;
+        c->setClip(PPtr<AudioClip>(static_cast<AudioClip*>(obj)));
         return;
     }
     DO_ERROR("AudioSourceComponent.clip: invalid object instance id {}", v);
-    c->clip = {};
-        c->dirty = true;
+    c->setClip({});
 } else if (TryBufferComponentWrite([uuid, v] { native_AudioSourceComponent_clip_set(uuid, v); })) {}
 }
 
@@ -100,7 +97,7 @@ static bool native_AudioSourceComponent_play_on_awake_get(uint64_t uuid) {
 }
 
 static void native_AudioSourceComponent_play_on_awake_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<AudioSourceComponent>(uuid)) c->play_on_awake = v; else if (TryBufferComponentWrite([uuid, v] { native_AudioSourceComponent_play_on_awake_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<AudioSourceComponent>(uuid)) { c->play_on_awake = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_AudioSourceComponent_play_on_awake_set(uuid, v); })) {}
 }
 
 static float native_AudioSourceComponent_spatial_blend_get(uint64_t uuid) {
@@ -239,7 +236,7 @@ static float native_CameraComponent_fov_get(uint64_t uuid) {
 }
 
 static void native_CameraComponent_fov_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->fov = v; else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_fov_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->fov = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_fov_set(uuid, v); })) {}
 }
 
 static float native_CameraComponent_near_plane_get(uint64_t uuid) {
@@ -247,7 +244,7 @@ static float native_CameraComponent_near_plane_get(uint64_t uuid) {
 }
 
 static void native_CameraComponent_near_plane_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->near_plane = v; else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_near_plane_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->near_plane = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_near_plane_set(uuid, v); })) {}
 }
 
 static float native_CameraComponent_far_plane_get(uint64_t uuid) {
@@ -255,7 +252,7 @@ static float native_CameraComponent_far_plane_get(uint64_t uuid) {
 }
 
 static void native_CameraComponent_far_plane_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->far_plane = v; else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_far_plane_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->far_plane = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_far_plane_set(uuid, v); })) {}
 }
 
 static float native_CameraComponent_aspect_ratio_get(uint64_t uuid) {
@@ -263,7 +260,7 @@ static float native_CameraComponent_aspect_ratio_get(uint64_t uuid) {
 }
 
 static void native_CameraComponent_aspect_ratio_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->aspect_ratio = v; else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_aspect_ratio_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->aspect_ratio = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_aspect_ratio_set(uuid, v); })) {}
 }
 
 static void native_CameraComponent_background_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -271,7 +268,7 @@ static void native_CameraComponent_background_get(uint64_t uuid, float* r, float
 }
 
 static void native_CameraComponent_background_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->background = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_CameraComponent_background_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->background = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_CameraComponent_background_set(uuid, r, g, b, a); })) {}
 }
 
 static void native_CapsuleColliderComponent_offset_get(uint64_t uuid, float* x, float* y, float* z) {
@@ -378,7 +375,7 @@ static float native_CircleRendererComponent_radius_get(uint64_t uuid) {
 }
 
 static void native_CircleRendererComponent_radius_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) c->radius = v; else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_radius_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) { c->radius = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_radius_set(uuid, v); })) {}
 }
 
 static void native_CircleRendererComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -386,7 +383,7 @@ static void native_CircleRendererComponent_color_get(uint64_t uuid, float* r, fl
 }
 
 static void native_CircleRendererComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_CircleRendererComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_CircleRendererComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static uint native_CircleRendererComponent_segments_get(uint64_t uuid) {
@@ -394,7 +391,7 @@ static uint native_CircleRendererComponent_segments_get(uint64_t uuid) {
 }
 
 static void native_CircleRendererComponent_segments_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) c->segments = v; else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_segments_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) { c->segments = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_segments_set(uuid, v); })) {}
 }
 
 static float native_CircleRendererComponent_thickness_get(uint64_t uuid) {
@@ -402,7 +399,7 @@ static float native_CircleRendererComponent_thickness_get(uint64_t uuid) {
 }
 
 static void native_CircleRendererComponent_thickness_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) c->thickness = v; else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_thickness_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<CircleRendererComponent>(uuid)) { c->thickness = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CircleRendererComponent_thickness_set(uuid, v); })) {}
 }
 
 static void native_BoxCollider2DComponent_offset_get(uint64_t uuid, float* x, float* y) {
@@ -930,18 +927,15 @@ static int native_DecalRendererComponent_texture_get(uint64_t uuid) {
 static void native_DecalRendererComponent_texture_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) {
     if (v == 0) {
-        c->texture = {};
-        c->dirty = true;
+        c->texture = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->texture = PPtr<Texture2D>(static_cast<Texture2D*>(obj));
-        c->dirty = true;
+        c->texture = PPtr<Texture2D>(static_cast<Texture2D*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("DecalRendererComponent.texture: invalid object instance id {}", v);
-    c->texture = {};
-        c->dirty = true;
+    c->texture = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_texture_set(uuid, v); })) {}
 }
 
@@ -950,7 +944,7 @@ static void native_DecalRendererComponent_tint_get(uint64_t uuid, float* x, floa
 }
 
 static void native_DecalRendererComponent_tint_set(uint64_t uuid, float x, float y, float z, float w) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->tint = {x, y, z, w}; else if (TryBufferComponentWrite([uuid, x, y, z, w] { native_DecalRendererComponent_tint_set(uuid, x, y, z, w); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->tint = {x, y, z, w}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, x, y, z, w] { native_DecalRendererComponent_tint_set(uuid, x, y, z, w); })) {}
 }
 
 static float native_DecalRendererComponent_opacity_get(uint64_t uuid) {
@@ -958,7 +952,7 @@ static float native_DecalRendererComponent_opacity_get(uint64_t uuid) {
 }
 
 static void native_DecalRendererComponent_opacity_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->opacity = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_opacity_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->opacity = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_opacity_set(uuid, v); })) {}
 }
 
 static float native_DecalRendererComponent_projection_depth_get(uint64_t uuid) {
@@ -966,7 +960,7 @@ static float native_DecalRendererComponent_projection_depth_get(uint64_t uuid) {
 }
 
 static void native_DecalRendererComponent_projection_depth_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->projection_depth = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_projection_depth_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->projection_depth = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_projection_depth_set(uuid, v); })) {}
 }
 
 static float native_DecalRendererComponent_normal_fade_get(uint64_t uuid) {
@@ -974,7 +968,7 @@ static float native_DecalRendererComponent_normal_fade_get(uint64_t uuid) {
 }
 
 static void native_DecalRendererComponent_normal_fade_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->normal_fade = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_normal_fade_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->normal_fade = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_normal_fade_set(uuid, v); })) {}
 }
 
 static float native_DecalRendererComponent_edge_fade_get(uint64_t uuid) {
@@ -982,7 +976,7 @@ static float native_DecalRendererComponent_edge_fade_get(uint64_t uuid) {
 }
 
 static void native_DecalRendererComponent_edge_fade_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->edge_fade = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_edge_fade_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->edge_fade = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_edge_fade_set(uuid, v); })) {}
 }
 
 static bool native_DecalRendererComponent_enabled_get(uint64_t uuid) {
@@ -990,7 +984,7 @@ static bool native_DecalRendererComponent_enabled_get(uint64_t uuid) {
 }
 
 static void native_DecalRendererComponent_enabled_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_enabled_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DecalRendererComponent>(uuid)) { c->enabled = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DecalRendererComponent_enabled_set(uuid, v); })) {}
 }
 
 static int native_FoliageRendererComponent_mesh_get(uint64_t uuid) {
@@ -1000,18 +994,15 @@ static int native_FoliageRendererComponent_mesh_get(uint64_t uuid) {
 static void native_FoliageRendererComponent_mesh_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) {
     if (v == 0) {
-        c->mesh = {};
-        c->dirty = true;
+        c->mesh = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj));
-        c->dirty = true;
+        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("FoliageRendererComponent.mesh: invalid object instance id {}", v);
-    c->mesh = {};
-        c->dirty = true;
+    c->mesh = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererComponent_mesh_set(uuid, v); })) {}
 }
 
@@ -1020,7 +1011,7 @@ static bool native_FoliageRendererComponent_visible_get(uint64_t uuid) {
 }
 
 static void native_FoliageRendererComponent_visible_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) c->visible = v; else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererComponent_visible_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) { c->visible = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererComponent_visible_set(uuid, v); })) {}
 }
 
 static bool native_FoliageRendererComponent_cast_shadow_get(uint64_t uuid) {
@@ -1028,7 +1019,7 @@ static bool native_FoliageRendererComponent_cast_shadow_get(uint64_t uuid) {
 }
 
 static void native_FoliageRendererComponent_cast_shadow_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) c->cast_shadow = v; else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererComponent_cast_shadow_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) { c->cast_shadow = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_FoliageRendererComponent_cast_shadow_set(uuid, v); })) {}
 }
 
 static void native_FoliageRendererComponent_instance_bounds_extent_get(uint64_t uuid, float* x, float* y, float* z) {
@@ -1036,7 +1027,7 @@ static void native_FoliageRendererComponent_instance_bounds_extent_get(uint64_t 
 }
 
 static void native_FoliageRendererComponent_instance_bounds_extent_set(uint64_t uuid, float x, float y, float z) {
-    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) c->instance_bounds_extent = {x, y, z}; else if (TryBufferComponentWrite([uuid, x, y, z] { native_FoliageRendererComponent_instance_bounds_extent_set(uuid, x, y, z); })) {}
+    if (auto* c = TryGetComponent<FoliageRendererComponent>(uuid)) { c->instance_bounds_extent = {x, y, z}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, x, y, z] { native_FoliageRendererComponent_instance_bounds_extent_set(uuid, x, y, z); })) {}
 }
 
 static uint64_t native_HierarchyComponent_parent_uuid_get(uint64_t uuid) {
@@ -1044,7 +1035,7 @@ static uint64_t native_HierarchyComponent_parent_uuid_get(uint64_t uuid) {
 }
 
 static void native_HierarchyComponent_parent_uuid_set(uint64_t uuid, uint64_t v) {
-    if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) c->parent_uuid = UUID(v); else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_parent_uuid_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) { c->parent_uuid = UUID(v); c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_parent_uuid_set(uuid, v); })) {}
 }
 
 static int native_HierarchyComponent_child_count_get(uint64_t uuid) {
@@ -1052,7 +1043,7 @@ static int native_HierarchyComponent_child_count_get(uint64_t uuid) {
 }
 
 static void native_HierarchyComponent_child_count_set(uint64_t uuid, int v) {
-    if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) c->child_count = v; else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_child_count_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<HierarchyComponent>(uuid)) { c->child_count = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_HierarchyComponent_child_count_set(uuid, v); })) {}
 }
 
 static int native_InstancedMeshRendererComponent_mesh_get(uint64_t uuid) {
@@ -1062,18 +1053,15 @@ static int native_InstancedMeshRendererComponent_mesh_get(uint64_t uuid) {
 static void native_InstancedMeshRendererComponent_mesh_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) {
     if (v == 0) {
-        c->mesh = {};
-        c->dirty = true;
+        c->mesh = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj));
-        c->dirty = true;
+        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("InstancedMeshRendererComponent.mesh: invalid object instance id {}", v);
-    c->mesh = {};
-        c->dirty = true;
+    c->mesh = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_mesh_set(uuid, v); })) {}
 }
 
@@ -1082,7 +1070,7 @@ static int native_InstancedMeshRendererComponent_section_index_get(uint64_t uuid
 }
 
 static void native_InstancedMeshRendererComponent_section_index_set(uint64_t uuid, int v) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->section_index = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_section_index_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) { c->section_index = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_section_index_set(uuid, v); })) {}
 }
 
 static bool native_InstancedMeshRendererComponent_visible_get(uint64_t uuid) {
@@ -1090,7 +1078,7 @@ static bool native_InstancedMeshRendererComponent_visible_get(uint64_t uuid) {
 }
 
 static void native_InstancedMeshRendererComponent_visible_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->visible = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_visible_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) { c->visible = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_visible_set(uuid, v); })) {}
 }
 
 static bool native_InstancedMeshRendererComponent_cast_shadow_get(uint64_t uuid) {
@@ -1098,7 +1086,7 @@ static bool native_InstancedMeshRendererComponent_cast_shadow_get(uint64_t uuid)
 }
 
 static void native_InstancedMeshRendererComponent_cast_shadow_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) c->cast_shadow = v; else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_cast_shadow_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<InstancedMeshRendererComponent>(uuid)) { c->cast_shadow = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_InstancedMeshRendererComponent_cast_shadow_set(uuid, v); })) {}
 }
 
 static uint64_t native_DistanceJoint2DComponent_target_entity_get(uint64_t uuid) {
@@ -1586,7 +1574,7 @@ static void native_DirectionalLightComponent_color_get(uint64_t uuid, float* r, 
 }
 
 static void native_DirectionalLightComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<DirectionalLightComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_DirectionalLightComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<DirectionalLightComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_DirectionalLightComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static float native_DirectionalLightComponent_intensity_get(uint64_t uuid) {
@@ -1594,7 +1582,7 @@ static float native_DirectionalLightComponent_intensity_get(uint64_t uuid) {
 }
 
 static void native_DirectionalLightComponent_intensity_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<DirectionalLightComponent>(uuid)) c->intensity = v; else if (TryBufferComponentWrite([uuid, v] { native_DirectionalLightComponent_intensity_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<DirectionalLightComponent>(uuid)) { c->intensity = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_DirectionalLightComponent_intensity_set(uuid, v); })) {}
 }
 
 static void native_PointLightComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -1602,7 +1590,7 @@ static void native_PointLightComponent_color_get(uint64_t uuid, float* r, float*
 }
 
 static void native_PointLightComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_PointLightComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_PointLightComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static float native_PointLightComponent_intensity_get(uint64_t uuid) {
@@ -1610,7 +1598,7 @@ static float native_PointLightComponent_intensity_get(uint64_t uuid) {
 }
 
 static void native_PointLightComponent_intensity_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) c->intensity = v; else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_intensity_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) { c->intensity = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_intensity_set(uuid, v); })) {}
 }
 
 static float native_PointLightComponent_radius_get(uint64_t uuid) {
@@ -1618,7 +1606,7 @@ static float native_PointLightComponent_radius_get(uint64_t uuid) {
 }
 
 static void native_PointLightComponent_radius_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) c->radius = v; else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_radius_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) { c->radius = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_radius_set(uuid, v); })) {}
 }
 
 static float native_PointLightComponent_range_get(uint64_t uuid) {
@@ -1626,7 +1614,7 @@ static float native_PointLightComponent_range_get(uint64_t uuid) {
 }
 
 static void native_PointLightComponent_range_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) c->range = v; else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_range_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<PointLightComponent>(uuid)) { c->range = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_PointLightComponent_range_set(uuid, v); })) {}
 }
 
 static void native_SpotLightComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -1634,7 +1622,7 @@ static void native_SpotLightComponent_color_get(uint64_t uuid, float* r, float* 
 }
 
 static void native_SpotLightComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_SpotLightComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_SpotLightComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static float native_SpotLightComponent_intensity_get(uint64_t uuid) {
@@ -1642,7 +1630,7 @@ static float native_SpotLightComponent_intensity_get(uint64_t uuid) {
 }
 
 static void native_SpotLightComponent_intensity_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->intensity = v; else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_intensity_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->intensity = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_intensity_set(uuid, v); })) {}
 }
 
 static float native_SpotLightComponent_radius_get(uint64_t uuid) {
@@ -1650,7 +1638,7 @@ static float native_SpotLightComponent_radius_get(uint64_t uuid) {
 }
 
 static void native_SpotLightComponent_radius_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->radius = v; else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_radius_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->radius = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_radius_set(uuid, v); })) {}
 }
 
 static float native_SpotLightComponent_range_get(uint64_t uuid) {
@@ -1658,7 +1646,7 @@ static float native_SpotLightComponent_range_get(uint64_t uuid) {
 }
 
 static void native_SpotLightComponent_range_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->range = v; else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_range_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->range = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_range_set(uuid, v); })) {}
 }
 
 static float native_SpotLightComponent_inner_angle_get(uint64_t uuid) {
@@ -1666,7 +1654,7 @@ static float native_SpotLightComponent_inner_angle_get(uint64_t uuid) {
 }
 
 static void native_SpotLightComponent_inner_angle_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->inner_angle = v; else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_inner_angle_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->inner_angle = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_inner_angle_set(uuid, v); })) {}
 }
 
 static float native_SpotLightComponent_outer_angle_get(uint64_t uuid) {
@@ -1674,7 +1662,7 @@ static float native_SpotLightComponent_outer_angle_get(uint64_t uuid) {
 }
 
 static void native_SpotLightComponent_outer_angle_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) c->outer_angle = v; else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_outer_angle_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpotLightComponent>(uuid)) { c->outer_angle = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpotLightComponent_outer_angle_set(uuid, v); })) {}
 }
 
 static void native_LineRendererComponent_direction_get(uint64_t uuid, float* x, float* y) {
@@ -1682,7 +1670,7 @@ static void native_LineRendererComponent_direction_get(uint64_t uuid, float* x, 
 }
 
 static void native_LineRendererComponent_direction_set(uint64_t uuid, float x, float y) {
-    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) c->direction = {x, y}; else if (TryBufferComponentWrite([uuid, x, y] { native_LineRendererComponent_direction_set(uuid, x, y); })) {}
+    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) { c->direction = {x, y}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, x, y] { native_LineRendererComponent_direction_set(uuid, x, y); })) {}
 }
 
 static float native_LineRendererComponent_length_get(uint64_t uuid) {
@@ -1690,7 +1678,7 @@ static float native_LineRendererComponent_length_get(uint64_t uuid) {
 }
 
 static void native_LineRendererComponent_length_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) c->length = v; else if (TryBufferComponentWrite([uuid, v] { native_LineRendererComponent_length_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) { c->length = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_LineRendererComponent_length_set(uuid, v); })) {}
 }
 
 static float native_LineRendererComponent_thickness_get(uint64_t uuid) {
@@ -1698,7 +1686,7 @@ static float native_LineRendererComponent_thickness_get(uint64_t uuid) {
 }
 
 static void native_LineRendererComponent_thickness_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) c->thickness = v; else if (TryBufferComponentWrite([uuid, v] { native_LineRendererComponent_thickness_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) { c->thickness = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_LineRendererComponent_thickness_set(uuid, v); })) {}
 }
 
 static void native_LineRendererComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -1706,7 +1694,7 @@ static void native_LineRendererComponent_color_get(uint64_t uuid, float* r, floa
 }
 
 static void native_LineRendererComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_LineRendererComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<LineRendererComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_LineRendererComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static int native_MeshColliderComponent_mesh_get(uint64_t uuid) {
@@ -1826,18 +1814,15 @@ static int native_MeshRendererComponent_mesh_get(uint64_t uuid) {
 static void native_MeshRendererComponent_mesh_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) {
     if (v == 0) {
-        c->mesh = {};
-        c->dirty = true;
+        c->mesh = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj));
-        c->dirty = true;
+        c->mesh = PPtr<Mesh>(static_cast<Mesh*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("MeshRendererComponent.mesh: invalid object instance id {}", v);
-    c->mesh = {};
-        c->dirty = true;
+    c->mesh = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_mesh_set(uuid, v); })) {}
 }
 
@@ -1846,7 +1831,7 @@ static int native_MeshRendererComponent_section_index_get(uint64_t uuid) {
 }
 
 static void native_MeshRendererComponent_section_index_set(uint64_t uuid, int v) {
-    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) c->section_index = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_section_index_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) { c->section_index = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_section_index_set(uuid, v); })) {}
 }
 
 static bool native_MeshRendererComponent_visible_get(uint64_t uuid) {
@@ -1854,7 +1839,7 @@ static bool native_MeshRendererComponent_visible_get(uint64_t uuid) {
 }
 
 static void native_MeshRendererComponent_visible_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) c->visible = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_visible_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) { c->visible = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_visible_set(uuid, v); })) {}
 }
 
 static bool native_MeshRendererComponent_cast_shadow_get(uint64_t uuid) {
@@ -1862,7 +1847,7 @@ static bool native_MeshRendererComponent_cast_shadow_get(uint64_t uuid) {
 }
 
 static void native_MeshRendererComponent_cast_shadow_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) c->cast_shadow = v; else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_cast_shadow_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<MeshRendererComponent>(uuid)) { c->cast_shadow = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_MeshRendererComponent_cast_shadow_set(uuid, v); })) {}
 }
 
 static int native_ParticleEmitterComponent_effect_get(uint64_t uuid) {
@@ -1872,18 +1857,15 @@ static int native_ParticleEmitterComponent_effect_get(uint64_t uuid) {
 static void native_ParticleEmitterComponent_effect_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) {
     if (v == 0) {
-        c->effect = {};
-        c->dirty = true;
+        c->effect = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->effect = PPtr<ParticleEffect>(static_cast<ParticleEffect*>(obj));
-        c->dirty = true;
+        c->effect = PPtr<ParticleEffect>(static_cast<ParticleEffect*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("ParticleEmitterComponent.effect: invalid object instance id {}", v);
-    c->effect = {};
-        c->dirty = true;
+    c->effect = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_effect_set(uuid, v); })) {}
 }
 
@@ -1892,7 +1874,7 @@ static bool native_ParticleEmitterComponent_play_on_awake_get(uint64_t uuid) {
 }
 
 static void native_ParticleEmitterComponent_play_on_awake_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->play_on_awake = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_play_on_awake_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) { c->play_on_awake = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_play_on_awake_set(uuid, v); })) {}
 }
 
 static float native_ParticleEmitterComponent_time_scale_get(uint64_t uuid) {
@@ -1900,7 +1882,7 @@ static float native_ParticleEmitterComponent_time_scale_get(uint64_t uuid) {
 }
 
 static void native_ParticleEmitterComponent_time_scale_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->time_scale = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_time_scale_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) { c->time_scale = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_time_scale_set(uuid, v); })) {}
 }
 
 static uint native_ParticleEmitterComponent_seed_get(uint64_t uuid) {
@@ -1908,7 +1890,7 @@ static uint native_ParticleEmitterComponent_seed_get(uint64_t uuid) {
 }
 
 static void native_ParticleEmitterComponent_seed_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->seed = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_seed_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) { c->seed = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_seed_set(uuid, v); })) {}
 }
 
 static bool native_ParticleEmitterComponent_simulate_when_hidden_get(uint64_t uuid) {
@@ -1916,7 +1898,7 @@ static bool native_ParticleEmitterComponent_simulate_when_hidden_get(uint64_t uu
 }
 
 static void native_ParticleEmitterComponent_simulate_when_hidden_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) c->simulate_when_hidden = v; else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_simulate_when_hidden_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<ParticleEmitterComponent>(uuid)) { c->simulate_when_hidden = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_ParticleEmitterComponent_simulate_when_hidden_set(uuid, v); })) {}
 }
 
 static int native_PrefabInstanceComponent_prefab_get(uint64_t uuid) {
@@ -1975,7 +1957,7 @@ static const char* native_PythonScriptComponent_script_path_get(uint64_t uuid) {
 }
 
 static void native_PythonScriptComponent_script_path_set(uint64_t uuid, const char* v) {
-    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) { if (v) c->script_path = v; } else if (TryBufferComponentWrite([uuid, _v = std::string(v ? v : "")] { native_PythonScriptComponent_script_path_set(uuid, _v.c_str()); })) {}
+    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) { if (v) { c->script_path = v; c->dirty = true; } } else if (TryBufferComponentWrite([uuid, _v = std::string(v ? v : "")] { native_PythonScriptComponent_script_path_set(uuid, _v.c_str()); })) {}
 }
 
 static bool native_PythonScriptComponent_enabled_get(uint64_t uuid) {
@@ -1983,7 +1965,7 @@ static bool native_PythonScriptComponent_enabled_get(uint64_t uuid) {
 }
 
 static void native_PythonScriptComponent_enabled_set(uint64_t uuid, bool v) {
-    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) c->enabled = v; else if (TryBufferComponentWrite([uuid, v] { native_PythonScriptComponent_enabled_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<PythonScriptComponent>(uuid)) { c->enabled = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_PythonScriptComponent_enabled_set(uuid, v); })) {}
 }
 
 static void native_RectRendererComponent_size_get(uint64_t uuid, float* x, float* y) {
@@ -1991,7 +1973,7 @@ static void native_RectRendererComponent_size_get(uint64_t uuid, float* x, float
 }
 
 static void native_RectRendererComponent_size_set(uint64_t uuid, float x, float y) {
-    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) c->size = {x, y}; else if (TryBufferComponentWrite([uuid, x, y] { native_RectRendererComponent_size_set(uuid, x, y); })) {}
+    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) { c->size = {x, y}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, x, y] { native_RectRendererComponent_size_set(uuid, x, y); })) {}
 }
 
 static void native_RectRendererComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -1999,7 +1981,7 @@ static void native_RectRendererComponent_color_get(uint64_t uuid, float* r, floa
 }
 
 static void native_RectRendererComponent_color_set(uint64_t uuid, float r, float g, float b, float a) {
-    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) c->color = {r, g, b, a}; else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_RectRendererComponent_color_set(uuid, r, g, b, a); })) {}
+    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) { c->color = {r, g, b, a}; c->dirty = true; } else if (TryBufferComponentWrite([uuid, r, g, b, a] { native_RectRendererComponent_color_set(uuid, r, g, b, a); })) {}
 }
 
 static float native_RectRendererComponent_thickness_get(uint64_t uuid) {
@@ -2007,7 +1989,7 @@ static float native_RectRendererComponent_thickness_get(uint64_t uuid) {
 }
 
 static void native_RectRendererComponent_thickness_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) c->thickness = v; else if (TryBufferComponentWrite([uuid, v] { native_RectRendererComponent_thickness_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<RectRendererComponent>(uuid)) { c->thickness = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_RectRendererComponent_thickness_set(uuid, v); })) {}
 }
 
 static float native_Rigidbody2DComponent_gravity_scale_get(uint64_t uuid) {
@@ -2121,18 +2103,15 @@ static int native_SkyLightComponent_cubemap_get(uint64_t uuid) {
 static void native_SkyLightComponent_cubemap_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<SkyLightComponent>(uuid)) {
     if (v == 0) {
-        c->cubemap = {};
-        c->dirty = true;
+        c->cubemap = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->cubemap = PPtr<TextureCubemap>(static_cast<TextureCubemap*>(obj));
-        c->dirty = true;
+        c->cubemap = PPtr<TextureCubemap>(static_cast<TextureCubemap*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("SkyLightComponent.cubemap: invalid object instance id {}", v);
-    c->cubemap = {};
-        c->dirty = true;
+    c->cubemap = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_SkyLightComponent_cubemap_set(uuid, v); })) {}
 }
 
@@ -2141,7 +2120,7 @@ static float native_SkyLightComponent_intensity_get(uint64_t uuid) {
 }
 
 static void native_SkyLightComponent_intensity_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SkyLightComponent>(uuid)) c->intensity = v; else if (TryBufferComponentWrite([uuid, v] { native_SkyLightComponent_intensity_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SkyLightComponent>(uuid)) { c->intensity = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SkyLightComponent_intensity_set(uuid, v); })) {}
 }
 
 static void native_SphereColliderComponent_offset_get(uint64_t uuid, float* x, float* y, float* z) {
@@ -2242,18 +2221,15 @@ static int native_SpriteRendererComponent_sprite_get(uint64_t uuid) {
 static void native_SpriteRendererComponent_sprite_set(uint64_t uuid, int v) {
     if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) {
     if (v == 0) {
-        c->sprite = {};
-        c->dirty = true;
+        c->sprite = {}; c->dirty = true;
         return;
     }
     if (auto* obj = Object::FindObjectFromInstanceID((InstanceID)v)) {
-        c->sprite = PPtr<Sprite>(static_cast<Sprite*>(obj));
-        c->dirty = true;
+        c->sprite = PPtr<Sprite>(static_cast<Sprite*>(obj)); c->dirty = true;
         return;
     }
     DO_ERROR("SpriteRendererComponent.sprite: invalid object instance id {}", v);
-    c->sprite = {};
-        c->dirty = true;
+    c->sprite = {}; c->dirty = true;
 } else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_sprite_set(uuid, v); })) {}
 }
 
@@ -2278,7 +2254,7 @@ static float native_SpriteRendererComponent_depth_get(uint64_t uuid) {
 }
 
 static void native_SpriteRendererComponent_depth_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->depth = v; else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_depth_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) { c->depth = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_depth_set(uuid, v); })) {}
 }
 
 static void native_SpriteRendererComponent_color_get(uint64_t uuid, float* r, float* g, float* b, float* a) {
@@ -2294,7 +2270,7 @@ static int native_SpriteRendererComponent_sorting_layer_get(uint64_t uuid) {
 }
 
 static void native_SpriteRendererComponent_sorting_layer_set(uint64_t uuid, int v) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->sorting_layer = v; else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_sorting_layer_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) { c->sorting_layer = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_sorting_layer_set(uuid, v); })) {}
 }
 
 static int native_SpriteRendererComponent_order_in_layer_get(uint64_t uuid) {
@@ -2302,7 +2278,7 @@ static int native_SpriteRendererComponent_order_in_layer_get(uint64_t uuid) {
 }
 
 static void native_SpriteRendererComponent_order_in_layer_set(uint64_t uuid, int v) {
-    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) c->order_in_layer = v; else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_order_in_layer_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<SpriteRendererComponent>(uuid)) { c->order_in_layer = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_SpriteRendererComponent_order_in_layer_set(uuid, v); })) {}
 }
 
 static const char* native_TagComponent_tag_get(uint64_t uuid) {
@@ -2390,7 +2366,7 @@ static uint native_TilemapComponent_map_width_get(uint64_t uuid) {
 }
 
 static void native_TilemapComponent_map_width_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) c->map_width = v; else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_map_width_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) { c->map_width = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_map_width_set(uuid, v); })) {}
 }
 
 static uint native_TilemapComponent_map_height_get(uint64_t uuid) {
@@ -2398,7 +2374,7 @@ static uint native_TilemapComponent_map_height_get(uint64_t uuid) {
 }
 
 static void native_TilemapComponent_map_height_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) c->map_height = v; else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_map_height_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) { c->map_height = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_map_height_set(uuid, v); })) {}
 }
 
 static uint native_TilemapComponent_tile_width_get(uint64_t uuid) {
@@ -2406,7 +2382,7 @@ static uint native_TilemapComponent_tile_width_get(uint64_t uuid) {
 }
 
 static void native_TilemapComponent_tile_width_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) c->tile_width = v; else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_tile_width_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) { c->tile_width = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_tile_width_set(uuid, v); })) {}
 }
 
 static uint native_TilemapComponent_tile_height_get(uint64_t uuid) {
@@ -2414,7 +2390,7 @@ static uint native_TilemapComponent_tile_height_get(uint64_t uuid) {
 }
 
 static void native_TilemapComponent_tile_height_set(uint64_t uuid, uint v) {
-    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) c->tile_height = v; else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_tile_height_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) { c->tile_height = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_tile_height_set(uuid, v); })) {}
 }
 
 static float native_TilemapComponent_pixels_per_unit_get(uint64_t uuid) {
@@ -2422,7 +2398,7 @@ static float native_TilemapComponent_pixels_per_unit_get(uint64_t uuid) {
 }
 
 static void native_TilemapComponent_pixels_per_unit_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) c->pixels_per_unit = v; else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_pixels_per_unit_set(uuid, v); })) {}
+    if (auto* c = TryGetComponent<TilemapComponent>(uuid)) { c->pixels_per_unit = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_TilemapComponent_pixels_per_unit_set(uuid, v); })) {}
 }
 
 static void native_TransformComponent_position_get(uint64_t uuid, float* x, float* y, float* z) {

@@ -22,7 +22,9 @@ public:
         auto* obj = new TagComponent();
         if (json_context.is_object()) {
             if (json_context.contains("tag")) {
-                dodoe::Serializer::read(json_context.at("tag"), obj->tag);
+                auto value = obj->tag;
+                dodoe::Serializer::read(json_context.at("tag"), value);
+                obj->setTag(value);
             }
         }
         return obj;
@@ -50,7 +52,7 @@ public:
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
                     using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<TagComponent*>(instance)->tag)>>;
-                    static_cast<TagComponent*>(instance)->tag = *static_cast<FieldType*>(value);
+                    static_cast<TagComponent*>(instance)->setTag(*static_cast<FieldType*>(value));
                 },
                 [](void* instance) -> void* {
                     return &(static_cast<TagComponent*>(instance)->tag);
@@ -61,7 +63,13 @@ public:
                 []() -> bool { return false; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::String; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "Tag");
+                    out.emplace_back("CSharpType", "string");
                     out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Setter", "setTag");
+                    out.emplace_back("Tooltip", "Changing the tag also updates its hash");
                 }
             )
         );

@@ -1,3 +1,4 @@
+#include "generator/field_schema.h"
 #include "common/precompiled.h"
 
 #include "generator/generator.h"
@@ -44,51 +45,6 @@ namespace Generator
         genClassMethodRenderData(class_temp, class_method_defines);
         class_def.set("class_method_defines", class_method_defines);
     }
-    static std::string mapFieldTypeToken(const std::string& type_name)
-    {
-        static const std::map<std::string, std::string> scalar_map = {
-            {"bool", "Bool"},
-            {"Bool", "Bool"},
-            {"int", "I32"},
-            {"int32_t", "I32"},
-            {"Int32", "I32"},
-            {"uint32_t", "U32"},
-            {"UInt32", "U32"},
-            {"float", "F32"},
-            {"Float", "F32"},
-            {"double", "F64"},
-            {"Double", "F64"},
-            {"String", "String"},
-            {"std::string", "String"},
-            {"Vector2f", "Vec2"},
-            {"Vector2i", "Vec2i"},
-            {"Vector3f", "Vec3"},
-            {"Vector3i", "Vec3i"},
-            {"Vector4f", "Vec4"},
-            {"Vector4i", "Vec4i"},
-            {"Color", "Color"},
-        };
-
-        if (type_name.rfind("std::vector<", 0) == 0)
-        {
-            return "Array";
-        }
-        if (type_name.rfind("PPtr<", 0) == 0)
-        {
-            return "Ptr";
-        }
-        if (g_enum_table.find(type_name) != g_enum_table.end())
-        {
-            return "Enum";
-        }
-        auto it = scalar_map.find(type_name);
-        if (it != scalar_map.end())
-        {
-            return it->second;
-        }
-        return "Struct";
-    }
-
     static std::string escapeStringLiteral(const std::string& input)
     {
         std::string out;
@@ -106,8 +62,6 @@ namespace Generator
 
     void GeneratorInterface::genClassFieldRenderData(std::shared_ptr<Class> class_temp, Mustache::data& feild_defs)
     {
-        static const std::string vector_prefix = "std::vector<";
-
         for (auto& field : class_temp->m_fields)
         {
             if (!field->shouldCompile())
@@ -116,21 +70,18 @@ namespace Generator
 
             filed_define.set("class_field_name", field->m_name);
             filed_define.set("class_field_type", field->m_type);
-            const bool is_transform = class_temp->getClassName() == "TransformComponent";
-            filed_define.set("class_field_transform", is_transform);
-            std::string setter_name = "set";
-            if (!field->m_name.empty()) {
-                setter_name.push_back(static_cast<char>(std::toupper(static_cast<unsigned char>(field->m_name.front()))));
-                setter_name += field->m_name.substr(1);
-            }
-            filed_define.set("class_field_setter_name", setter_name);
+            const auto descriptor = describeField(*field);
+            filed_define.set("field_setter", descriptor.setter);
+            filed_define.set("field_has_setter", !descriptor.setter.empty());
+            filed_define.set("field_mark_dirty", descriptor.markDirty);
+            filed_define.set("class_field_write", descriptor.write(
+                "static_cast<" + class_temp->getClassName() + "*>(instance)->", "*static_cast<FieldType*>(value)"));
             filed_define.set("class_field_display_name", field->m_display_name);
-            bool is_vector = field->m_type.find(vector_prefix) == 0;
-            filed_define.set("class_field_is_vector", is_vector);
-            filed_define.set("class_field_type_token", mapFieldTypeToken(field->m_type));
+            filed_define.set("class_field_is_vector", descriptor.reflectionType == "Array");
+            filed_define.set("class_field_type_token", descriptor.reflectionType);
 
             Mustache::data attr_defines(Mustache::data::type::list);
-            const auto& properties = field->getMetaData().getProperties();
+            const auto& properties = descriptor.attributes;
             std::vector<std::string> property_keys;
             property_keys.reserve(properties.size());
             for (const auto& [key, value] : properties)
