@@ -1,5 +1,7 @@
 dodoe_add_test(UnitTestMath LABEL unit TIMEOUT 60 SOURCES core/test_math.cpp)
 dodoe_add_test(UnitTestSaveStore LABEL unit TIMEOUT 60 SOURCES core/test_save_store.cpp)
+dodoe_add_test(UnitTestPluginCatalog LABEL unit TIMEOUT 60
+    SOURCES core/test_plugin_catalog.cpp core/test_plugin_sdk.cpp)
 dodoe_add_test(UnitTestCamera2D LABEL unit TIMEOUT 60 SOURCES core/test_camera_2d.cpp)
 dodoe_add_test(UnitTestObject LABEL unit TIMEOUT 60 SOURCES core/test_object.cpp)
 dodoe_add_test(UnitTestRenderGraph LABEL unit TIMEOUT 60 SOURCES render/test_render_graph.cpp)
