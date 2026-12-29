@@ -44,14 +44,14 @@ namespace dodoe {
     }
 
     void UIButton::setStateImage(ButtonState state, Texture2D* texture, Rect uv) {
-        auto& vis = m_visuals[static_cast<int>(state)];
+        auto& vis = m_visuals[static_cast<Size_t>(state)];
         vis.texture = texture;
         vis.uv_rect = uv;
     }
 
     void UIButton::setStateColor(ButtonState state, Color color) {
         m_has_state_colors = true;
-        auto& vis = m_visuals[static_cast<int>(state)];
+        auto& vis = m_visuals[static_cast<Size_t>(state)];
         vis.color = color;
         if (state == m_state) applyVisuals();
     }
@@ -92,7 +92,7 @@ namespace dodoe {
     }
 
     void UIButton::applyVisuals() {
-        auto& vis = m_visuals[static_cast<int>(m_state)];
+        auto& vis = m_visuals[static_cast<Size_t>(m_state)];
         if (m_icon) {
             m_icon->setTexture(vis.texture);
             m_icon->setUVRect(vis.uv_rect);

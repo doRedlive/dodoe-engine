@@ -38,7 +38,7 @@ bool HasKnownAssetExtension(const FsPath& path)
     static const UnorderedSet<String> kAdditionalExtensions = {
         ".jpg", ".jpeg", ".bmp", ".gif", ".tga", ".psd", ".hdr",
         ".fbx", ".gltf", ".glb", ".lua", ".py",
-        ".ogg", ".mp3", ".flac", ".ui",
+        ".ogg", ".mp3", ".flac", ".ui", ".otf", ".ttc",
     };
     const String extension = LowerExtension(path);
     return dodoe::IsKnownAssetExtension(extension)

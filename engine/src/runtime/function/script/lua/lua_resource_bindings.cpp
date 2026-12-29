@@ -15,6 +15,7 @@
 #include "runtime/function/render/pixel2d/tileset.h"
 #include "runtime/function/render/texture/texture.h"
 #include "runtime/function/ui/ui_document.h"
+#include "runtime/function/ui/text/font.h"
 #include "runtime/function/world/prefab.h"
 #include "runtime/resource/file/file_id.h"
 #include "runtime/resource/resource_manager.h"
@@ -193,6 +194,7 @@ namespace dodoe {
         RegisterResourceType<Tileset>(lua, manager_type, "Tileset", "loadTileset");
         RegisterResourceType<Prefab>(lua, manager_type, "Prefab", "loadPrefab");
         RegisterResourceType<UIDocument>(lua, manager_type, "UIDocument", "loadUIDocument");
+        RegisterResourceType<Font>(lua, manager_type, "Font", "loadFont");
         dodoe_api.set_function("getResourceManager", [lua]() -> sol::object {
             return sol::make_object(lua, LuaResourceManagerHandle{&ResourceManager::Self()});
         });

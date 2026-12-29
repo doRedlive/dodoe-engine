@@ -1,8 +1,8 @@
 // do@Redlive
 
-#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
-
 #pragma once
+
+#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
 
 #include "dopch.h"
 
@@ -45,6 +45,15 @@ namespace dodoe {
     };
 
     class ImGuiBuilder {
+        static inline Bool s_glfwBackendInit = false;
+        static inline ImGuiContext* s_context = nullptr;
+        static inline ImGuiRenderPacket s_packet{};
+        static inline const ImGuiRenderPacket* s_active_packet = nullptr;
+        static inline ImGuiRenderPacket s_empty_packet{};
+        static inline Bool s_viewports_enabled = false;
+        static inline Scope<ImGuiDrawRenderer> s_viewport_renderer{nullptr};
+        static inline DynamicArray<ImGuiViewportPacket> s_viewport_packets{};
+
     public:
         static void SetupImGui(GLFWwindow* window);
         static void PrepareImGui();
@@ -63,24 +72,16 @@ namespace dodoe {
         static void UnregisterTexture(ImTextureID id);
         static GfxTextureHandle ResolveTexture(ImTextureID id);
 
-        static ImGuiContext* GetContext() { return s_context; }
-        static const ImGuiRenderPacket& GetRenderPacket() { return s_active_packet ? *s_active_packet : s_empty_packet; }
+        [[nodiscard]] static ImGuiContext* GetContext() { return s_context; }
+        [[nodiscard]] static const ImGuiRenderPacket& GetRenderPacket() {
+            return s_active_packet ? *s_active_packet : s_empty_packet;
+        }
         static void SetActiveRenderPacket(const ImGuiRenderPacket* packet) { s_active_packet = packet; }
-        static ImGuiRenderPacket TakeRenderPacket() { return std::move(s_packet); }
-        static Bool GetViewportsEnabled() { return s_viewports_enabled; }
-        static DynamicArray<ImGuiViewportPacket> TakeViewportPackets();
-
-    private:
-        static inline Bool s_glfwBackendInit = false;
-        static inline ImGuiContext* s_context = nullptr;
-        static inline ImGuiRenderPacket s_packet{};
-        static inline const ImGuiRenderPacket* s_active_packet = nullptr;
-        static inline ImGuiRenderPacket s_empty_packet{};
-        static inline Bool s_viewports_enabled = false;
-        static inline Scope<ImGuiDrawRenderer> s_viewport_renderer{nullptr};
-        static inline DynamicArray<ImGuiViewportPacket> s_viewport_packets{};
+        [[nodiscard]] static ImGuiRenderPacket TakeRenderPacket() { return std::move(s_packet); }
+        [[nodiscard]] static Bool GetViewportsEnabled() { return s_viewports_enabled; }
+        [[nodiscard]] static DynamicArray<ImGuiViewportPacket> TakeViewportPackets();
     };
 
 } // namespace dodoe
 
-#endif // DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

@@ -102,7 +102,8 @@ public:
         auto preview = doc;
         auto strip = [&](auto&& self, Json& node) -> void {
             auto clear = [](Json& values) {
-                for (auto key : {"texture", "backgroundImage", "background_image", "background_texture"})
+                for (auto key : {"texture", "backgroundImage", "background_image", "background_texture",
+                                 "fontPath", "font_path", "font"})
                     values.erase(key);
             };
             clear(node);
@@ -465,7 +466,7 @@ void UIDocumentEditor::inspect() {
         form->addRow(new QLabel(tr("Events")));
         const auto methods = controllerMethods(module, m_assets);
         const auto events = node.value("events", Json::object());
-        for (const auto* event : dodoe::ui_document::Events) {
+        for (const auto* event : dodoe::ui_document::kEvents) {
             if (QString(event) == "onValueChanged" && type != "Button") continue;
             const auto listeners = events.value(event, Json::array());
             for (size_t i = 0; i <= listeners.size(); ++i) {

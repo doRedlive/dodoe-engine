@@ -24,11 +24,13 @@
 #include "runtime/function/render/render_service/shared_render_service.h"
 #include "runtime/core/context/system_context.h"
 #include "runtime/function/ui/ui_document.h"
+#include "runtime/function/ui/text/font.h"
 #include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/types/audio_clip_asset.h"
 #include "runtime/resource/asset/types/anim2d_clip_asset.h"
 #include "runtime/resource/asset/types/animator_controller_asset.h"
 #include "runtime/resource/asset/types/cubemap_asset.h"
+#include "runtime/resource/asset/types/font_asset.h"
 #include "runtime/resource/asset/types/material_asset.h"
 #include "runtime/resource/asset/types/mesh_asset.h"
 #include "runtime/resource/asset/types/prefab_asset.h"
@@ -130,6 +132,7 @@ namespace dodoe {
                 case ResourceKind::UIDocument: loaded_handle = load.template operator()<UIDocument>(); break;
                 case ResourceKind::ParticleEffect: loaded_handle = load.template operator()<ParticleEffect>(); break;
                 case ResourceKind::PhysicsMaterial: loaded_handle = load.template operator()<PhysicsMaterial>(); break;
+                case ResourceKind::Font: loaded_handle = load.template operator()<Font>(); break;
             }
             if (request.by_path && loaded_handle.isAssigned()) publishLoadedPath(request.path, loaded_handle);
         }
@@ -150,6 +153,7 @@ namespace dodoe {
             {"PPtr<TextureCubemap>", &ResolvePPtrReference<TextureCubemap>},
             {"PPtr<Tileset>", &ResolvePPtrReference<Tileset>},
             {"PPtr<UIDocument>", &ResolvePPtrReference<UIDocument>},
+            {"PPtr<Font>", &ResolvePPtrReference<Font>},
             {"DynamicArray<PPtr<Material>>", &ResolvePPtrArrayReference<Material>},
             {"DynamicArray<PPtr<Tileset>>", &ResolvePPtrArrayReference<Tileset>}
         };
@@ -214,6 +218,7 @@ namespace dodoe {
         Tileset::Shutdown();
         Prefab::Shutdown();
         UIDocument::Shutdown();
+        Font::Shutdown();
         ParticleEffect::Shutdown();
         {
             std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
@@ -340,12 +345,20 @@ namespace dodoe {
         if (!controller) {
             return nullptr;
         }
-        for (Size_t i = 0; i < controller->getStateCount(); ++i) {
-            const AnimatorClipRef& clip_ref = controller->getState(i).clip;
+        const auto preload_clip = [this](const AnimatorClipRef& clip_ref) {
             if (clip_ref.type == AnimatorClipType::Clip2D && clip_ref.clip_2d.getObjectID().isValid()) {
                 (void)loadSync<Anim2DClip>(clip_ref.clip_2d.getObjectID());
             } else if (clip_ref.type == AnimatorClipType::Clip3D && clip_ref.clip_3d.getObjectID().isValid()) {
                 (void)loadSync<AnimClip>(clip_ref.clip_3d.getObjectID());
+            }
+        };
+        for (Size_t i = 0; i < controller->getStateCount(); ++i) {
+            const AnimatorState& state = controller->getState(i);
+            preload_clip(state.clip);
+            if (state.use_blend_tree) {
+                for (const AnimatorBlendTreeChild& child : state.blend_tree.children) {
+                    preload_clip(child.clip);
+                }
             }
         }
         return controller;
@@ -397,6 +410,17 @@ namespace dodoe {
             return nullptr;
         }
         return texture_manager->createTextureCubemap(id, *asset);
+    }
+
+    Font* ResourceManager::loadFont(const ObjectID& id) {
+        if (!m_asset_manager) {
+            return nullptr;
+        }
+        FontAsset* asset = m_asset_manager->loadAssetSync<FontAsset>(id.asset_id);
+        if (!asset) {
+            return nullptr;
+        }
+        return Font::Create(id, *asset);
     }
 
     UIDocument* ResourceManager::loadUIDocument(const ObjectID& id) {

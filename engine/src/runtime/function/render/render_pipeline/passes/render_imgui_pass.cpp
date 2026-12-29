@@ -95,7 +95,7 @@ namespace dodoe {
                             pass_builder.read(pass_builder.importTexture(texture, "ImGuiTexture"));
                     }
                 }
-                const auto constants = ImGuiDrawRenderer::makeViewportConstants(packet);
+                const auto constants = ImGuiDrawRenderer::MakeViewportConstants(packet);
                 pass_builder.uploadBuffer(parameters.imgui_cb, &constants, sizeof(constants));
                 pass_builder.readBuffer(parameters.imgui_cb, RenderGraphBufferUsage::Constant);
                 if (vertex_offset) pass_builder.readBuffer(parameters.vertex_buffer, RenderGraphBufferUsage::Vertex);

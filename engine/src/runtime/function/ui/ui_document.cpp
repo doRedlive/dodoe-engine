@@ -36,4 +36,4 @@ namespace dodoe {
         s_ui_document_cache.clear();
     }
 
-} // dodoe
+} // namespace dodoe

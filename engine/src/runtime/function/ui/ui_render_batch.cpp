@@ -72,13 +72,13 @@ namespace dodoe {
         m_infos.push_back(std::move(info));
     }
 
-    void UIRenderBatch::addGlyph(const ui_text::Glyph& glyph, int font_size, Vector2f origin,
-                                 UInt32 color, float depth) {
+    void UIRenderBatch::addGlyph(const ui_text::Glyph& glyph, Int font_size, Vector2f origin,
+                                 UInt32 color, Float depth) {
         // Keep advances in logical units. Only the sampled bitmap depends on the display DPI.
-        const int pixels = std::clamp(int(std::round(font_size * m_canvas_scale.y)), 1, 512);
+        const Int pixels = std::clamp(static_cast<Int>(std::round(font_size * m_canvas_scale.y)), 1, 512);
         const auto entry = m_font_atlas.lookup(glyph, pixels);
         if (!entry) return;
-        const float logical_per_pixel = float(font_size) / pixels;
+        const Float logical_per_pixel = static_cast<Float>(font_size) / static_cast<Float>(pixels);
         UISceneInfo info;
         info.setPosition(origin + entry->offset * logical_per_pixel);
         info.setSize(entry->size * logical_per_pixel);

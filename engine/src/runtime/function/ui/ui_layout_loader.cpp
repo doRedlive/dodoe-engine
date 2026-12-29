@@ -18,7 +18,7 @@
 
 namespace dodoe {
 
-    const Json* UILayoutLoader::findProperty(const Json& node, const char* key, const char* legacy_key) {
+    const Json* UILayoutLoader::FindProperty(const Json& node, const char* key, const char* legacy_key) {
         if (node.contains("props") && node["props"].is_object()) {
             const Json& props = node["props"];
             if (props.contains(key)) return &props[key];
@@ -29,7 +29,7 @@ namespace dodoe {
         return nullptr;
     }
 
-    Texture2D* UILayoutLoader::loadTextureAsset(const Json& reference) {
+    Texture2D* UILayoutLoader::LoadTextureAsset(const Json& reference) {
         ResourceManager& resources = ResourceManager::Self();
 
         if (reference.is_object() && reference.contains("assetId") && reference["assetId"].is_string()) {
@@ -54,7 +54,7 @@ namespace dodoe {
     }
 
     Scope<UIElement> UILayoutLoader::LoadFromJson(const Json& json, UIPresetManager* preset_manager) {
-        if (auto error = ui_document::validate(json); !error.empty()) {
+        if (auto error = ui_document::Validate(json); !error.empty()) {
             DO_ERROR("UILayoutLoader: {}", error);
             return nullptr;
         }
@@ -119,15 +119,15 @@ namespace dodoe {
             element->setDepth(node["depth"].get<Float>());
         }
 
-        if (const auto* visible = findProperty(node, "visible")) element->setVisible(visible->get<Bool>());
+        if (const auto* visible = FindProperty(node, "visible")) element->setVisible(visible->get<Bool>());
         if (auto* interactive = dynamic_cast<UIInteractive*>(element.get())) {
-            if (const auto* enabled = findProperty(node, "interactable")) interactive->setInteractable(enabled->get<Bool>());
-            if (const auto* target = findProperty(node, "raycastTarget", "raycast_target"); target && target->is_boolean())
+            if (const auto* enabled = FindProperty(node, "interactable")) interactive->setInteractable(enabled->get<Bool>());
+            if (const auto* target = FindProperty(node, "raycastTarget", "raycast_target"); target && target->is_boolean())
                 interactive->setRaycastTarget(target->get<Bool>());
         }
 
         if (auto* panel = dynamic_cast<UIPanel*>(element.get())) {
-            const Json* background_color = findProperty(node, "backgroundColor", "background_color");
+            const Json* background_color = FindProperty(node, "backgroundColor", "background_color");
             if (background_color && background_color->is_array() && background_color->size() >= 4) {
                 panel->setBackgroundColor(Color(
                     (*background_color)[0].get<Float>(), (*background_color)[1].get<Float>(),
@@ -136,17 +136,17 @@ namespace dodoe {
             if (node.contains("clip_children")) {
                 panel->setClipChildren(node["clip_children"].get<Bool>());
             }
-            const Json* background_image = findProperty(node, "backgroundImage", "background_image");
-            if (!background_image) background_image = findProperty(node, "background_texture");
+            const Json* background_image = FindProperty(node, "backgroundImage", "background_image");
+            if (!background_image) background_image = FindProperty(node, "background_texture");
             if (background_image) {
-                if (Texture2D* texture = loadTextureAsset(*background_image)) {
+                if (Texture2D* texture = LoadTextureAsset(*background_image)) {
                     panel->setBackgroundImage(texture);
                 } else {
                     panel->setBackgroundColor(Color::white());
                     DO_WARN("UILayoutLoader: panel background texture could not be loaded; using white fallback");
                 }
             }
-            const Json* nine_slice = findProperty(node, "nineSlice", "nine_slice");
+            const Json* nine_slice = FindProperty(node, "nineSlice", "nine_slice");
             if (nine_slice && nine_slice->is_number()) {
                 const Float margin = nine_slice->get<Float>();
                 panel->setNineSlice({margin, margin, margin, margin});
@@ -157,27 +157,41 @@ namespace dodoe {
             }
         }
 
-        const Json* font = findProperty(node, "fontPath", "font_path");
-        if (!font) font = findProperty(node, "font");
-        if (font && font->is_object()) font = findProperty(*font, "asset");
+        const Json* font = FindProperty(node, "fontPath", "font_path");
+        if (!font) font = FindProperty(node, "font");
+        if (font && font->is_object()) {
+            if (const Json* asset = FindProperty(*font, "asset")) font = asset;
+        }
+        auto apply_font = [](UILabel* label, const Json* reference) {
+            if (!label || !reference) return;
+            if (reference->is_object() && reference->contains("assetId") &&
+                (*reference)["assetId"].is_string()) {
+                const UUID asset_id = UUID::FromString((*reference)["assetId"].get<String>());
+                if (asset_id.isValid()) {
+                    label->setFontAsset(ObjectID{asset_id, 0});
+                    return;
+                }
+            }
+            if (reference->is_string()) label->setFontPath(reference->get<String>());
+        };
         if (auto* label = dynamic_cast<UILabel*>(element.get())) {
-            if (font && font->is_string()) label->setFontPath(font->get<String>());
-            if (const Json* text = findProperty(node, "text")) {
+            apply_font(label, font);
+            if (const Json* text = FindProperty(node, "text")) {
                 if (text->is_string()) label->setText(text->get<String>());
             }
-            if (const Json* font_size = findProperty(node, "fontSize", "font_size")) {
+            if (const Json* font_size = FindProperty(node, "fontSize", "font_size")) {
                 if (font_size->is_number_integer()) label->setFontSize(font_size->get<Int>());
             }
-            if (const Json* line_spacing = findProperty(node, "lineSpacing", "line_spacing")) {
+            if (const Json* line_spacing = FindProperty(node, "lineSpacing", "line_spacing")) {
                 if (line_spacing->is_number()) label->setLineSpacing(line_spacing->get<Float>());
             }
-            const Json* color = findProperty(node, "color");
+            const Json* color = FindProperty(node, "color");
             if (color && color->is_array() && color->size() >= 4) {
                 label->setColor(Color(
                     (*color)[0].get<Float>(), (*color)[1].get<Float>(),
                     (*color)[2].get<Float>(), (*color)[3].get<Float>()));
             }
-            if (const Json* alignment = findProperty(node, "alignment")) {
+            if (const Json* alignment = FindProperty(node, "alignment")) {
                 if (alignment->is_string()) {
                     const String align = alignment->get<String>();
                     if (align == "UpperLeft") label->setTextAlignment(TextAnchor::UpperLeft);
@@ -194,18 +208,18 @@ namespace dodoe {
         }
 
         if (auto* image = dynamic_cast<UIImage*>(element.get())) {
-            const Json* uv_rect = findProperty(node, "uvRect", "uv_rect");
+            const Json* uv_rect = FindProperty(node, "uvRect", "uv_rect");
             if (uv_rect && uv_rect->is_array() && uv_rect->size() == 4) {
                 image->setUVRect(Rect(
                     (*uv_rect)[0].get<Float>(), (*uv_rect)[1].get<Float>(),
                     (*uv_rect)[2].get<Float>(), (*uv_rect)[3].get<Float>()));
             }
-            const Json* preserve_aspect = findProperty(node, "preserveAspect", "preserve_aspect");
+            const Json* preserve_aspect = FindProperty(node, "preserveAspect", "preserve_aspect");
             if (preserve_aspect && preserve_aspect->is_boolean()) {
                 image->setPreserveAspect(preserve_aspect->get<Bool>());
             }
-            if (const Json* texture_ref = findProperty(node, "texture")) {
-                if (Texture2D* texture = loadTextureAsset(*texture_ref)) {
+            if (const Json* texture_ref = FindProperty(node, "texture")) {
+                if (Texture2D* texture = LoadTextureAsset(*texture_ref)) {
                     image->setTexture(texture);
                 } else {
                     DO_WARN("UILayoutLoader: image texture could not be loaded; using white fallback");
@@ -214,9 +228,9 @@ namespace dodoe {
         }
 
         if (auto* button = dynamic_cast<UIButton*>(element.get())) {
-            if (auto* toggle = findProperty(node, "toggle")) button->setToggle(toggle->get<Bool>());
-            if (auto* checked = findProperty(node, "checked")) button->setChecked(checked->get<Bool>(), false);
-            if (auto* bg = findProperty(node, "backgroundColor", "background_color"); bg && bg->is_array() && bg->size() == 4)
+            if (auto* toggle = FindProperty(node, "toggle")) button->setToggle(toggle->get<Bool>());
+            if (auto* checked = FindProperty(node, "checked")) button->setChecked(checked->get<Bool>(), false);
+            if (auto* bg = FindProperty(node, "backgroundColor", "background_color"); bg && bg->is_array() && bg->size() == 4)
                 button->setBackgroundColor(Color((*bg)[0].get<Float>(), (*bg)[1].get<Float>(),
                                                  (*bg)[2].get<Float>(), (*bg)[3].get<Float>()));
             if (node.contains("preset_id") && preset_manager) {
@@ -264,11 +278,11 @@ namespace dodoe {
         }
 
         if (auto* button = dynamic_cast<UIButton*>(element.get())) {
-            if (const auto* text = findProperty(node, "label"); text && text->is_string())
+            if (const auto* text = FindProperty(node, "label"); text && text->is_string())
                 button->setLabel(text->get<String>());
-            if (font && font->is_string())
-                button->ensureLabel()->setFontPath(font->get<String>());
-            if (const auto* size = findProperty(node, "fontSize", "font_size"); size && size->is_number_integer())
+            if (font)
+                apply_font(button->ensureLabel(), font);
+            if (const auto* size = FindProperty(node, "fontSize", "font_size"); size && size->is_number_integer())
                 button->ensureLabel()->setFontSize(size->get<Int>());
         }
         return element;

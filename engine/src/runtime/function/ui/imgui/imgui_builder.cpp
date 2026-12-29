@@ -55,8 +55,8 @@ namespace dodoe {
 
         // Build font atlas early to satisfy atlas->TexIsBuilt assertion
         // when running without a dedicated renderer backend
-        unsigned char* font_pixels = nullptr;
-        int font_width = 0, font_height = 0;
+        UInt8* font_pixels = nullptr;
+        Int font_width = 0, font_height = 0;
         io.Fonts->GetTexDataAsRGBA32(&font_pixels, &font_width, &font_height);
 
         if (!window) return;  // Host mode: no GLFW window, skip backend init
@@ -85,8 +85,8 @@ namespace dodoe {
             auto& io = ImGui::GetIO();
             auto* window = Application::Self().context().getWindowManager()->getWindow();
             if (window) {
-                io.DisplaySize = ImVec2(static_cast<float>(window->getWidth()),
-                                        static_cast<float>(window->getHeight()));
+                io.DisplaySize = ImVec2(static_cast<Float>(window->getWidth()),
+                                        static_cast<Float>(window->getHeight()));
                 io.DeltaTime = Application::Self().context().getTimeSystem()->getDeltaTime();
             }
         }
@@ -170,7 +170,7 @@ namespace dodoe {
         out_packet.display_size = Vector2f(draw_data->DisplaySize.x, draw_data->DisplaySize.y);
 
         out_packet.lists.resize(draw_data->CmdListsCount);
-        for (int n = 0; n < draw_data->CmdListsCount; ++n) {
+        for (Int n = 0; n < draw_data->CmdListsCount; ++n) {
             const auto* draw_list = draw_data->CmdLists[n];
             ImGuiRenderList& dst = out_packet.lists[n];
 
@@ -186,7 +186,7 @@ namespace dodoe {
             }
 
             dst.commands.resize(draw_list->CmdBuffer.Size);
-            for (int i = 0; i < draw_list->CmdBuffer.Size; ++i) {
+            for (Int i = 0; i < draw_list->CmdBuffer.Size; ++i) {
                 const auto& src = draw_list->CmdBuffer[i];
                 ImGuiRenderCmd& cmd = dst.commands[i];
                 cmd.clip_rect = Vector4f(src.ClipRect.x, src.ClipRect.y, src.ClipRect.z, src.ClipRect.w);
@@ -215,6 +215,6 @@ namespace dodoe {
         s_context = nullptr;
     }
 
-} // dodoe
+} // namespace dodoe
 
-#endif//DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

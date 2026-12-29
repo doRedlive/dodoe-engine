@@ -29,7 +29,7 @@ namespace dodoe {
         , m_font_binding_set_cb(std::move(font_binding_set_cb)) {
     }
 
-    ImGuiViewportConstants ImGuiDrawRenderer::makeViewportConstants(const ImGuiRenderPacket& packet) {
+    ImGuiViewportConstants ImGuiDrawRenderer::MakeViewportConstants(const ImGuiRenderPacket& packet) {
         ImGuiViewportConstants constants{};
         constants.inv_display_size[0] = 1.0f / std::max(packet.display_size.x, 1.0f);
         constants.inv_display_size[1] = 1.0f / std::max(packet.display_size.y, 1.0f);
@@ -159,7 +159,7 @@ namespace dodoe {
         }
 
         if (!buffers_uploaded) {
-            const auto constants = makeViewportConstants(packet);
+            const auto constants = MakeViewportConstants(packet);
             command_list.setBufferState(constant_buffer, GfxResourceStates::CopyDest);
             command_list.commitBarriers();
             command_list.writeBuffer(constant_buffer, constants);
@@ -232,4 +232,4 @@ namespace dodoe {
 
 } // namespace dodoe
 
-#endif // DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

@@ -19,12 +19,12 @@ namespace dodoe {
     public:
         void setRoot(UIElement* root);
         void forgetSubtree(UIElement* root);
-        [[nodiscard]] bool isPointerOverUI() const { return m_hovered || m_pressed; }
+        [[nodiscard]] Bool isPointerOverUI() const { return m_hovered || m_pressed; }
 
-        Bool processMouseMove(Vector2f screen_pos);
-        Bool processMouseDown(Vector2f screen_pos);
-        Bool processMouseUp(Vector2f screen_pos);
-        Bool processScroll(Vector2f screen_pos, Float delta);
+        [[nodiscard]] Bool processMouseMove(Vector2f screen_pos);
+        [[nodiscard]] Bool processMouseDown(Vector2f screen_pos);
+        [[nodiscard]] Bool processMouseUp(Vector2f screen_pos);
+        [[nodiscard]] Bool processScroll(Vector2f screen_pos, Float delta);
 
     private:
         [[nodiscard]] UIInteractive* hitTest(UIElement* element, Vector2f screen_pos) const;

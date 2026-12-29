@@ -12,7 +12,7 @@ namespace dodoe {
     class DODOE_API UIElement {
     private:
         identifier m_id{0};
-        std::shared_ptr<int> m_lifetime;
+        Ref<Int> m_lifetime;
         UIElement* m_parent{nullptr};
         DynamicArray<Scope<UIElement>> m_children;
 
@@ -36,8 +36,8 @@ namespace dodoe {
         virtual ~UIElement() = default;
 
         // Non-owning script views must expire when the layout or this subtree is removed.
-        std::weak_ptr<int> lifetime() {
-            if (!m_lifetime) m_lifetime = std::make_shared<int>();
+        [[nodiscard]] Weak<Int> lifetime() {
+            if (!m_lifetime) m_lifetime = create_ref<Int>();
             return m_lifetime;
         }
 
@@ -87,7 +87,6 @@ namespace dodoe {
         virtual void onCollectRenderData(class UIRenderBatch& batch);
         [[nodiscard]] virtual Bool hitTest(Vector2f localPos) const;
 
-    public:
         void applyLayoutPosition(Vector2f position);
         void applyLayoutSize(Vector2f size);
 

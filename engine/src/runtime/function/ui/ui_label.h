@@ -5,14 +5,15 @@
 #include "dopch.h"
 
 #include "ui_widget.h"
+#include "text/text_layout.h"
+#include "runtime/core/object/object_id.h"
 
 namespace dodoe {
 
-    namespace ui_text { struct TextLayout; }
-
     class DODOE_API UILabel : public UIWidget {
     private:
-        mutable std::shared_ptr<ui_text::TextLayout> m_layout;
+        mutable Ref<ui_text::TextLayout> m_layout;
+        ObjectID m_font_asset{};
         String m_font_path{};
         String m_text{};
         Int m_font_size{16};
@@ -21,12 +22,21 @@ namespace dodoe {
 
     public:
         void setFontPath(const String& path) {
-            if (m_font_path == path) return;
+            if (m_font_path == path && !m_font_asset.isValid()) return;
             m_font_path = path;
+            m_font_asset = {};
             m_layout.reset();
             invalidateLayout();
         }
         [[nodiscard]] const String& getFontPath() const { return m_font_path; }
+        void setFontAsset(const ObjectID& asset_id) {
+            if (m_font_asset == asset_id && m_font_path.empty()) return;
+            m_font_asset = asset_id;
+            m_font_path.clear();
+            m_layout.reset();
+            invalidateLayout();
+        }
+        [[nodiscard]] const ObjectID& getFontAsset() const { return m_font_asset; }
         void setText(const String& text) {
             if (m_text == text) return;
             m_text = text;
@@ -49,12 +59,12 @@ namespace dodoe {
             invalidateLayout();
         }
 
-    private:
-        [[nodiscard]] const ui_text::TextLayout& textLayout() const;
-
     protected:
         [[nodiscard]] Vector2f measureSize(Vector2f requested_size, Vector2f parent_size) const override;
         void onCollectRenderData(class UIRenderBatch& batch) override;
+
+    private:
+        [[nodiscard]] const ui_text::TextLayout& textLayout() const;
     };
 
 } // namespace dodoe

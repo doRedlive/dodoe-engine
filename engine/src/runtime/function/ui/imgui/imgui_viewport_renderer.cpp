@@ -79,8 +79,8 @@ namespace dodoe {
         if (!window) {
             return;
         }
-        const int width = std::max(1, static_cast<int>(viewport->Size.x));
-        const int height = std::max(1, static_cast<int>(viewport->Size.y));
+        const Int width = std::max(1, static_cast<Int>(viewport->Size.x));
+        const Int height = std::max(1, static_cast<Int>(viewport->Size.y));
 
         auto* data = new ViewportRenderData();
         data->surface = s_gfx->createViewportSurface(window, static_cast<UInt32>(width), static_cast<UInt32>(height));
@@ -149,8 +149,8 @@ namespace dodoe {
             return;
         }
 
-        const int width = static_cast<int>(size.x);
-        const int height = static_cast<int>(size.y);
+        const Int width = static_cast<Int>(size.x);
+        const Int height = static_cast<Int>(size.y);
         if (width <= 0 || height <= 0) {
             data->suspended = true;
             data->resize_pending = false;
@@ -271,4 +271,4 @@ namespace dodoe {
 
 } // namespace dodoe
 
-#endif // DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

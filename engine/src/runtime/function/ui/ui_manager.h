@@ -26,14 +26,11 @@ namespace dodoe {
 
         WindowManager* m_window_manager{nullptr};
         UIElement m_canvas;
-        std::vector<std::shared_ptr<UIWindow>> m_windows;
-        std::shared_ptr<UIWindow> attach(Scope<UIElement> root);
+        DynamicArray<Ref<UIWindow>> m_windows;
         Scope<UIInputRouter> m_input_router{nullptr};
         Scope<UIRenderBatch> m_render_batch{nullptr};
         Scope<UIPresetManager> m_preset_manager{nullptr};
         Bool m_pixel_perfect{true};
-
-        void syncCanvas();
 
     public:
         Bool initialize(const UIManagerCreateInfo& info);
@@ -49,11 +46,11 @@ namespace dodoe {
         [[nodiscard]] UIElement* getRoot() const {
             return m_windows.empty() ? nullptr : m_windows.back()->root();
         }
-        std::shared_ptr<UIWindow> open(const Json& document, Registry* scene = nullptr);
-        std::vector<std::shared_ptr<UIWindow>> claimControllers(Registry& scene);
+        [[nodiscard]] Ref<UIWindow> open(const Json& document, Registry* scene = nullptr);
+        DynamicArray<Ref<UIWindow>> claimControllers(Registry& scene);
         void closeScene(Registry& scene);
-        void close(const std::shared_ptr<UIWindow>& window);
-        void setVisible(const std::shared_ptr<UIWindow>& window, bool visible);
+        void close(const Ref<UIWindow>& window);
+        void setVisible(const Ref<UIWindow>& window, Bool visible);
         [[nodiscard]] UIInputRouter* getInputRouter() const { return m_input_router.get(); }
         [[nodiscard]] UIPresetManager* getPresetManager() const { return m_preset_manager.get(); }
 
@@ -70,6 +67,10 @@ namespace dodoe {
         void onMouseDown(Vector2f pos);
         void onMouseUp(Vector2f pos);
         void onScroll(Vector2f pos, Float delta);
+
+    private:
+        Ref<UIWindow> attach(Scope<UIElement> root);
+        void syncCanvas();
     };
 
 } // namespace dodoe

@@ -42,7 +42,7 @@ namespace dodoe {
     }
 
     ObjectHandle RenderResourceQueue::UploadMask(const ObjectHandle& previous, UInt32 edge,
-                                                  const std::vector<UInt8>& pixels) {
+                                                  const DynamicArray<UInt8>& pixels) {
         auto* render = RequireRenderSystem();
         auto* service = render ? render->getSharedRenderService() : nullptr;
         auto* manager = service ? service->getTextureManager() : nullptr;

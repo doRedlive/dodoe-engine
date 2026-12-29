@@ -1,8 +1,8 @@
 // do@Redlive
 
-#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
-
 #pragma once
+
+#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
 
 #include "dopch.h"
 
@@ -24,17 +24,18 @@ namespace dodoe {
 
     struct ImGuiViewportRenderer {
         struct ViewportRenderData {
+            struct InFlightCommands {
+                DrawCommandList commands{};
+                GfxEventQueryHandle completion{};
+            };
+
             GfxViewportSurface* surface{nullptr};
             GfxBufferHandle vertex_buffer{};
             GfxBufferHandle index_buffer{};
             GfxBufferHandle constant_buffer{};
             GfxCommandListLifetimeTrackerHandle tracker{};
-            DrawCommandList recorder;
-            struct InFlightCommands {
-                DrawCommandList commands{};
-                GfxEventQueryHandle completion{};
-            };
-            std::deque<InFlightCommands> in_flight_commands;
+            DrawCommandList recorder{};
+            Deque<InFlightCommands> in_flight_commands;
             UInt32 vertex_capacity{0};
             UInt32 index_capacity{0};
             UInt32 image_index{0};
@@ -45,6 +46,14 @@ namespace dodoe {
             Int32 resize_height{0};
         };
 
+    private:
+        static GfxContext* s_gfx;
+        static GfxDeviceHandle s_device;
+        static ImGuiDrawRenderer* s_draw_renderer;
+        static const GfxPipelineCache* s_pipeline_cache;
+        static const ShaderLibrary* s_shader_library;
+
+    public:
         static void Install(GfxContext& gfx, ImGuiDrawRenderer& draw_renderer,
                             const GfxPipelineCache* pipeline_cache,
                             const ShaderLibrary* shader_library);
@@ -56,14 +65,8 @@ namespace dodoe {
         static void RendererCreateWindow(ImGuiViewport* viewport);
         static void RendererDestroyWindow(ImGuiViewport* viewport);
         static void RendererSetWindowSize(ImGuiViewport* viewport, ImVec2 size);
-
-        static GfxContext* s_gfx;
-        static GfxDeviceHandle s_device;
-        static ImGuiDrawRenderer* s_draw_renderer;
-        static const GfxPipelineCache* s_pipeline_cache;
-        static const ShaderLibrary* s_shader_library;
     };
 
 } // namespace dodoe
 
-#endif // DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

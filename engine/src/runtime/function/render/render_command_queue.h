@@ -42,7 +42,7 @@ namespace dodoe {
         RenderResourceQueue() = delete;
 
         // Registers a page on first use and snapshots the whole mask into this frame's packet.
-        static ObjectHandle UploadMask(const ObjectHandle& previous, UInt32 edge, const std::vector<UInt8>& pixels);
+        static ObjectHandle UploadMask(const ObjectHandle& previous, UInt32 edge, const DynamicArray<UInt8>& pixels);
 
         static GfxBufferHandle CreateBuffer(const GfxBufferDesc& desc, const void* data = nullptr, Size_t data_size = 0);
     };

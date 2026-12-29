@@ -36,7 +36,7 @@ namespace dodoe {
         template <typename T>
         struct UiView {
             T* ptr;
-            std::weak_ptr<int> lifetime;
+            Weak<Int> lifetime;
             T* operator->() const {
                 if (lifetime.expired()) throw sol::error("UI element has been removed");
                 return ptr;
@@ -105,7 +105,7 @@ namespace dodoe {
 
     }
 
-    bool LuaScriptBindings::bindWindow(const std::shared_ptr<UIWindow>& window, sol::object context) {
+    bool LuaScriptBindings::bindWindow(const Ref<UIWindow>& window, sol::object context) {
         if (!m_ui_subscriptions || m_ui_subscriptions->closing || !window || !window->isValid()) return false;
         sol::state_view lua(m_state);
         sol::table controller = lua.create_table();
@@ -328,7 +328,7 @@ namespace dodoe {
             [](Button& button) { return button->getBackgroundColor(); },
             [](Button& button, Color color) { button->setBackgroundColor(color); });
 
-        using WindowRef = std::shared_ptr<UIWindow>;
+        using WindowRef = Ref<UIWindow>;
         auto window_type = lua.new_usertype<UIWindow>("UIWindow", sol::no_constructor);
         window_type.set_function("isValid", &UIWindow::isValid);
         window_type.set_function("close", [](const WindowRef& window) {

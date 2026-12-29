@@ -32,7 +32,7 @@ namespace dodoe {
         Float bottom{0};
 
         Thickness() = default;
-        Thickness(Float uniform) : left(uniform), top(uniform), right(uniform), bottom(uniform) {}
+        explicit Thickness(Float uniform) : left(uniform), top(uniform), right(uniform), bottom(uniform) {}
         Thickness(Float l, Float t, Float r, Float b) : left(l), top(t), right(r), bottom(b) {}
     };
 

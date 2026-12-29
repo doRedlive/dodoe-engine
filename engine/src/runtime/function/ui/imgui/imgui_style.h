@@ -137,4 +137,4 @@ namespace dodoe {
 
 } // namespace dodoe
 
-#endif//DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

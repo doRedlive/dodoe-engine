@@ -30,6 +30,7 @@ namespace dodoe {
     class UIDocument;
     class ParticleEffect;
     class PhysicsMaterial;
+    class Font;
     class Registry;
 
     namespace detail {
@@ -69,6 +70,8 @@ namespace dodoe {
         struct ObjectTypeName<ParticleEffect> { static constexpr const char* kValue = "ParticleEffect"; };
         template<>
         struct ObjectTypeName<PhysicsMaterial> { static constexpr const char* kValue = "PhysicsMaterial"; };
+        template<>
+        struct ObjectTypeName<Font> { static constexpr const char* kValue = "Font"; };
 
     } // namespace detail
 
@@ -79,7 +82,7 @@ namespace dodoe {
     class DODOE_API ResourceManager {
         enum class ResourceKind : UInt8 {
             Texture2D, TextureCubemap, Sprite, Material, Anim2DClip, Skeleton, AnimClip,
-            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument, ParticleEffect, PhysicsMaterial
+            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument, ParticleEffect, PhysicsMaterial, Font
         };
         struct ResourceRequest {
             ObjectID id{};
@@ -190,6 +193,7 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, UIDocument>) object = loadUIDocument(id);
             else if constexpr (std::is_same_v<T, ParticleEffect>) object = loadParticleEffect(id);
             else if constexpr (std::is_same_v<T, PhysicsMaterial>) object = loadPhysicsMaterial(id);
+            else if constexpr (std::is_same_v<T, Font>) object = loadFont(id);
             else static_assert(detail::always_false<T>::value, "ResourceManager::loadSync: unsupported type");
             if (object) publishLoadedResource(id, object->getHandle());
             return object;
@@ -236,6 +240,7 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, UIDocument>) return ResourceKind::UIDocument;
             else if constexpr (std::is_same_v<T, ParticleEffect>) return ResourceKind::ParticleEffect;
             else if constexpr (std::is_same_v<T, PhysicsMaterial>) return ResourceKind::PhysicsMaterial;
+            else if constexpr (std::is_same_v<T, Font>) return ResourceKind::Font;
             else static_assert(detail::always_false<T>::value, "ResourceManager::requestLoad: unsupported type");
         }
 
@@ -257,6 +262,7 @@ namespace dodoe {
         UIDocument* loadUIDocument(const ObjectID& id);
         ParticleEffect* loadParticleEffect(const ObjectID& id);
         PhysicsMaterial* loadPhysicsMaterial(const ObjectID& id);
+        Font* loadFont(const ObjectID& id);
     };
 
     template<typename T>

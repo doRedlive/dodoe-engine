@@ -1,8 +1,8 @@
 // do@Redlive
 
-#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
-
 #pragma once
+
+#if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
 
 #include "dopch.h"
 
@@ -46,9 +46,9 @@ namespace dodoe {
                     const GfxPipelineCache* pipeline_cache,
                     const ShaderLibrary* shader_library,
                     Bool buffers_uploaded = false);
-        static ImGuiViewportConstants makeViewportConstants(const ImGuiRenderPacket& packet);
+        [[nodiscard]] static ImGuiViewportConstants MakeViewportConstants(const ImGuiRenderPacket& packet);
     };
 
 } // namespace dodoe
 
-#endif // DODOE_DEBUG_ENABLED
+#endif // DODOE_DEBUG_ENABLED && DODOE_IMGUI_ENABLED

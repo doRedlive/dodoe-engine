@@ -9,6 +9,19 @@ struct lua_State;
 
 #if defined(DODOE_LUA_ENABLED)
 #include <sol/sol.hpp>
+
+namespace sol {
+    template <typename T>
+    struct unique_usertype_traits<dodoe::Ref<T>> {
+        using type = T;
+        using actual_type = dodoe::Ref<T>;
+        template <typename U>
+        using rebind_actual_type = dodoe::Ref<U>;
+        static constexpr bool value = true;
+        static bool is_null(const actual_type& ptr) noexcept { return ptr == nullptr; }
+        static type* get(const actual_type& ptr) noexcept { return ptr.get(); }
+    };
+}
 #endif
 
 namespace dodoe {
@@ -80,12 +93,12 @@ namespace dodoe {
 
 #if defined(DODOE_LUA_ENABLED)
         struct ButtonSubscription {
-            std::weak_ptr<int> lifetime;
+            Weak<Int> lifetime;
             UInt64 clicks;
             sol::protected_function handler;
         };
         struct WindowBinding {
-            std::shared_ptr<UIWindow> window;
+            Ref<UIWindow> window;
             sol::table controller;
         };
         struct UISubscriptions {
@@ -103,7 +116,7 @@ namespace dodoe {
             ~CallbackScope() { bindings.m_ui_subscriptions = previous; }
         };
         void dispatchButtonClicks();
-        bool bindWindow(const std::shared_ptr<UIWindow>& window, sol::object context);
+        bool bindWindow(const Ref<UIWindow>& window, sol::object context);
         void dispatchWindows(float dt, bool closing = false);
 
         template <typename T>

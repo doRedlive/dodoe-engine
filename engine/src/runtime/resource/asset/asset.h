@@ -30,6 +30,7 @@ namespace dodoe {
         UIDocument,
         ParticleEffect,
         PhysicsMaterial,
+        Font,
         Count
     };
 

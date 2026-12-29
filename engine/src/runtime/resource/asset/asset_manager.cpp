@@ -16,6 +16,7 @@
 #include "runtime/resource/asset/importer/audio_importer.h"
 #include "runtime/resource/asset/importer/cubemap_importer.h"
 #include "runtime/resource/asset/importer/ui_document_importer.h"
+#include "runtime/resource/asset/importer/font_importer.h"
 #include "runtime/resource/parser/texture_cooked_payload.h"
 #include "runtime/resource/asset/types/animator_controller_asset.h"
 #include "runtime/resource/asset/types/tileset_asset.h"
@@ -24,6 +25,7 @@
 #include "runtime/resource/asset/types/audio_clip_asset.h"
 #include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
+#include "runtime/resource/asset/types/font_asset.h"
 #include "runtime/resource/asset/types/physics_material_asset.h"
 
 namespace dodoe {
@@ -53,6 +55,8 @@ namespace dodoe {
                     return "CubemapImporter";
                 case AssetType::UIDocument:
                     return "UIDocumentImporter";
+                case AssetType::Font:
+                    return "FontImporter";
                 default:
                     return "";
             }
@@ -72,6 +76,10 @@ namespace dodoe {
 
         const DynamicArray<String> kAudioExts = {
             ".wav", ".mp3", ".flac", ".ogg"
+        };
+
+        const DynamicArray<String> kFontExts = {
+            ".ttf", ".otf", ".ttc"
         };
 
         const String kSceneExt = Asset::assetTypeToExtension(AssetType::Scene);
@@ -158,6 +166,7 @@ namespace dodoe {
             case AssetType::Audio:           return create_scope<AudioClipAsset>();
             case AssetType::Cubemap:         return create_scope<CubemapAsset>();
             case AssetType::UIDocument:      return create_scope<UIDocumentAsset>();
+            case AssetType::Font:            return create_scope<FontAsset>();
             default:                         return nullptr;
         }
     }
@@ -378,6 +387,7 @@ namespace dodoe {
         if (std::ranges::find(kImageExts, ext) == kImageExts.end()
             && std::ranges::find(kModelExts, ext) == kModelExts.end()
             && std::ranges::find(kTiledMapExts, ext) == kTiledMapExts.end()
+            && std::ranges::find(kFontExts, ext) == kFontExts.end()
             && ext != kCubemapExt
             && ext != kUIDocumentExt
             && ext != kLegacyUIDocumentExt) {
@@ -610,6 +620,9 @@ namespace dodoe {
         registry.registerImporter(kCubemapExt, create_scope<CubemapImporter>());
         registry.registerImporter(kUIDocumentExt, create_scope<UIDocumentImporter>());
         registry.registerImporter(kLegacyUIDocumentExt, create_scope<UIDocumentImporter>());
+        for (const auto& ext : kFontExts) {
+            registry.registerImporter(ext, create_scope<FontImporter>());
+        }
         for (const auto& ext : kImageExts) {
             registry.registerImporter(ext, create_scope<TextureImporter>());
         }
@@ -783,6 +796,7 @@ namespace dodoe {
 
         const bool is_importer_asset = std::ranges::find(kImageExts, ext) != kImageExts.end()
             || std::ranges::find(kModelExts, ext) != kModelExts.end()
+            || std::ranges::find(kFontExts, ext) != kFontExts.end()
             || ext == kCubemapExt
             || ext == kUIDocumentExt || ext == kLegacyUIDocumentExt;
         if (!is_importer_asset) {
@@ -809,12 +823,14 @@ namespace dodoe {
                 || std::ranges::find(kModelExts, ext) != kModelExts.end()
                 || std::ranges::find(kTiledMapExts, ext) != kTiledMapExts.end()
                 || std::ranges::find(kAudioExts, ext) != kAudioExts.end()
+                || std::ranges::find(kFontExts, ext) != kFontExts.end()
                 || ext == kUIDocumentExt || ext == kLegacyUIDocumentExt;
         };
 
         const auto text_asset_type_for = [](const String& ext) -> AssetType {
             const AssetTypeDescriptor* descriptor = FindAssetTypeDescriptorByExtension(ext);
-            if (descriptor == nullptr || descriptor->type == AssetType::UIDocument) {
+            if (descriptor == nullptr || descriptor->type == AssetType::UIDocument ||
+                descriptor->type == AssetType::Font) {
                 return AssetType::Unknown;
             }
             if (descriptor->importer[0] == '\0') {

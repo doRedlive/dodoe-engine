@@ -11,13 +11,13 @@ namespace dodoe {
 
     class UIRenderBatch {
     private:
-        [[nodiscard]] static Bool IntersectRects(const Rect& lhs, const Rect& rhs, Rect& result);
-        static void FitBorders(Float& first, Float& second, Float extent);
+        struct GlyphBinding {
+            Size_t quad{}, page{};
+        };
 
         DynamicArray<UISceneInfo> m_infos{};
-        std::vector<Size_t> m_layer_starts;
+        DynamicArray<Size_t> m_layer_starts{};
         ui_text::FontAtlas m_font_atlas;
-        struct GlyphBinding { Size_t quad, page; };
         DynamicArray<GlyphBinding> m_glyph_bindings;
         DynamicArray<Rect> m_clip_stack{};
         Vector2f m_canvas_scale{1.0f, 1.0f};
@@ -26,7 +26,7 @@ namespace dodoe {
     public:
         void addQuad(UISceneInfo info);
         void beginLayer() { m_layer_starts.push_back(m_infos.size()); }
-        void addGlyph(const ui_text::Glyph& glyph, int font_size, Vector2f origin, UInt32 color, float depth);
+        void addGlyph(const ui_text::Glyph& glyph, Int font_size, Vector2f origin, UInt32 color, Float depth);
         void addNineSlice(UISceneInfo info, const NineSliceMargins& margins);
 
         void setCanvasScale(const Vector2f& scale);
@@ -49,6 +49,10 @@ namespace dodoe {
         [[nodiscard]] Size_t getCount() const { return m_infos.size(); }
 
         void submit();
+
+    private:
+        [[nodiscard]] static Bool IntersectRects(const Rect& lhs, const Rect& rhs, Rect& result);
+        static void FitBorders(Float& first, Float& second, Float extent);
     };
 
 } // namespace dodoe

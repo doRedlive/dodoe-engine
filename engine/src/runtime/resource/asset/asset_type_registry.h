@@ -37,6 +37,7 @@ namespace dodoe {
         {AssetType::UIDocument, "UIDocument", ".doui", "UIDocumentImporter", true, true},
         {AssetType::ParticleEffect, "ParticleEffect", ".dopfx", "ParticleEffectImporter", false, false},
         {AssetType::PhysicsMaterial, "PhysicsMaterial", ".dopmat", "PhysicsMaterialImporter", false, false},
+        {AssetType::Font, "Font", ".ttf", "FontImporter", true, true},
     };
 
     inline String NormalizeAssetExtension(const String& extension) {

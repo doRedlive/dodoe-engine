@@ -25,9 +25,9 @@ namespace dodoe {
         std::function<void()> on_hover_leave;
         std::function<void(Bool)> on_press_changed;
         std::function<void(Float)> on_scroll;
-        std::function<void(const char*, std::optional<bool>)> on_document_event;
+        std::function<void(const char*, Optional<Bool>)> on_document_event;
 
-        void emitEvent(const char* name, std::optional<bool> value = std::nullopt) {
+        void emitEvent(const char* name, Optional<Bool> value = std::nullopt) {
             if (on_document_event) on_document_event(name, value);
         }
 

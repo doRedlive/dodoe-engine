@@ -63,14 +63,14 @@ namespace {
     TEST(UIWindow, RejectsAmbiguousIdsAndInvalidBindings) {
         auto doc = Json::parse(R"({"root":{"type":"Panel","id":"A","children":[
             {"type":"Button","id":"A","events":{"onClick":[{"method":"go"}]}}]}})");
-        EXPECT_FALSE(ui_document::validate(doc).empty());
+        EXPECT_FALSE(ui_document::Validate(doc).empty());
         auto& child = doc["root"]["children"][0];
         child["id"] = "B";
-        EXPECT_TRUE(ui_document::validate(doc).empty());
+        EXPECT_TRUE(ui_document::Validate(doc).empty());
         child["events"]["onClick"][0]["method"] = "";
-        EXPECT_FALSE(ui_document::validate(doc).empty());
+        EXPECT_FALSE(ui_document::Validate(doc).empty());
         child["events"] = {{"onPressTypo",Json::array()}};
-        EXPECT_FALSE(ui_document::validate(doc).empty());
+        EXPECT_FALSE(ui_document::Validate(doc).empty());
     }
 
     TEST(UILabel, UsesBundledChineseFontAndReusesAtlasGlyphs) {

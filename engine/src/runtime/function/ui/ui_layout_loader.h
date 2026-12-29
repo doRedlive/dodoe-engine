@@ -21,8 +21,8 @@ namespace dodoe {
         [[nodiscard]] static Scope<UIElement> CreateElementByType(const String& type);
 
     private:
-        [[nodiscard]] static const Json* findProperty(const Json& node, const char* key, const char* legacy_key = nullptr);
-        [[nodiscard]] static Texture2D* loadTextureAsset(const Json& reference);
+        [[nodiscard]] static const Json* FindProperty(const Json& node, const char* key, const char* legacy_key = nullptr);
+        [[nodiscard]] static Texture2D* LoadTextureAsset(const Json& reference);
         [[nodiscard]] static Scope<UIElement> ParseElement(const Json& node, UIPresetManager* preset_manager);
     };
 

@@ -97,8 +97,8 @@ namespace dodoe {
         return m_root->getId() == key ? m_root : m_root->findChildById(key);
     }
 
-    std::shared_ptr<UIWindow> UIManager::attach(Scope<UIElement> root) {
-        auto window = std::make_shared<UIWindow>(*root);
+    Ref<UIWindow> UIManager::attach(Scope<UIElement> root) {
+        auto window = create_ref<UIWindow>(*root);
         m_canvas.addChild(std::move(root));
         m_windows.push_back(window);
         if (m_input_router) m_input_router->setRoot(&m_canvas);
@@ -111,8 +111,8 @@ namespace dodoe {
         if (root) attach(std::move(root));
     }
 
-    std::vector<std::shared_ptr<UIWindow>> UIManager::claimControllers(Registry& scene) {
-        std::vector<std::shared_ptr<UIWindow>> result;
+    DynamicArray<Ref<UIWindow>> UIManager::claimControllers(Registry& scene) {
+        DynamicArray<Ref<UIWindow>> result;
         for (auto& window : m_windows) {
             if (window->m_scene == &scene && !window->m_claimed && !window->controller().empty()) {
                 window->m_claimed = true;
@@ -127,23 +127,24 @@ namespace dodoe {
             if (m_windows[i - 1]->m_scene == &scene) close(m_windows[i - 1]);
     }
 
-    std::shared_ptr<UIWindow> UIManager::open(const Json& document, Registry* scene) {
+    Ref<UIWindow> UIManager::open(const Json& document, Registry* scene) {
         auto root = UILayoutLoader::LoadFromJson(document, m_preset_manager.get());
         if (!root) return {};
         auto window = attach(std::move(root));
         window->m_scene = scene;
-        window->m_controller = document.value("controller", std::string{});
+        window->m_controller = document.value("controller", String{});
         auto bind = [&](auto&& self, const Json& node) -> void {
             if (node.contains("events")) {
-                const auto id = node.value("id", std::string{});
+                const String id = node.value("id", String{});
                 auto* target = dynamic_cast<UIInteractive*>(window->find(id));
                 if (target) {
-                    std::unordered_map<std::string, std::vector<String>> methods;
+                    UnorderedMap<String, DynamicArray<String>> methods;
                     for (const auto& [name, entries] : node["events"].items())
-                        for (const auto& entry : entries) methods[name].push_back(entry["method"].get<String>());
-                    target->on_document_event = [weak = std::weak_ptr<UIWindow>(window), id,
+                        for (const auto& entry : entries)
+                            methods[name].push_back(entry["method"].get<String>());
+                    target->on_document_event = [weak = Weak<UIWindow>(window), id,
                         lifetime = target->lifetime(), methods = std::move(methods)]
-                        (const char* name, std::optional<bool> value) {
+                        (const char* name, Optional<Bool> value) {
                         auto current = weak.lock();
                         auto it = methods.find(name);
                         if (!current || it == methods.end()) return;
@@ -160,14 +161,15 @@ namespace dodoe {
         return window;
     }
 
-    void UIManager::setVisible(const std::shared_ptr<UIWindow>& window, bool visible) {
+    void UIManager::setVisible(const Ref<UIWindow>& window, Bool visible) {
         if (!window || !window->isValid()) return;
         if (!visible && m_input_router) m_input_router->forgetSubtree(window->root());
         window->root()->setVisible(visible);
     }
 
-    void UIManager::close(const std::shared_ptr<UIWindow>& window) {
-        auto it = std::find(m_windows.begin(), m_windows.end(), window);
+    void UIManager::close(const Ref<UIWindow>& window) {
+        auto it = std::find_if(m_windows.begin(), m_windows.end(),
+            [&](const Ref<UIWindow>& entry) { return entry.get() == window.get(); });
         if (it == m_windows.end()) return;
         auto* root = window->root();
         if (m_input_router) m_input_router->forgetSubtree(root);
@@ -178,25 +180,25 @@ namespace dodoe {
     }
 
     void UIManager::onMouseMove(Vector2f pos) {
-        if (m_input_router) m_input_router->processMouseMove(pos);
+        if (m_input_router) (void)m_input_router->processMouseMove(pos);
     }
 
     void UIManager::onMouseDown(Vector2f pos) {
-        if (m_input_router) m_input_router->processMouseDown(pos);
+        if (m_input_router) (void)m_input_router->processMouseDown(pos);
     }
 
     void UIManager::onMouseUp(Vector2f pos) {
-        if (m_input_router) m_input_router->processMouseUp(pos);
+        if (m_input_router) (void)m_input_router->processMouseUp(pos);
     }
 
     void UIManager::onScroll(Vector2f pos, Float delta) {
-        if (m_input_router) m_input_router->processScroll(pos, delta);
+        if (m_input_router) (void)m_input_router->processScroll(pos, delta);
     }
 
     Bool UIManager::loadLayout(const String& filePath) {
         auto root = UILayoutLoader::LoadFromFile(filePath, m_preset_manager.get());
         if (!root) {
-            LOG_ERROR("UIManager: Failed to load layout from {}", filePath);
+            DO_ERROR("UIManager: Failed to load layout from {}", filePath);
             return false;
         }
         setRoot(std::move(root));
@@ -206,7 +208,7 @@ namespace dodoe {
     Bool UIManager::loadDocument(const UIDocument& document) {
         auto root = UILayoutLoader::LoadFromJson(document.getDocument(), m_preset_manager.get());
         if (!root) {
-            LOG_ERROR("UIManager: Failed to load UIDocument '{}'", document.getName());
+            DO_ERROR("UIManager: Failed to load UIDocument '{}'", document.getName());
             return false;
         }
         setRoot(std::move(root));
@@ -250,7 +252,7 @@ namespace dodoe {
 
         auto* parent = elem->getParent();
         if (parent == &m_canvas) {
-            for (auto window : m_windows) {
+            for (const auto& window : m_windows) {
                 if (window->root() == elem) {
                     close(window);
                     return true;
