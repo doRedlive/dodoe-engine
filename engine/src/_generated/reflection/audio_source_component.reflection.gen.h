@@ -25,23 +25,28 @@ public:
                 auto value = obj->clip;
                 dodoe::Serializer::read(json_context.at("clip"), value);
                 obj->setClip(value);
+                
             }
             if (json_context.contains("volume")) {
                 auto value = obj->volume;
                 dodoe::Serializer::read(json_context.at("volume"), value);
                 obj->setVolume(value);
+                
             }
             if (json_context.contains("pitch")) {
                 auto value = obj->pitch;
                 dodoe::Serializer::read(json_context.at("pitch"), value);
                 obj->setPitch(value);
+                
             }
             if (json_context.contains("loop")) {
                 auto value = obj->loop;
                 dodoe::Serializer::read(json_context.at("loop"), value);
                 obj->setLoop(value);
+                
             }
             if (json_context.contains("play_on_awake")) {
+                
                 dodoe::Serializer::read(json_context.at("play_on_awake"), obj->play_on_awake);
                 obj->dirty = true;
             }
@@ -49,6 +54,7 @@ public:
                 auto value = obj->spatial_blend;
                 dodoe::Serializer::read(json_context.at("spatial_blend"), value);
                 obj->setSpatialBlend(value);
+                
             }
         }
         return obj;

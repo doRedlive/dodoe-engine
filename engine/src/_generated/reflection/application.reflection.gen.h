@@ -22,28 +22,44 @@ public:
         auto* obj = new ApplicationSpecification();
         if (json_context.is_object()) {
             if (json_context.contains("name")) {
+                
                 dodoe::Serializer::read(json_context.at("name"), obj->name);
+                
             }
             if (json_context.contains("app_mode")) {
+                
                 dodoe::Serializer::read(json_context.at("app_mode"), obj->app_mode);
+                
             }
             if (json_context.contains("engine_mode")) {
+                
                 dodoe::Serializer::read(json_context.at("engine_mode"), obj->engine_mode);
+                
             }
             if (json_context.contains("enable_script_system")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_script_system"), obj->enable_script_system);
+                
             }
             if (json_context.contains("width")) {
+                
                 dodoe::Serializer::read(json_context.at("width"), obj->width);
+                
             }
             if (json_context.contains("height")) {
+                
                 dodoe::Serializer::read(json_context.at("height"), obj->height);
+                
             }
             if (json_context.contains("window_resizeable")) {
+                
                 dodoe::Serializer::read(json_context.at("window_resizeable"), obj->window_resizeable);
+                
             }
             if (json_context.contains("render_settings")) {
+                
                 dodoe::Serializer::read(json_context.at("render_settings"), obj->render_settings);
+                
             }
         }
         return obj;

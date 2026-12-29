@@ -25,6 +25,7 @@ public:
                 auto value = obj->tag;
                 dodoe::Serializer::read(json_context.at("tag"), value);
                 obj->setTag(value);
+                
             }
         }
         return obj;

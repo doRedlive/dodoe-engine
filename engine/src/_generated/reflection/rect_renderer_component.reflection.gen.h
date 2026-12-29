@@ -22,14 +22,17 @@ public:
         auto* obj = new RectRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("size")) {
+                
                 dodoe::Serializer::read(json_context.at("size"), obj->size);
                 obj->dirty = true;
             }
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }
             if (json_context.contains("thickness")) {
+                
                 dodoe::Serializer::read(json_context.at("thickness"), obj->thickness);
                 obj->dirty = true;
             }

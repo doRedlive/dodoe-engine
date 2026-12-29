@@ -22,6 +22,7 @@ public:
         auto* obj = new IDComponent();
         if (json_context.is_object()) {
             if (json_context.contains("id")) {
+                
                 dodoe::Serializer::read(json_context.at("id"), obj->id);
                 obj->dirty = true;
             }
@@ -29,6 +30,7 @@ public:
                 auto value = obj->name;
                 dodoe::Serializer::read(json_context.at("name"), value);
                 obj->setName(value);
+                
             }
         }
         return obj;

@@ -26,10 +26,14 @@ public:
         auto* obj = new Anim2DClipAsset();
         if (json_context.is_object()) {
             if (json_context.contains("m_loop")) {
+                
                 dodoe::Serializer::read(json_context.at("m_loop"), obj->m_loop);
+                
             }
             if (json_context.contains("m_frame_ms")) {
+                
                 dodoe::Serializer::read(json_context.at("m_frame_ms"), obj->m_frame_ms);
+                
             }
         }
         return obj;

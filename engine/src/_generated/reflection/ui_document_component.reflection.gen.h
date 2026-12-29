@@ -22,7 +22,9 @@ public:
         auto* obj = new UIDocumentComponent();
         if (json_context.is_object()) {
             if (json_context.contains("document")) {
+                
                 dodoe::Serializer::read(json_context.at("document"), obj->document);
+                
             }
         }
         return obj;

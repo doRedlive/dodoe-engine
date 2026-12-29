@@ -22,18 +22,22 @@ public:
         auto* obj = new LineRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("direction")) {
+                
                 dodoe::Serializer::read(json_context.at("direction"), obj->direction);
                 obj->dirty = true;
             }
             if (json_context.contains("length")) {
+                
                 dodoe::Serializer::read(json_context.at("length"), obj->length);
                 obj->dirty = true;
             }
             if (json_context.contains("thickness")) {
+                
                 dodoe::Serializer::read(json_context.at("thickness"), obj->thickness);
                 obj->dirty = true;
             }
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }

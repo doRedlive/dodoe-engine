@@ -22,10 +22,14 @@ public:
         auto* obj = new ComponentRes();
         if (json_context.is_object()) {
             if (json_context.contains("m_type_name")) {
+                
                 dodoe::Serializer::read(json_context.at("m_type_name"), obj->m_type_name);
+                
             }
             if (json_context.contains("m_component")) {
+                
                 dodoe::Serializer::read(json_context.at("m_component"), obj->m_component);
+                
             }
         }
         return obj;

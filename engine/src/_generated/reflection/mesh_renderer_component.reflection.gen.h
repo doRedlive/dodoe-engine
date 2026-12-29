@@ -22,26 +22,32 @@ public:
         auto* obj = new MeshRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("mesh")) {
+                
                 dodoe::Serializer::read(json_context.at("mesh"), obj->mesh);
                 obj->dirty = true;
             }
             if (json_context.contains("section_index")) {
+                
                 dodoe::Serializer::read(json_context.at("section_index"), obj->section_index);
                 obj->dirty = true;
             }
             if (json_context.contains("override_materials")) {
+                
                 dodoe::Serializer::read(json_context.at("override_materials"), obj->override_materials);
                 obj->dirty = true;
             }
             if (json_context.contains("visible")) {
+                
                 dodoe::Serializer::read(json_context.at("visible"), obj->visible);
                 obj->dirty = true;
             }
             if (json_context.contains("cast_shadow")) {
+                
                 dodoe::Serializer::read(json_context.at("cast_shadow"), obj->cast_shadow);
                 obj->dirty = true;
             }
             if (json_context.contains("mobility")) {
+                
                 dodoe::Serializer::read(json_context.at("mobility"), obj->mobility);
                 obj->dirty = true;
             }

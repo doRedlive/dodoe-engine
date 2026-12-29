@@ -22,34 +22,54 @@ public:
         auto* obj = new TileLayerComponent();
         if (json_context.is_object()) {
             if (json_context.contains("layer_name")) {
+                
                 dodoe::Serializer::read(json_context.at("layer_name"), obj->layer_name);
+                
             }
             if (json_context.contains("layer_width")) {
+                
                 dodoe::Serializer::read(json_context.at("layer_width"), obj->layer_width);
+                
             }
             if (json_context.contains("layer_height")) {
+                
                 dodoe::Serializer::read(json_context.at("layer_height"), obj->layer_height);
+                
             }
             if (json_context.contains("tiles")) {
+                
                 dodoe::Serializer::read(json_context.at("tiles"), obj->tiles);
+                
             }
             if (json_context.contains("visible")) {
+                
                 dodoe::Serializer::read(json_context.at("visible"), obj->visible);
+                
             }
             if (json_context.contains("opacity")) {
+                
                 dodoe::Serializer::read(json_context.at("opacity"), obj->opacity);
+                
             }
             if (json_context.contains("offset_x")) {
+                
                 dodoe::Serializer::read(json_context.at("offset_x"), obj->offset_x);
+                
             }
             if (json_context.contains("offset_y")) {
+                
                 dodoe::Serializer::read(json_context.at("offset_y"), obj->offset_y);
+                
             }
             if (json_context.contains("sorting_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("sorting_layer"), obj->sorting_layer);
+                
             }
             if (json_context.contains("order_in_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("order_in_layer"), obj->order_in_layer);
+                
             }
         }
         return obj;

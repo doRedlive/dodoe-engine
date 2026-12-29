@@ -26,28 +26,44 @@ public:
         auto* obj = new MaterialAsset();
         if (json_context.is_object()) {
             if (json_context.contains("m_color")) {
+                
                 dodoe::Serializer::read(json_context.at("m_color"), obj->m_color);
+                
             }
             if (json_context.contains("m_emissive")) {
+                
                 dodoe::Serializer::read(json_context.at("m_emissive"), obj->m_emissive);
+                
             }
             if (json_context.contains("m_metallic")) {
+                
                 dodoe::Serializer::read(json_context.at("m_metallic"), obj->m_metallic);
+                
             }
             if (json_context.contains("m_roughness")) {
+                
                 dodoe::Serializer::read(json_context.at("m_roughness"), obj->m_roughness);
+                
             }
             if (json_context.contains("m_base_color_texture")) {
+                
                 dodoe::Serializer::read(json_context.at("m_base_color_texture"), obj->m_base_color_texture);
+                
             }
             if (json_context.contains("m_normal_texture")) {
+                
                 dodoe::Serializer::read(json_context.at("m_normal_texture"), obj->m_normal_texture);
+                
             }
             if (json_context.contains("m_metallic_roughness_texture")) {
+                
                 dodoe::Serializer::read(json_context.at("m_metallic_roughness_texture"), obj->m_metallic_roughness_texture);
+                
             }
             if (json_context.contains("m_emissive_texture")) {
+                
                 dodoe::Serializer::read(json_context.at("m_emissive_texture"), obj->m_emissive_texture);
+                
             }
         }
         return obj;

@@ -22,18 +22,22 @@ public:
         auto* obj = new CircleRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("radius")) {
+                
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
                 obj->dirty = true;
             }
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }
             if (json_context.contains("segments")) {
+                
                 dodoe::Serializer::read(json_context.at("segments"), obj->segments);
                 obj->dirty = true;
             }
             if (json_context.contains("thickness")) {
+                
                 dodoe::Serializer::read(json_context.at("thickness"), obj->thickness);
                 obj->dirty = true;
             }

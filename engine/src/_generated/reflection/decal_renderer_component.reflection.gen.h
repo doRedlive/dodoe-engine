@@ -22,30 +22,37 @@ public:
         auto* obj = new DecalRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("texture")) {
+                
                 dodoe::Serializer::read(json_context.at("texture"), obj->texture);
                 obj->dirty = true;
             }
             if (json_context.contains("tint")) {
+                
                 dodoe::Serializer::read(json_context.at("tint"), obj->tint);
                 obj->dirty = true;
             }
             if (json_context.contains("opacity")) {
+                
                 dodoe::Serializer::read(json_context.at("opacity"), obj->opacity);
                 obj->dirty = true;
             }
             if (json_context.contains("projection_depth")) {
+                
                 dodoe::Serializer::read(json_context.at("projection_depth"), obj->projection_depth);
                 obj->dirty = true;
             }
             if (json_context.contains("normal_fade")) {
+                
                 dodoe::Serializer::read(json_context.at("normal_fade"), obj->normal_fade);
                 obj->dirty = true;
             }
             if (json_context.contains("edge_fade")) {
+                
                 dodoe::Serializer::read(json_context.at("edge_fade"), obj->edge_fade);
                 obj->dirty = true;
             }
             if (json_context.contains("enabled")) {
+                
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
                 obj->dirty = true;
             }

@@ -22,26 +22,32 @@ public:
         auto* obj = new TilemapComponent();
         if (json_context.is_object()) {
             if (json_context.contains("map_width")) {
+                
                 dodoe::Serializer::read(json_context.at("map_width"), obj->map_width);
                 obj->dirty = true;
             }
             if (json_context.contains("map_height")) {
+                
                 dodoe::Serializer::read(json_context.at("map_height"), obj->map_height);
                 obj->dirty = true;
             }
             if (json_context.contains("tile_width")) {
+                
                 dodoe::Serializer::read(json_context.at("tile_width"), obj->tile_width);
                 obj->dirty = true;
             }
             if (json_context.contains("tile_height")) {
+                
                 dodoe::Serializer::read(json_context.at("tile_height"), obj->tile_height);
                 obj->dirty = true;
             }
             if (json_context.contains("pixels_per_unit")) {
+                
                 dodoe::Serializer::read(json_context.at("pixels_per_unit"), obj->pixels_per_unit);
                 obj->dirty = true;
             }
             if (json_context.contains("tilesets")) {
+                
                 dodoe::Serializer::read(json_context.at("tilesets"), obj->tilesets);
                 obj->dirty = true;
             }

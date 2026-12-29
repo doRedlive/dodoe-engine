@@ -26,22 +26,34 @@ public:
         auto* obj = new PhysicsMaterialAsset();
         if (json_context.is_object()) {
             if (json_context.contains("m_friction")) {
+                
                 dodoe::Serializer::read(json_context.at("m_friction"), obj->m_friction);
+                
             }
             if (json_context.contains("m_restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("m_restitution"), obj->m_restitution);
+                
             }
             if (json_context.contains("m_friction_combine")) {
+                
                 dodoe::Serializer::read(json_context.at("m_friction_combine"), obj->m_friction_combine);
+                
             }
             if (json_context.contains("m_restitution_combine")) {
+                
                 dodoe::Serializer::read(json_context.at("m_restitution_combine"), obj->m_restitution_combine);
+                
             }
             if (json_context.contains("m_restitution_threshold")) {
+                
                 dodoe::Serializer::read(json_context.at("m_restitution_threshold"), obj->m_restitution_threshold);
+                
             }
             if (json_context.contains("m_rolling_friction")) {
+                
                 dodoe::Serializer::read(json_context.at("m_rolling_friction"), obj->m_rolling_friction);
+                
             }
         }
         return obj;

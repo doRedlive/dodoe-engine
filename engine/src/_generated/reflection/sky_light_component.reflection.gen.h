@@ -22,10 +22,12 @@ public:
         auto* obj = new SkyLightComponent();
         if (json_context.is_object()) {
             if (json_context.contains("cubemap")) {
+                
                 dodoe::Serializer::read(json_context.at("cubemap"), obj->cubemap);
                 obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
+                
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
                 obj->dirty = true;
             }

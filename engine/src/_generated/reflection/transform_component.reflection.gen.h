@@ -25,16 +25,19 @@ public:
                 auto value = obj->position;
                 dodoe::Serializer::read(json_context.at("position"), value);
                 obj->setPosition(value);
+                
             }
             if (json_context.contains("rotation")) {
                 auto value = obj->rotation;
                 dodoe::Serializer::read(json_context.at("rotation"), value);
                 obj->setRotation(value);
+                
             }
             if (json_context.contains("scale")) {
                 auto value = obj->scale;
                 dodoe::Serializer::read(json_context.at("scale"), value);
                 obj->setScale(value);
+                
             }
         }
         return obj;

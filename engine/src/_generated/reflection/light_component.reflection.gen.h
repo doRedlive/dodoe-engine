@@ -22,10 +22,12 @@ public:
         auto* obj = new DirectionalLightComponent();
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
+                
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
                 obj->dirty = true;
             }
@@ -121,18 +123,22 @@ public:
         auto* obj = new PointLightComponent();
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
+                
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
                 obj->dirty = true;
             }
             if (json_context.contains("radius")) {
+                
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
                 obj->dirty = true;
             }
             if (json_context.contains("range")) {
+                
                 dodoe::Serializer::read(json_context.at("range"), obj->range);
                 obj->dirty = true;
             }
@@ -280,26 +286,32 @@ public:
         auto* obj = new SpotLightComponent();
         if (json_context.is_object()) {
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
                 obj->dirty = true;
             }
             if (json_context.contains("intensity")) {
+                
                 dodoe::Serializer::read(json_context.at("intensity"), obj->intensity);
                 obj->dirty = true;
             }
             if (json_context.contains("radius")) {
+                
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
                 obj->dirty = true;
             }
             if (json_context.contains("range")) {
+                
                 dodoe::Serializer::read(json_context.at("range"), obj->range);
                 obj->dirty = true;
             }
             if (json_context.contains("inner_angle")) {
+                
                 dodoe::Serializer::read(json_context.at("inner_angle"), obj->inner_angle);
                 obj->dirty = true;
             }
             if (json_context.contains("outer_angle")) {
+                
                 dodoe::Serializer::read(json_context.at("outer_angle"), obj->outer_angle);
                 obj->dirty = true;
             }

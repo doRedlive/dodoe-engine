@@ -22,61 +22,99 @@ public:
         auto* obj = new Joint3DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("type")) {
+                
                 dodoe::Serializer::read(json_context.at("type"), obj->type);
+                
             }
             if (json_context.contains("target_entity")) {
+                
                 dodoe::Serializer::read(json_context.at("target_entity"), obj->target_entity);
+                
             }
             if (json_context.contains("local_anchor_a")) {
+                
                 dodoe::Serializer::read(json_context.at("local_anchor_a"), obj->local_anchor_a);
+                
             }
             if (json_context.contains("local_anchor_b")) {
+                
                 dodoe::Serializer::read(json_context.at("local_anchor_b"), obj->local_anchor_b);
+                
             }
             if (json_context.contains("axis_a")) {
+                
                 dodoe::Serializer::read(json_context.at("axis_a"), obj->axis_a);
+                
             }
             if (json_context.contains("axis_b")) {
+                
                 dodoe::Serializer::read(json_context.at("axis_b"), obj->axis_b);
+                
             }
             if (json_context.contains("normal_a")) {
+                
                 dodoe::Serializer::read(json_context.at("normal_a"), obj->normal_a);
+                
             }
             if (json_context.contains("normal_b")) {
+                
                 dodoe::Serializer::read(json_context.at("normal_b"), obj->normal_b);
+                
             }
             if (json_context.contains("enable_limit")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_limit"), obj->enable_limit);
+                
             }
             if (json_context.contains("lower_limit")) {
+                
                 dodoe::Serializer::read(json_context.at("lower_limit"), obj->lower_limit);
+                
             }
             if (json_context.contains("upper_limit")) {
+                
                 dodoe::Serializer::read(json_context.at("upper_limit"), obj->upper_limit);
+                
             }
             if (json_context.contains("cone_angle")) {
+                
                 dodoe::Serializer::read(json_context.at("cone_angle"), obj->cone_angle);
+                
             }
             if (json_context.contains("enable_motor")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_motor"), obj->enable_motor);
+                
             }
             if (json_context.contains("motor_velocity")) {
+                
                 dodoe::Serializer::read(json_context.at("motor_velocity"), obj->motor_velocity);
+                
             }
             if (json_context.contains("motor_max_force")) {
+                
                 dodoe::Serializer::read(json_context.at("motor_max_force"), obj->motor_max_force);
+                
             }
             if (json_context.contains("spring_frequency")) {
+                
                 dodoe::Serializer::read(json_context.at("spring_frequency"), obj->spring_frequency);
+                
             }
             if (json_context.contains("spring_damping")) {
+                
                 dodoe::Serializer::read(json_context.at("spring_damping"), obj->spring_damping);
+                
             }
             if (json_context.contains("break_impulse")) {
+                
                 dodoe::Serializer::read(json_context.at("break_impulse"), obj->break_impulse);
+                
             }
             if (json_context.contains("collide_bodies")) {
+                
                 dodoe::Serializer::read(json_context.at("collide_bodies"), obj->collide_bodies);
+                
             }
         }
         return obj;

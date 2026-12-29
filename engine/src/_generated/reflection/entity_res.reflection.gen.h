@@ -22,16 +22,24 @@ public:
         auto* obj = new EntityRes();
         if (json_context.is_object()) {
             if (json_context.contains("m_uuid")) {
+                
                 dodoe::Serializer::read(json_context.at("m_uuid"), obj->m_uuid);
+                
             }
             if (json_context.contains("m_name")) {
+                
                 dodoe::Serializer::read(json_context.at("m_name"), obj->m_name);
+                
             }
             if (json_context.contains("m_native_components")) {
+                
                 dodoe::Serializer::read(json_context.at("m_native_components"), obj->m_native_components);
+                
             }
             if (json_context.contains("m_managed_components")) {
+                
                 dodoe::Serializer::read(json_context.at("m_managed_components"), obj->m_managed_components);
+                
             }
         }
         return obj;

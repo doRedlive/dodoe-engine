@@ -22,10 +22,12 @@ public:
         auto* obj = new LuaScriptComponent();
         if (json_context.is_object()) {
             if (json_context.contains("script_path")) {
+                
                 dodoe::Serializer::read(json_context.at("script_path"), obj->script_path);
                 obj->dirty = true;
             }
             if (json_context.contains("enabled")) {
+                
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
                 obj->dirty = true;
             }

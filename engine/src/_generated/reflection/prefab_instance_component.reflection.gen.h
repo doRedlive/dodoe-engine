@@ -22,19 +22,29 @@ public:
         auto* obj = new PrefabInstanceComponent();
         if (json_context.is_object()) {
             if (json_context.contains("prefab")) {
+                
                 dodoe::Serializer::read(json_context.at("prefab"), obj->prefab);
+                
             }
             if (json_context.contains("position")) {
+                
                 dodoe::Serializer::read(json_context.at("position"), obj->position);
+                
             }
             if (json_context.contains("rotation")) {
+                
                 dodoe::Serializer::read(json_context.at("rotation"), obj->rotation);
+                
             }
             if (json_context.contains("scale")) {
+                
                 dodoe::Serializer::read(json_context.at("scale"), obj->scale);
+                
             }
             if (json_context.contains("overrides")) {
+                
                 dodoe::Serializer::read(json_context.at("overrides"), obj->overrides);
+                
             }
         }
         return obj;

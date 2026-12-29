@@ -22,10 +22,12 @@ public:
         auto* obj = new HierarchyComponent();
         if (json_context.is_object()) {
             if (json_context.contains("parent_uuid")) {
+                
                 dodoe::Serializer::read(json_context.at("parent_uuid"), obj->parent_uuid);
                 obj->dirty = true;
             }
             if (json_context.contains("child_count")) {
+                
                 dodoe::Serializer::read(json_context.at("child_count"), obj->child_count);
                 obj->dirty = true;
             }

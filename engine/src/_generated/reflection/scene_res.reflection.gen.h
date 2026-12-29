@@ -22,10 +22,14 @@ public:
         auto* obj = new SceneRes();
         if (json_context.is_object()) {
             if (json_context.contains("m_name")) {
+                
                 dodoe::Serializer::read(json_context.at("m_name"), obj->m_name);
+                
             }
             if (json_context.contains("m_entities")) {
+                
                 dodoe::Serializer::read(json_context.at("m_entities"), obj->m_entities);
+                
             }
         }
         return obj;

@@ -22,13 +22,19 @@ public:
         auto* obj = new BoneAttachmentComponent();
         if (json_context.is_object()) {
             if (json_context.contains("bone_name")) {
+                
                 dodoe::Serializer::read(json_context.at("bone_name"), obj->bone_name);
+                
             }
             if (json_context.contains("local_offset")) {
+                
                 dodoe::Serializer::read(json_context.at("local_offset"), obj->local_offset);
+                
             }
             if (json_context.contains("follow_rotation")) {
+                
                 dodoe::Serializer::read(json_context.at("follow_rotation"), obj->follow_rotation);
+                
             }
         }
         return obj;

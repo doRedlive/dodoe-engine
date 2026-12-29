@@ -22,26 +22,32 @@ public:
         auto* obj = new ParticleEmitterComponent();
         if (json_context.is_object()) {
             if (json_context.contains("effect")) {
+                
                 dodoe::Serializer::read(json_context.at("effect"), obj->effect);
                 obj->dirty = true;
             }
             if (json_context.contains("play_on_awake")) {
+                
                 dodoe::Serializer::read(json_context.at("play_on_awake"), obj->play_on_awake);
                 obj->dirty = true;
             }
             if (json_context.contains("time_scale")) {
+                
                 dodoe::Serializer::read(json_context.at("time_scale"), obj->time_scale);
                 obj->dirty = true;
             }
             if (json_context.contains("seed")) {
+                
                 dodoe::Serializer::read(json_context.at("seed"), obj->seed);
                 obj->dirty = true;
             }
             if (json_context.contains("backend")) {
+                
                 dodoe::Serializer::read(json_context.at("backend"), obj->backend);
                 obj->dirty = true;
             }
             if (json_context.contains("simulate_when_hidden")) {
+                
                 dodoe::Serializer::read(json_context.at("simulate_when_hidden"), obj->simulate_when_hidden);
                 obj->dirty = true;
             }

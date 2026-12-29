@@ -22,13 +22,19 @@ public:
         auto* obj = new AnimationDriveModeComponent();
         if (json_context.is_object()) {
             if (json_context.contains("mode")) {
+                
                 dodoe::Serializer::read(json_context.at("mode"), obj->mode);
+                
             }
             if (json_context.contains("enabled")) {
+                
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
+                
             }
             if (json_context.contains("ragdoll_blend")) {
+                
                 dodoe::Serializer::read(json_context.at("ragdoll_blend"), obj->ragdoll_blend);
+                
             }
         }
         return obj;

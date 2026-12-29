@@ -22,10 +22,14 @@ public:
         auto* obj = new ParticleFloatRange();
         if (json_context.is_object()) {
             if (json_context.contains("minimum")) {
+                
                 dodoe::Serializer::read(json_context.at("minimum"), obj->minimum);
+                
             }
             if (json_context.contains("maximum")) {
+                
                 dodoe::Serializer::read(json_context.at("maximum"), obj->maximum);
+                
             }
         }
         return obj;
@@ -109,10 +113,14 @@ public:
         auto* obj = new ParticleVector3Range();
         if (json_context.is_object()) {
             if (json_context.contains("minimum")) {
+                
                 dodoe::Serializer::read(json_context.at("minimum"), obj->minimum);
+                
             }
             if (json_context.contains("maximum")) {
+                
                 dodoe::Serializer::read(json_context.at("maximum"), obj->maximum);
+                
             }
         }
         return obj;
@@ -196,10 +204,14 @@ public:
         auto* obj = new ParticleColorKey();
         if (json_context.is_object()) {
             if (json_context.contains("time")) {
+                
                 dodoe::Serializer::read(json_context.at("time"), obj->time);
+                
             }
             if (json_context.contains("color")) {
+                
                 dodoe::Serializer::read(json_context.at("color"), obj->color);
+                
             }
         }
         return obj;
@@ -283,10 +295,14 @@ public:
         auto* obj = new ParticleFloatKey();
         if (json_context.is_object()) {
             if (json_context.contains("time")) {
+                
                 dodoe::Serializer::read(json_context.at("time"), obj->time);
+                
             }
             if (json_context.contains("value")) {
+                
                 dodoe::Serializer::read(json_context.at("value"), obj->value);
+                
             }
         }
         return obj;
@@ -370,13 +386,19 @@ public:
         auto* obj = new ParticleBurst();
         if (json_context.is_object()) {
             if (json_context.contains("time")) {
+                
                 dodoe::Serializer::read(json_context.at("time"), obj->time);
+                
             }
             if (json_context.contains("count")) {
+                
                 dodoe::Serializer::read(json_context.at("count"), obj->count);
+                
             }
             if (json_context.contains("probability")) {
+                
                 dodoe::Serializer::read(json_context.at("probability"), obj->probability);
+                
             }
         }
         return obj;
@@ -481,13 +503,19 @@ public:
         auto* obj = new ParticleEventBinding();
         if (json_context.is_object()) {
             if (json_context.contains("event")) {
+                
                 dodoe::Serializer::read(json_context.at("event"), obj->event);
+                
             }
             if (json_context.contains("target_emitter")) {
+                
                 dodoe::Serializer::read(json_context.at("target_emitter"), obj->target_emitter);
+                
             }
             if (json_context.contains("burst_count")) {
+                
                 dodoe::Serializer::read(json_context.at("burst_count"), obj->burst_count);
+                
             }
         }
         return obj;
@@ -592,109 +620,179 @@ public:
         auto* obj = new ParticleEmitterDefinition();
         if (json_context.is_object()) {
             if (json_context.contains("id")) {
+                
                 dodoe::Serializer::read(json_context.at("id"), obj->id);
+                
             }
             if (json_context.contains("name")) {
+                
                 dodoe::Serializer::read(json_context.at("name"), obj->name);
+                
             }
             if (json_context.contains("max_particles")) {
+                
                 dodoe::Serializer::read(json_context.at("max_particles"), obj->max_particles);
+                
             }
             if (json_context.contains("space")) {
+                
                 dodoe::Serializer::read(json_context.at("space"), obj->space);
+                
             }
             if (json_context.contains("shape")) {
+                
                 dodoe::Serializer::read(json_context.at("shape"), obj->shape);
+                
             }
             if (json_context.contains("renderer")) {
+                
                 dodoe::Serializer::read(json_context.at("renderer"), obj->renderer);
+                
             }
             if (json_context.contains("looping")) {
+                
                 dodoe::Serializer::read(json_context.at("looping"), obj->looping);
+                
             }
             if (json_context.contains("duration")) {
+                
                 dodoe::Serializer::read(json_context.at("duration"), obj->duration);
+                
             }
             if (json_context.contains("emission_rate")) {
+                
                 dodoe::Serializer::read(json_context.at("emission_rate"), obj->emission_rate);
+                
             }
             if (json_context.contains("prewarm_seconds")) {
+                
                 dodoe::Serializer::read(json_context.at("prewarm_seconds"), obj->prewarm_seconds);
+                
             }
             if (json_context.contains("bursts")) {
+                
                 dodoe::Serializer::read(json_context.at("bursts"), obj->bursts);
+                
             }
             if (json_context.contains("shape_extent")) {
+                
                 dodoe::Serializer::read(json_context.at("shape_extent"), obj->shape_extent);
+                
             }
             if (json_context.contains("shape_radius")) {
+                
                 dodoe::Serializer::read(json_context.at("shape_radius"), obj->shape_radius);
+                
             }
             if (json_context.contains("cone_angle_degrees")) {
+                
                 dodoe::Serializer::read(json_context.at("cone_angle_degrees"), obj->cone_angle_degrees);
+                
             }
             if (json_context.contains("lifetime")) {
+                
                 dodoe::Serializer::read(json_context.at("lifetime"), obj->lifetime);
+                
             }
             if (json_context.contains("speed")) {
+                
                 dodoe::Serializer::read(json_context.at("speed"), obj->speed);
+                
             }
             if (json_context.contains("size")) {
+                
                 dodoe::Serializer::read(json_context.at("size"), obj->size);
+                
             }
             if (json_context.contains("rotation_degrees")) {
+                
                 dodoe::Serializer::read(json_context.at("rotation_degrees"), obj->rotation_degrees);
+                
             }
             if (json_context.contains("direction")) {
+                
                 dodoe::Serializer::read(json_context.at("direction"), obj->direction);
+                
             }
             if (json_context.contains("start_color")) {
+                
                 dodoe::Serializer::read(json_context.at("start_color"), obj->start_color);
+                
             }
             if (json_context.contains("gravity")) {
+                
                 dodoe::Serializer::read(json_context.at("gravity"), obj->gravity);
+                
             }
             if (json_context.contains("drag")) {
+                
                 dodoe::Serializer::read(json_context.at("drag"), obj->drag);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
             if (json_context.contains("collision_plane_y")) {
+                
                 dodoe::Serializer::read(json_context.at("collision_plane_y"), obj->collision_plane_y);
+                
             }
             if (json_context.contains("collision_enabled")) {
+                
                 dodoe::Serializer::read(json_context.at("collision_enabled"), obj->collision_enabled);
+                
             }
             if (json_context.contains("color_over_life")) {
+                
                 dodoe::Serializer::read(json_context.at("color_over_life"), obj->color_over_life);
+                
             }
             if (json_context.contains("size_over_life")) {
+                
                 dodoe::Serializer::read(json_context.at("size_over_life"), obj->size_over_life);
+                
             }
             if (json_context.contains("events")) {
+                
                 dodoe::Serializer::read(json_context.at("events"), obj->events);
+                
             }
             if (json_context.contains("sprite")) {
+                
                 dodoe::Serializer::read(json_context.at("sprite"), obj->sprite);
+                
             }
             if (json_context.contains("mesh")) {
+                
                 dodoe::Serializer::read(json_context.at("mesh"), obj->mesh);
+                
             }
             if (json_context.contains("material")) {
+                
                 dodoe::Serializer::read(json_context.at("material"), obj->material);
+                
             }
             if (json_context.contains("sorting_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("sorting_layer"), obj->sorting_layer);
+                
             }
             if (json_context.contains("order_in_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("order_in_layer"), obj->order_in_layer);
+                
             }
             if (json_context.contains("align_to_velocity")) {
+                
                 dodoe::Serializer::read(json_context.at("align_to_velocity"), obj->align_to_velocity);
+                
             }
             if (json_context.contains("cast_shadows")) {
+                
                 dodoe::Serializer::read(json_context.at("cast_shadows"), obj->cast_shadows);
+                
             }
         }
         return obj;
@@ -1546,10 +1644,14 @@ public:
         auto* obj = new ParticleEffectDefinition();
         if (json_context.is_object()) {
             if (json_context.contains("version")) {
+                
                 dodoe::Serializer::read(json_context.at("version"), obj->version);
+                
             }
             if (json_context.contains("emitters")) {
+                
                 dodoe::Serializer::read(json_context.at("emitters"), obj->emitters);
+                
             }
         }
         return obj;

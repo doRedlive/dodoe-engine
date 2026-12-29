@@ -22,6 +22,7 @@ public:
         auto* obj = new SpriteRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("sprite")) {
+                
                 dodoe::Serializer::read(json_context.at("sprite"), obj->sprite);
                 obj->dirty = true;
             }
@@ -29,13 +30,16 @@ public:
                 auto value = obj->flip;
                 dodoe::Serializer::read(json_context.at("flip"), value);
                 obj->setFlip(value);
+                
             }
             if (json_context.contains("pivot")) {
                 auto value = obj->pivot;
                 dodoe::Serializer::read(json_context.at("pivot"), value);
                 obj->setPivot(value);
+                
             }
             if (json_context.contains("depth")) {
+                
                 dodoe::Serializer::read(json_context.at("depth"), obj->depth);
                 obj->dirty = true;
             }
@@ -43,12 +47,15 @@ public:
                 auto value = obj->color;
                 dodoe::Serializer::read(json_context.at("color"), value);
                 obj->setColor(value);
+                
             }
             if (json_context.contains("sorting_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("sorting_layer"), obj->sorting_layer);
                 obj->dirty = true;
             }
             if (json_context.contains("order_in_layer")) {
+                
                 dodoe::Serializer::read(json_context.at("order_in_layer"), obj->order_in_layer);
                 obj->dirty = true;
             }

@@ -22,6 +22,7 @@ public:
         auto* obj = new CameraComponent();
         if (json_context.is_object()) {
             if (json_context.contains("type")) {
+                
                 dodoe::Serializer::read(json_context.at("type"), obj->type);
                 obj->dirty = true;
             }
@@ -29,24 +30,30 @@ public:
                 auto value = obj->zoom;
                 dodoe::Serializer::read(json_context.at("zoom"), value);
                 obj->setZoom(value);
+                
             }
             if (json_context.contains("fov")) {
+                
                 dodoe::Serializer::read(json_context.at("fov"), obj->fov);
                 obj->dirty = true;
             }
             if (json_context.contains("near_plane")) {
+                
                 dodoe::Serializer::read(json_context.at("near_plane"), obj->near_plane);
                 obj->dirty = true;
             }
             if (json_context.contains("far_plane")) {
+                
                 dodoe::Serializer::read(json_context.at("far_plane"), obj->far_plane);
                 obj->dirty = true;
             }
             if (json_context.contains("aspect_ratio")) {
+                
                 dodoe::Serializer::read(json_context.at("aspect_ratio"), obj->aspect_ratio);
                 obj->dirty = true;
             }
             if (json_context.contains("background")) {
+                
                 dodoe::Serializer::read(json_context.at("background"), obj->background);
                 obj->dirty = true;
             }

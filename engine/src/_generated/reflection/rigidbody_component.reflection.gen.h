@@ -22,34 +22,54 @@ public:
         auto* obj = new RigidbodyComponent();
         if (json_context.is_object()) {
             if (json_context.contains("type")) {
+                
                 dodoe::Serializer::read(json_context.at("type"), obj->type);
+                
             }
             if (json_context.contains("gravity_scale")) {
+                
                 dodoe::Serializer::read(json_context.at("gravity_scale"), obj->gravity_scale);
+                
             }
             if (json_context.contains("linear_damping")) {
+                
                 dodoe::Serializer::read(json_context.at("linear_damping"), obj->linear_damping);
+                
             }
             if (json_context.contains("angular_damping")) {
+                
                 dodoe::Serializer::read(json_context.at("angular_damping"), obj->angular_damping);
+                
             }
             if (json_context.contains("mass_override")) {
+                
                 dodoe::Serializer::read(json_context.at("mass_override"), obj->mass_override);
+                
             }
             if (json_context.contains("lock_rotation")) {
+                
                 dodoe::Serializer::read(json_context.at("lock_rotation"), obj->lock_rotation);
+                
             }
             if (json_context.contains("is_bullet")) {
+                
                 dodoe::Serializer::read(json_context.at("is_bullet"), obj->is_bullet);
+                
             }
             if (json_context.contains("enabled")) {
+                
                 dodoe::Serializer::read(json_context.at("enabled"), obj->enabled);
+                
             }
             if (json_context.contains("motion_lock_flags")) {
+                
                 dodoe::Serializer::read(json_context.at("motion_lock_flags"), obj->motion_lock_flags);
+                
             }
             if (json_context.contains("emit_contact_events")) {
+                
                 dodoe::Serializer::read(json_context.at("emit_contact_events"), obj->emit_contact_events);
+                
             }
         }
         return obj;

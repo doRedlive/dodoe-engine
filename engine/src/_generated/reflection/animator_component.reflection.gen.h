@@ -22,13 +22,19 @@ public:
         auto* obj = new AnimatorComponent();
         if (json_context.is_object()) {
             if (json_context.contains("controller")) {
+                
                 dodoe::Serializer::read(json_context.at("controller"), obj->controller);
+                
             }
             if (json_context.contains("speed")) {
+                
                 dodoe::Serializer::read(json_context.at("speed"), obj->speed);
+                
             }
             if (json_context.contains("play_on_awake")) {
+                
                 dodoe::Serializer::read(json_context.at("play_on_awake"), obj->play_on_awake);
+                
             }
         }
         return obj;

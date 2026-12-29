@@ -26,31 +26,49 @@ public:
         auto* obj = new TilesetAsset();
         if (json_context.is_object()) {
             if (json_context.contains("m_name")) {
+                
                 dodoe::Serializer::read(json_context.at("m_name"), obj->m_name);
+                
             }
             if (json_context.contains("m_first_gid")) {
+                
                 dodoe::Serializer::read(json_context.at("m_first_gid"), obj->m_first_gid);
+                
             }
             if (json_context.contains("m_tile_width")) {
+                
                 dodoe::Serializer::read(json_context.at("m_tile_width"), obj->m_tile_width);
+                
             }
             if (json_context.contains("m_tile_height")) {
+                
                 dodoe::Serializer::read(json_context.at("m_tile_height"), obj->m_tile_height);
+                
             }
             if (json_context.contains("m_columns")) {
+                
                 dodoe::Serializer::read(json_context.at("m_columns"), obj->m_columns);
+                
             }
             if (json_context.contains("m_tile_count")) {
+                
                 dodoe::Serializer::read(json_context.at("m_tile_count"), obj->m_tile_count);
+                
             }
             if (json_context.contains("m_margin")) {
+                
                 dodoe::Serializer::read(json_context.at("m_margin"), obj->m_margin);
+                
             }
             if (json_context.contains("m_spacing")) {
+                
                 dodoe::Serializer::read(json_context.at("m_spacing"), obj->m_spacing);
+                
             }
             if (json_context.contains("m_image_path")) {
+                
                 dodoe::Serializer::read(json_context.at("m_image_path"), obj->m_image_path);
+                
             }
         }
         return obj;

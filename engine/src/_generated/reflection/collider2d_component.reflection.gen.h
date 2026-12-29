@@ -22,31 +22,49 @@ public:
         auto* obj = new BoxCollider2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("offset")) {
+                
                 dodoe::Serializer::read(json_context.at("offset"), obj->offset);
+                
             }
             if (json_context.contains("size")) {
+                
                 dodoe::Serializer::read(json_context.at("size"), obj->size);
+                
             }
             if (json_context.contains("is_sensor")) {
+                
                 dodoe::Serializer::read(json_context.at("is_sensor"), obj->is_sensor);
+                
             }
             if (json_context.contains("layer")) {
+                
                 dodoe::Serializer::read(json_context.at("layer"), obj->layer);
+                
             }
             if (json_context.contains("mask")) {
+                
                 dodoe::Serializer::read(json_context.at("mask"), obj->mask);
+                
             }
             if (json_context.contains("density")) {
+                
                 dodoe::Serializer::read(json_context.at("density"), obj->density);
+                
             }
             if (json_context.contains("friction")) {
+                
                 dodoe::Serializer::read(json_context.at("friction"), obj->friction);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
             if (json_context.contains("restitution_threshold")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution_threshold"), obj->restitution_threshold);
+                
             }
         }
         return obj;
@@ -315,31 +333,49 @@ public:
         auto* obj = new CircleCollider2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("offset")) {
+                
                 dodoe::Serializer::read(json_context.at("offset"), obj->offset);
+                
             }
             if (json_context.contains("radius")) {
+                
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
+                
             }
             if (json_context.contains("is_sensor")) {
+                
                 dodoe::Serializer::read(json_context.at("is_sensor"), obj->is_sensor);
+                
             }
             if (json_context.contains("layer")) {
+                
                 dodoe::Serializer::read(json_context.at("layer"), obj->layer);
+                
             }
             if (json_context.contains("mask")) {
+                
                 dodoe::Serializer::read(json_context.at("mask"), obj->mask);
+                
             }
             if (json_context.contains("density")) {
+                
                 dodoe::Serializer::read(json_context.at("density"), obj->density);
+                
             }
             if (json_context.contains("friction")) {
+                
                 dodoe::Serializer::read(json_context.at("friction"), obj->friction);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
             if (json_context.contains("restitution_threshold")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution_threshold"), obj->restitution_threshold);
+                
             }
         }
         return obj;
@@ -608,34 +644,54 @@ public:
         auto* obj = new CapsuleCollider2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("offset")) {
+                
                 dodoe::Serializer::read(json_context.at("offset"), obj->offset);
+                
             }
             if (json_context.contains("size")) {
+                
                 dodoe::Serializer::read(json_context.at("size"), obj->size);
+                
             }
             if (json_context.contains("radius")) {
+                
                 dodoe::Serializer::read(json_context.at("radius"), obj->radius);
+                
             }
             if (json_context.contains("is_sensor")) {
+                
                 dodoe::Serializer::read(json_context.at("is_sensor"), obj->is_sensor);
+                
             }
             if (json_context.contains("layer")) {
+                
                 dodoe::Serializer::read(json_context.at("layer"), obj->layer);
+                
             }
             if (json_context.contains("mask")) {
+                
                 dodoe::Serializer::read(json_context.at("mask"), obj->mask);
+                
             }
             if (json_context.contains("density")) {
+                
                 dodoe::Serializer::read(json_context.at("density"), obj->density);
+                
             }
             if (json_context.contains("friction")) {
+                
                 dodoe::Serializer::read(json_context.at("friction"), obj->friction);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
             if (json_context.contains("restitution_threshold")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution_threshold"), obj->restitution_threshold);
+                
             }
         }
         return obj;
@@ -929,25 +985,39 @@ public:
         auto* obj = new EdgeCollider2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("offset")) {
+                
                 dodoe::Serializer::read(json_context.at("offset"), obj->offset);
+                
             }
             if (json_context.contains("points")) {
+                
                 dodoe::Serializer::read(json_context.at("points"), obj->points);
+                
             }
             if (json_context.contains("is_sensor")) {
+                
                 dodoe::Serializer::read(json_context.at("is_sensor"), obj->is_sensor);
+                
             }
             if (json_context.contains("layer")) {
+                
                 dodoe::Serializer::read(json_context.at("layer"), obj->layer);
+                
             }
             if (json_context.contains("mask")) {
+                
                 dodoe::Serializer::read(json_context.at("mask"), obj->mask);
+                
             }
             if (json_context.contains("friction")) {
+                
                 dodoe::Serializer::read(json_context.at("friction"), obj->friction);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
         }
         return obj;
@@ -1180,31 +1250,49 @@ public:
         auto* obj = new PolygonCollider2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("offset")) {
+                
                 dodoe::Serializer::read(json_context.at("offset"), obj->offset);
+                
             }
             if (json_context.contains("points")) {
+                
                 dodoe::Serializer::read(json_context.at("points"), obj->points);
+                
             }
             if (json_context.contains("is_sensor")) {
+                
                 dodoe::Serializer::read(json_context.at("is_sensor"), obj->is_sensor);
+                
             }
             if (json_context.contains("layer")) {
+                
                 dodoe::Serializer::read(json_context.at("layer"), obj->layer);
+                
             }
             if (json_context.contains("mask")) {
+                
                 dodoe::Serializer::read(json_context.at("mask"), obj->mask);
+                
             }
             if (json_context.contains("density")) {
+                
                 dodoe::Serializer::read(json_context.at("density"), obj->density);
+                
             }
             if (json_context.contains("friction")) {
+                
                 dodoe::Serializer::read(json_context.at("friction"), obj->friction);
+                
             }
             if (json_context.contains("restitution")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution"), obj->restitution);
+                
             }
             if (json_context.contains("restitution_threshold")) {
+                
                 dodoe::Serializer::read(json_context.at("restitution_threshold"), obj->restitution_threshold);
+                
             }
         }
         return obj;

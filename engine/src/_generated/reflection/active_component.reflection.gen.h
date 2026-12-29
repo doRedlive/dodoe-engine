@@ -22,6 +22,7 @@ public:
         auto* obj = new ActiveComponent();
         if (json_context.is_object()) {
             if (json_context.contains("active_self")) {
+                
                 dodoe::Serializer::read(json_context.at("active_self"), obj->active_self);
                 obj->dirty = true;
             }

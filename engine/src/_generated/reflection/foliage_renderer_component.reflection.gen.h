@@ -22,22 +22,34 @@ public:
         auto* obj = new FoliageRendererInstance();
         if (json_context.is_object()) {
             if (json_context.contains("position")) {
+                
                 dodoe::Serializer::read(json_context.at("position"), obj->position);
+                
             }
             if (json_context.contains("rotation")) {
+                
                 dodoe::Serializer::read(json_context.at("rotation"), obj->rotation);
+                
             }
             if (json_context.contains("scale")) {
+                
                 dodoe::Serializer::read(json_context.at("scale"), obj->scale);
+                
             }
             if (json_context.contains("color_tint")) {
+                
                 dodoe::Serializer::read(json_context.at("color_tint"), obj->color_tint);
+                
             }
             if (json_context.contains("wind_phase")) {
+                
                 dodoe::Serializer::read(json_context.at("wind_phase"), obj->wind_phase);
+                
             }
             if (json_context.contains("variation")) {
+                
                 dodoe::Serializer::read(json_context.at("variation"), obj->variation);
+                
             }
         }
         return obj;
@@ -205,30 +217,37 @@ public:
         auto* obj = new FoliageRendererComponent();
         if (json_context.is_object()) {
             if (json_context.contains("mesh")) {
+                
                 dodoe::Serializer::read(json_context.at("mesh"), obj->mesh);
                 obj->dirty = true;
             }
             if (json_context.contains("override_materials")) {
+                
                 dodoe::Serializer::read(json_context.at("override_materials"), obj->override_materials);
                 obj->dirty = true;
             }
             if (json_context.contains("mobility")) {
+                
                 dodoe::Serializer::read(json_context.at("mobility"), obj->mobility);
                 obj->dirty = true;
             }
             if (json_context.contains("visible")) {
+                
                 dodoe::Serializer::read(json_context.at("visible"), obj->visible);
                 obj->dirty = true;
             }
             if (json_context.contains("cast_shadow")) {
+                
                 dodoe::Serializer::read(json_context.at("cast_shadow"), obj->cast_shadow);
                 obj->dirty = true;
             }
             if (json_context.contains("instance_bounds_extent")) {
+                
                 dodoe::Serializer::read(json_context.at("instance_bounds_extent"), obj->instance_bounds_extent);
                 obj->dirty = true;
             }
             if (json_context.contains("instances")) {
+                
                 dodoe::Serializer::read(json_context.at("instances"), obj->instances);
                 obj->dirty = true;
             }

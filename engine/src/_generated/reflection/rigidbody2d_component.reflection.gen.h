@@ -22,19 +22,29 @@ public:
         auto* obj = new Rigidbody2DComponent();
         if (json_context.is_object()) {
             if (json_context.contains("type")) {
+                
                 dodoe::Serializer::read(json_context.at("type"), obj->type);
+                
             }
             if (json_context.contains("gravity_scale")) {
+                
                 dodoe::Serializer::read(json_context.at("gravity_scale"), obj->gravity_scale);
+                
             }
             if (json_context.contains("linear_drag")) {
+                
                 dodoe::Serializer::read(json_context.at("linear_drag"), obj->linear_drag);
+                
             }
             if (json_context.contains("angular_drag")) {
+                
                 dodoe::Serializer::read(json_context.at("angular_drag"), obj->angular_drag);
+                
             }
             if (json_context.contains("fixed_rotation")) {
+                
                 dodoe::Serializer::read(json_context.at("fixed_rotation"), obj->fixed_rotation);
+                
             }
         }
         return obj;

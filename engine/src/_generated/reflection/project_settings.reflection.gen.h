@@ -22,25 +22,39 @@ public:
         auto* obj = new PhysicsSettings();
         if (json_context.is_object()) {
             if (json_context.contains("gravity")) {
+                
                 dodoe::Serializer::read(json_context.at("gravity"), obj->gravity);
+                
             }
             if (json_context.contains("fixed_dt")) {
+                
                 dodoe::Serializer::read(json_context.at("fixed_dt"), obj->fixed_dt);
+                
             }
             if (json_context.contains("worker_threads")) {
+                
                 dodoe::Serializer::read(json_context.at("worker_threads"), obj->worker_threads);
+                
             }
             if (json_context.contains("sub_step_count_2d")) {
+                
                 dodoe::Serializer::read(json_context.at("sub_step_count_2d"), obj->sub_step_count_2d);
+                
             }
             if (json_context.contains("max_sub_steps_2d")) {
+                
                 dodoe::Serializer::read(json_context.at("max_sub_steps_2d"), obj->max_sub_steps_2d);
+                
             }
             if (json_context.contains("sub_step_count_3d")) {
+                
                 dodoe::Serializer::read(json_context.at("sub_step_count_3d"), obj->sub_step_count_3d);
+                
             }
             if (json_context.contains("max_sub_steps_3d")) {
+                
                 dodoe::Serializer::read(json_context.at("max_sub_steps_3d"), obj->max_sub_steps_3d);
+                
             }
         }
         return obj;

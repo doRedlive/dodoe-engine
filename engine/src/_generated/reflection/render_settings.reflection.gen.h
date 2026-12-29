@@ -22,40 +22,64 @@ public:
         auto* obj = new RenderSettingsInitInfo();
         if (json_context.is_object()) {
             if (json_context.contains("api")) {
+                
                 dodoe::Serializer::read(json_context.at("api"), obj->api);
+                
             }
             if (json_context.contains("pipeline")) {
+                
                 dodoe::Serializer::read(json_context.at("pipeline"), obj->pipeline);
+                
             }
             if (json_context.contains("enable_single_thread")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_single_thread"), obj->enable_single_thread);
+                
             }
             if (json_context.contains("enable_baseline_renderer")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_baseline_renderer"), obj->enable_baseline_renderer);
+                
             }
             if (json_context.contains("present_mode")) {
+                
                 dodoe::Serializer::read(json_context.at("present_mode"), obj->present_mode);
+                
             }
             if (json_context.contains("aa_mode")) {
+                
                 dodoe::Serializer::read(json_context.at("aa_mode"), obj->aa_mode);
+                
             }
             if (json_context.contains("msaa_sample_count")) {
+                
                 dodoe::Serializer::read(json_context.at("msaa_sample_count"), obj->msaa_sample_count);
+                
             }
             if (json_context.contains("windowless")) {
+                
                 dodoe::Serializer::read(json_context.at("windowless"), obj->windowless);
+                
             }
             if (json_context.contains("enable_gpu_driven")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_gpu_driven"), obj->enable_gpu_driven);
+                
             }
             if (json_context.contains("enable_async_compute")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_async_compute"), obj->enable_async_compute);
+                
             }
             if (json_context.contains("enable_bindless")) {
+                
                 dodoe::Serializer::read(json_context.at("enable_bindless"), obj->enable_bindless);
+                
             }
             if (json_context.contains("culling_path")) {
+                
                 dodoe::Serializer::read(json_context.at("culling_path"), obj->culling_path);
+                
             }
         }
         return obj;
