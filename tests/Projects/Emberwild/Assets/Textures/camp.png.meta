@@ -2,7 +2,7 @@
   "guid": 7164028000000004,
   "importer": "TextureImporter",
   "settings": {
-    "pixelsPerUnit": 1,
+    "pixelsPerUnit": 100,
     "flipVertical": true,
     "generateMipmaps": true
   },
@@ -10,7 +10,7 @@
     {
       "name": "camp0",
       "local_id": 1,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -25,7 +25,7 @@
     {
       "name": "camp1",
       "local_id": 2,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -40,7 +40,7 @@
     {
       "name": "camp2",
       "local_id": 3,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -55,7 +55,7 @@
     {
       "name": "camp3",
       "local_id": 4,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -70,7 +70,7 @@
     {
       "name": "camp4",
       "local_id": 5,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -85,7 +85,7 @@
     {
       "name": "camp5",
       "local_id": 6,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -100,7 +100,7 @@
     {
       "name": "camp6",
       "local_id": 7,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -115,7 +115,7 @@
     {
       "name": "camp7",
       "local_id": 8,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5
@@ -130,7 +130,7 @@
     {
       "name": "camp8",
       "local_id": 9,
-      "ppu": 1,
+      "ppu": 100,
       "pivot": [
         0.5,
         0.5

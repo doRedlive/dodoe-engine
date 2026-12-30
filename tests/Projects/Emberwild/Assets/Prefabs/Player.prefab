@@ -13,7 +13,7 @@
                     "m_type_name": "TagComponent"
                 },
                 {
-                    "m_component": "{\"position\":[0.0,30.94,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[0.1535483870967742,0.1535483870967742,1.0]}",
+                    "m_component": "{\"position\":[0,0.3094,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[0.1535483870967742,0.1535483870967742,1.0]}",
                     "m_type_name": "TransformComponent"
                 },
                 {
@@ -29,7 +29,7 @@
                     "m_type_name": "AnimatorComponent"
                 },
                 {
-                    "m_component": "{\"script_path\":\"Scripts/Emberwild/PlayerView.lua\",\"enabled\":true}",
+                    "m_component": "{\"script\":{\"asset_id\":7164028099000009,\"sub_object_id\":0},\"enabled\":true}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],

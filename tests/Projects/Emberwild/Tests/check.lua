@@ -71,13 +71,27 @@ print("OK: Lua simulation and web baselines")
 -- This does not check GPU output or native binding ABI.
 local function vec(x, y, z, a) return {x = x, y = y, z = z, a = a} end
 Vector2, Vector3, Color = {new = vec}, {new = vec}, {new = vec}
+local inputSubscriptions, nextSubscription = {}, 0
 local input = {isValid = function() return true end,
     unregisterActionMap = function() end, registerActionMap = function() return true end,
     registerAction = function() end, bindKey2D = function() end, bindKey = function() end,
     bindMouseButton = function() end, pushInputContext = function() end, popInputContext = function() end,
     isActionDown = function() return false end}
-local action, mx, my, scroll = nil, 800, 486, 0
-function input:wasActionPressed(id) return id == "Emberwild/" .. (action or "") end
+function input:subscribe(name, phase, callback)
+    nextSubscription = nextSubscription + 1
+    inputSubscriptions[nextSubscription] = {name = name, phase = phase, callback = callback}
+    return nextSubscription
+end
+function input:unsubscribe(id) inputSubscriptions[id] = nil end
+local function emitAction(name)
+    for _, subscription in pairs(inputSubscriptions) do
+        if subscription.name == "Emberwild/" .. name then
+            subscription.callback({action_name = name, map_name = "Emberwild",
+                phase = subscription.phase, readValueAsButton = function() return true end})
+        end
+    end
+end
+local mx, my, scroll = 800, 486, 0
 function input:getMousePosition() return vec(mx, my) end
 function input:getMouseWheel() return vec(0, scroll) end
 function input:getActionVector2() return vec(0, 0) end
@@ -98,6 +112,7 @@ function ScriptBehaviour:onFixedUpdate() end
 function ScriptBehaviour:onFinalize() end
 local seconds = 1500
 dodoe = {components = enum, KeyCode = enum, MouseCode = enum, InputActionValueType = enum,
+    InputActionPhase = enum,
     getWorld = function() return {getActiveScene = function() return {} end} end,
     getInputManager = function() return input end, getWindow = function() return window end,
     getTimeSystem = function() return {getSteadyTimeMs = function() return seconds * 1000 end} end,
@@ -136,28 +151,42 @@ function manager:open(path, context)
 end
 dodoe.getUIManager = function() return manager end
 
-local cam = {zoom = 1}
-local camTf = {}
-local Camera = require("Emberwild.Camera")
-Camera.gameObject = {
+local cam = {zoom = 1, ortho_size = 1.8}
+local camTf = {position = vec(0, 0, 0)}
+local function camExtents()
+    local aspect, z = 1600 / 900, cam.zoom
+    return cam.ortho_size * aspect / z, cam.ortho_size / z
+end
+function cam:getAspect() return 1600 / 900 end
+function cam:getWorldSize()
+    local hx, hy = camExtents()
+    return vec(hx * 2, hy * 2)
+end
+function cam:screenToWorld(point)
+    local hx, hy = camExtents()
+    local center = camTf.position
+    return vec(center.x + (2 * point.x / 1600 - 1) * hx, center.y + (1 - 2 * point.y / 900) * hy)
+end
+local CameraController = require("Emberwild.CameraController")
+CameraController.gameObject = {
     getComponent = function() return cam end,
     getTransform = function() return camTf end
 }
-Camera:onStart()
+CameraController:onStart()
 local arrows = 0
 dodoe.emberwildWorldView = {
     render = function() end,
     arrow = function(_, ui, from, to, t)
         arrows = arrows + 1
-        ui.shots[#ui.shots + 1] = {x = from.x * 34, y = -from.y * 26.18 + 1.25 * 34,
-            dx = to.x * 34 - from.x * 34, dy = -to.y * 26.18 + .4 * 34 - (-from.y * 26.18 + 1.25 * 34), time = t}
+        ui.shots[#ui.shots + 1] = {x = from.x * 0.34, y = -from.y * 0.2618 + 1.25 * 0.34,
+            dx = to.x * 0.34 - from.x * 0.34, dy = -to.y * 0.2618 + .4 * 0.34 - (-from.y * 0.2618 + 1.25 * 0.34), time = t}
     end
 }
 local game = require("Emberwild.Game")
 game:onStart()
 local function frame(key, x, y)
-    action = key
     mx, my = x or 800, y or 486
+    if key then emitAction(key) end
     game:onUpdate(1 / 60)
 end
 frame()
@@ -186,7 +215,7 @@ frame()
 scroll = 0
 for i = 1, 100 do
     game.state.player = {x = i * 17 - 850, y = i * 9 - 450}
-    Camera.x, Camera.y = game.state.player.x, game.state.player.y
+    CameraController.x, CameraController.y = game.state.player.x, game.state.player.y
     frame()
 end
 manager.hud:onClose()
@@ -230,7 +259,7 @@ local playerGo, ptf, psr = entityStub("player")
 PlayerView.gameObject = playerGo
 PlayerView:onStart()
 PlayerView:onUpdate(1 / 60)
-assert(math.abs(ptf.position.x - 34) < .001 and psr.sprite == nil and psr.order_in_layer == 206)
+assert(math.abs(ptf.position.x - 0.34) < .001 and psr.sprite == nil and psr.order_in_layer == 206)
 assert(playerGo.animator.params.Dir == 3 and playerGo.animator.params.Walking == false
     and playerGo.animator.params.Pace == 1)
 ui.walk, ui.dir, ui.pace, ui.stride = true, 0, 1.5, 1
@@ -248,7 +277,7 @@ BuildingView:onStart()
 state.buildings = {{type = 1, x = 1, y = 0}}
 dodoe.emberwildSession.bindings.building = state.buildings[1]
 BuildingView:onUpdate(1 / 60)
-assert(math.abs(btf.position.x - 34) < .001 and bsr.order_in_layer == 2)
+assert(math.abs(btf.position.x - 0.34) < .001 and bsr.order_in_layer == 2)
 local WolfView = require("Emberwild.WolfView")
 local wolfGo, wtf, wsr = entityStub("wolf")
 WolfView.gameObject = wolfGo

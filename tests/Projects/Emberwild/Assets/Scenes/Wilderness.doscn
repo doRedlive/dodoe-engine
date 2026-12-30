@@ -16,7 +16,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -24,11 +24,11 @@
                 },
                 {
                     "m_type_name": "CameraComponent",
-                    "m_component": "{\"type\":2,\"zoom\":1.0,\"aspect_ratio\":1.7777777777777777,\"fov\":60.0,\"near_plane\":0.01,\"far_plane\":1000.0,\"background\":[0.08,0.09,0.09,1.0]}"
+                    "m_component": "{\"type\":2,\"zoom\":1.0,\"ortho_size\":1.8,\"fov\":60.0,\"near_plane\":0.01,\"far_plane\":1000.0,\"background\":[0.08,0.09,0.09,1.0]}"
                 },
                 {
                     "m_type_name": "LuaScriptComponent",
-                    "m_component": "{\"script_path\":\"Scripts/Emberwild/Camera.lua\",\"enabled\":true}"
+                    "m_component": "{\"script\":{\"asset_id\":7164028099000002,\"sub_object_id\":0},\"enabled\":true}"
                 }
             ]
         },
@@ -47,7 +47,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -55,7 +55,7 @@
                 },
                 {
                     "m_type_name": "LuaScriptComponent",
-                    "m_component": "{\"script_path\":\"Scripts/Emberwild/Game.lua\",\"enabled\":true}"
+                    "m_component": "{\"script\":{\"asset_id\":7164028099000005,\"sub_object_id\":0},\"enabled\":true}"
                 }
             ]
         },
@@ -74,7 +74,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -86,7 +86,7 @@
                 },
                 {
                     "m_type_name": "LuaScriptComponent",
-                    "m_component": "{\"script_path\":\"Scripts/Emberwild/WorldView.lua\",\"enabled\":true}"
+                    "m_component": "{\"script\":{\"asset_id\":7164028099000011,\"sub_object_id\":0},\"enabled\":true}"
                 }
             ]
         },
@@ -105,7 +105,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -132,7 +132,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -159,7 +159,7 @@
                 },
                 {
                     "m_type_name": "TransformComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 },
                 {
                     "m_type_name": "ActiveComponent",
@@ -182,7 +182,7 @@
                 },
                 {
                     "m_type_name": "PrefabInstanceComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"prefab\":{\"asset_id\":7164028000002011,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"prefab\":{\"asset_id\":7164028000002011,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 }
             ]
         },
@@ -197,7 +197,7 @@
                 },
                 {
                     "m_type_name": "PrefabInstanceComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"prefab\":{\"asset_id\":7164028000002012,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"prefab\":{\"asset_id\":7164028000002012,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 }
             ]
         },
@@ -212,7 +212,7 @@
                 },
                 {
                     "m_type_name": "PrefabInstanceComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"prefab\":{\"asset_id\":7164028000002013,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"prefab\":{\"asset_id\":7164028000002013,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 }
             ]
         },
@@ -227,7 +227,7 @@
                 },
                 {
                     "m_type_name": "PrefabInstanceComponent",
-                    "m_component": "{\"position\":[0.0,0.0,0.0],\"prefab\":{\"asset_id\":7164028000002014,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
+                    "m_component": "{\"position\":[0,0,0],\"prefab\":{\"asset_id\":7164028000002014,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[1.0,1.0,1.0]}"
                 }
             ]
         },
@@ -242,7 +242,7 @@
                 },
                 {
                     "m_type_name": "PrefabInstanceComponent",
-                    "m_component": "{\"position\":[0.0,30.94,0.0],\"prefab\":{\"asset_id\":7164028000002001,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[0.1535483870967742,0.1535483870967742,1.0]}"
+                    "m_component": "{\"position\":[0,0.3094,0],\"prefab\":{\"asset_id\":7164028000002001,\"sub_object_id\":0},\"rotation\":[0.0,0.0,0.0],\"scale\":[0.1535483870967742,0.1535483870967742,1.0]}"
                 }
             ]
         }

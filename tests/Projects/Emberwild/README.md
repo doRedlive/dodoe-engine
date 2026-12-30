@@ -19,7 +19,7 @@
 
 - [Land.lua](Assets/Scripts/Emberwild/Land.lua) 负责当前 36 × 36 格（X/Y = -18..17）可玩地图的采集变化、通行判断和营火反向寻路。边界外按水面处理；地图数据仍与 `Prefabs/Terrain` 中编辑器可见的静态精灵一致。
 - [Camp.lua](Assets/Scripts/Emberwild/Camp.lua) 按 1/60 秒步长处理资源、建造、自动守夜和收益。角色离开后仍模拟整座营地。休整、暂停和失守规则与网页版一致。
-- [Camera.lua](Assets/Scripts/Emberwild/Camera.lua) 挂在 `Main Camera` 上，管理正交相机跟随、缩放、地图边界限制和屏幕到格子的换算。
+- [CameraController.lua](Assets/Scripts/Emberwild/CameraController.lua) 挂在 `Main Camera` 上，管理正交相机跟随、缩放、地图边界限制和屏幕到格子的换算。
 - [WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 挂在 `World` 上，收集编辑器中已有的 `TerrainGrove` / `TerrainGround` / `TerrainWater` 精灵做昼夜明暗、树木遮挡和砍伐隐藏，同时同步建筑、狼群 Prefab 实例及临时效果；它不再生成地形或地图精灵。
 - [PlayerView.lua](Assets/Scripts/Emberwild/PlayerView.lua)、[BuildingView.lua](Assets/Scripts/Emberwild/BuildingView.lua)、[WolfView.lua](Assets/Scripts/Emberwild/WolfView.lua) 分别挂在 `Player` / `Campfire` / `Tower` / `Lamp` / `Wolf` / `ToughWolf` Prefab 上，读取共享会话更新自身 Transform、精灵和排序。`Player` 的行走与待机帧由 `AnimatorComponent` 驱动：`Assets/Animations/Walker.doanim` 根据 `Dir`（0 侧身、3 朝前、6 背身）、`Walking` 和 `Pace` 参数在 `Idle` / `Walk` 之间切换，并通过混合树选择 `WalkerIdle*.doaniclip` / `WalkerWalk*.doaniclip` 中 `walker.png` 的图集切片；`PlayerView.lua` 只同步动画参数、Transform 缩放与翻转。
 - [GameHUD.doui](Assets/UI/GameHUD.doui) 保存界面布局、按钮事件和手册内容。[Hud.lua](Assets/Scripts/Emberwild/Hud.lua) 通过 UIBehaviour 更新动态文字、图标与地图，将按钮 ID 交给 Game 的动作处理函数。

@@ -10,7 +10,7 @@ function Hud:onOpen(context)
     end})
     local resources = dodoe.getResourceManager()
     for id, slice in pairs({FireIcon = 1, TowerIcon = 2, LampIcon = 3, BaitIcon = 6,
-                          WoodIcon = 7, StoneIcon = 8, FangIcon = 9, CampMarker = 1}) do
+        WoodIcon = 7, StoneIcon = 8, FangIcon = 9, CampMarker = 1}) do
         local image = self.controls[id]
         local sprite = resources:loadSprite("Textures/camp.png", slice)
         image.visible = sprite and image:setSprite(sprite) or false
@@ -30,27 +30,36 @@ end
 function Hud:showMap(s)
     local c = self.controls
     local x0, y0 = L.round(s.player.x), L.round(s.player.y)
-    if self.mapX == x0 and self.mapY == y0 then return end
+    if self.mapX == x0 and self.mapY == y0 then
+        return
+    end
     self.mapX, self.mapY = x0, y0
     self.cells = self.cells or {}
-    for j = -5, 5 do for i = -9, 9 do
-        local n = (j + 5) * 19 + i + 10
-        local cell = self.cells[n]
-        if not cell then
-            cell = assert(self.window:createElement("Panel", "Cell" .. n, "MapGrid"))
-            self.cells[n] = cell
+    for j = -5, 5 do
+        for i = -9, 9 do
+            local n = (j + 5) * 19 + i + 10
+            local cell = self.cells[n]
+            if not cell then
+                cell = assert(self.window:createElement("Panel", "Cell" .. n, "MapGrid"))
+                self.cells[n] = cell
+            end
+            local x, y = x0 + i * 2, y0 + j * 2
+            local color = Color.new(.055, .065, .075, 1)
+            if s.seen[L.key(x // 4, y // 4)] then
+                local id = L.at(s, x, y)
+                if id == -2 then
+                    color = Color.new(.19, .38, .49, 1)
+                elseif id == 4 then
+                    color = Color.new(.61, .58, .5, 1)
+                elseif id >= 0 and id < 3 then
+                    color = Color.new(.14, .24, .2, 1)
+                else
+                    color = Color.new(.43, .46, .31, 1)
+                end
+            end
+            cell.background_color = color
         end
-        local x, y = x0 + i * 2, y0 + j * 2
-        local color = Color.new(.055, .065, .075, 1)
-        if s.seen[L.key(x // 4, y // 4)] then
-            local id = L.at(s, x, y)
-            if id == -2 then color = Color.new(.19, .38, .49, 1)
-            elseif id == 4 then color = Color.new(.61, .58, .5, 1)
-            elseif id >= 0 and id < 3 then color = Color.new(.14, .24, .2, 1)
-            else color = Color.new(.43, .46, .31, 1) end
-        end
-        cell.background_color = color
-    end end
+    end
     local fire = s.buildings[1]
     c.CampMarker.visible = fire ~= nil
     if fire then
@@ -62,7 +71,8 @@ end
 
 local function notice(s, ui)
     local message = ui.notice
-    if s.paused then message = "已暂停    按 P 继续"
+    if s.paused then
+        message = "已暂停    按 P 继续"
     elseif not message then
         if ui.tool then
             message = Camp.check(s, ui.tool, ui.cursor) or ({
@@ -71,9 +81,13 @@ local function notice(s, ui)
         elseif ui.selection then
             local b = ui.selection
             message = b.type == 0 and "营火   每 15 秒产出 1 木" or b.type == 2 and "寒枝灯   减速 45%" or ({"弩塔   一级", "弩塔   二级", "弩塔   三级"})[b.level]
-        elseif not s.buildings[1] then message = "寻找空地    按 1 扎营"
-        elseif #s.buildings == 1 then message = "按 2 在营地周围部署弩塔"
-        elseif not s.wave and not s.auto then message = "按 4 引来狼群    R 自动守夜" end
+        elseif not s.buildings[1] then
+            message = "寻找空地    按 1 扎营"
+        elseif #s.buildings == 1 then
+            message = "按 2 在营地周围部署弩塔"
+        elseif not s.wave and not s.auto then
+            message = "按 4 引来狼群    R 自动守夜"
+        end
     end
     return message
 end
@@ -85,7 +99,9 @@ function Hud:refresh(view, s, ui)
     if ui.overlay then
         c.Manual.visible = ui.overlay == "Help"
         c.Survey.visible = ui.overlay == "Map"
-        if c.Survey.visible then self:showMap(s) end
+        if c.Survey.visible then
+            self:showMap(s)
+        end
         return
     end
     self.mapX = nil
@@ -118,4 +134,5 @@ function Hud:refresh(view, s, ui)
     c.NoticePanel.visible = message ~= nil
     c.Notice.text = message or ""
 end
+
 return Hud

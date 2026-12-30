@@ -1,7 +1,7 @@
 local L = require("Emberwild.Land")
 local sizes = require("Emberwild.Frames")
 local PlayerView = dodoe.ScriptBehaviour:extend()
-local X, Y = 34, 26.18
+local X, Y = 0.34, 0.2618
 local walkOffsets = {0, 1, 0, 2}
 
 function PlayerView:onStart()
@@ -12,7 +12,9 @@ end
 
 function PlayerView:onUpdate(dt)
     local session = dodoe.emberwildSession
-    if not session or not session.state or not self.tf or not self.sr then return end
+    if not session or not session.state or not self.tf or not self.sr then
+        return
+    end
     local s, ui = session.state, session.ui
 
     local dir = ui.dir or 3
@@ -38,7 +40,7 @@ function PlayerView:onUpdate(dt)
     local frame = dir + offset
     local t = s.clock
     local p = s.player
-    local bob = ui.walk and math.abs(math.sin(ui.stride * math.pi / 2)) * 2 or math.sin(t * 2.6) * .65
+    local bob = ui.walk and math.abs(math.sin(ui.stride * math.pi / 2)) * 0.02 or math.sin(t * 2.6) * 0.0065
     local h = 1.82 * X
     local dims = sizes["walker" .. frame]
     local w = h * dims[1] / dims[2]

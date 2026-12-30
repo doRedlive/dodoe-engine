@@ -16,7 +16,7 @@
 
 ## P1　让纯颜色、翻转和锚点修改可见（已完成）
 
-[SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前 `color`、`flip`、`pivot` 的脚本赋值已通过 `setColor` / `setFlip` / `setPivot` 标脏，[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 也移除了早期交替写入 `depth` 的补偿。该系统的 syncSpriteRenderer 计算自然尺寸时仍未套用 `sr.pivot`，项目继续手动处理脚底锚点。
+[SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前 `color`、`flip`、`pivot` 的脚本赋值已通过 `setColor` / `setFlip` / `setPivot` 标脏，[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 也移除了早期交替写入 `depth` 的补偿。`syncSpriteRenderer` 的世界矩阵为 `W × S(natural) × T(-pivot)`，pivot 已按 natural size 归一；项目在 `WorldView.lua` 中显式设置 `sr.pivot = (0, 0)`，脚底锚点由 `PlayerView` / `WolfView` / `BuildingView` 的位置与缩放公式处理。
 
 ## P1　中文文本和交互控件
 
@@ -24,11 +24,11 @@
 
 验收时检查中文、数字和拉丁字母混排，切换地图和手册，确认点击按钮时不会在世界内放置建筑。停止后重新进入，单次点击只应触发一次动作。
 
-## P2　让相机统一处理屏幕和世界坐标
+## P2　让相机统一处理屏幕和世界坐标（已完成）
 
-[CameraRunSystem](../../../engine/src/runtime/function/world/systems/camera_run_sys.cpp) 使用 180 / zoom 作为正交半高，结合像素宽高比生成投影。项目依照 DesktopPet 反算鼠标坐标。嵌入式视口、缩放比例、窗口坐标和像素尺寸一旦不同，脚本需要自己处理。
+[CameraRunSystem](../../../engine/src/runtime/function/world/systems/camera_run_sys.cpp) 已把正交与透视矩阵、屏幕/世界坐标换算集中到 `Camera2D` / `Camera3D` / `CameraViewport` 服务；Lua `CameraComponent` 提供 `screenToWorld`、`worldToScreen`、`getViewportRect`、`getAspect`、`getWorldSize`、`isPointerInViewport`。正交半高由 `CameraComponent.ortho_size / zoom` 决定（新场景默认 `ortho_size = 5.4`）。
 
-建议提供 screenToWorld、worldToScreen、当前游戏视口矩形及指针是否在视口内。验收时在独立窗口、停靠面板和高 DPI 下点击同一个树根，返回同一格。
+旧实现使用固定 `180 / zoom` 与像素世界坐标。项目已按统一尺寸系统迁移为米制：场景与 Prefab 位置 ×0.01，贴图 PPU 1 → 100，相机 `ortho_size = 1.8`（等价于原 `180 × 0.01`），脚本帧尺寸与像素偏移按 0.01 换算，[Tests/check.lua](Tests/check.lua) 使用同一公式。验收时在独立窗口、停靠面板和高 DPI 下点击同一个树根，仍应返回同一格。
 
 ## P2　模块重载和项目启动
 

@@ -1,5 +1,5 @@
--- Atlas slice source dimensions used to keep pixel scale when scaling runtime sprites.
-return {
+-- Atlas slice source dimensions. Convert source pixels to world units at the engine default PPU (100 px/U).
+local frames = {
     ground0 = {1254, 1254},
     grove0 = {336, 425},
     grove1 = {395, 428},
@@ -113,3 +113,9 @@ return {
     text79 = {416, 64},
     text80 = {459, 64},
 }
+
+for _, dims in pairs(frames) do
+    dims[1], dims[2] = dims[1] * 0.01, dims[2] * 0.01
+end
+
+return frames

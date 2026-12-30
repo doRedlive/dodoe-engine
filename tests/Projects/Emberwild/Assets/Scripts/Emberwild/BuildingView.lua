@@ -1,7 +1,7 @@
 local L = require("Emberwild.Land")
 local sizes = require("Emberwild.Frames")
 local BuildingView = dodoe.ScriptBehaviour:extend()
-local X, Y = 34, 26.18
+local X, Y = 0.34, 0.2618
 local structures = {[0] = 1.15, 1.83, 1.55}
 
 function BuildingView:onStart()
@@ -13,9 +13,13 @@ end
 
 function BuildingView:onUpdate(dt)
     local session = dodoe.emberwildSession
-    if not session or not session.bindings or not self.tf or not self.sr then return end
+    if not session or not session.bindings or not self.tf or not self.sr then
+        return
+    end
     local b = session.bindings[self.key]
-    if not b then return end
+    if not b then
+        return
+    end
     local s = session.state
     local light = dodoe.emberwildLight or 1
 

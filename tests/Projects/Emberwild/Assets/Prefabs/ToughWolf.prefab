@@ -13,7 +13,7 @@
                     "m_type_name": "TagComponent"
                 },
                 {
-                    "m_component": "{\"position\":[0.0,15.98,0.0],\"rotation\":[0.0,0.0,0.0],\"scale\":[0.09803680981595093,0.09803680981595093,1.0]}",
+                    "m_component": "{\"position\":[0,0.1598,0],\"rotation\":[0.0,0.0,0.0],\"scale\":[0.09803680981595093,0.09803680981595093,1.0]}",
                     "m_type_name": "TransformComponent"
                 },
                 {
@@ -25,7 +25,7 @@
                     "m_type_name": "SpriteRendererComponent"
                 },
                 {
-                    "m_component": "{\"script_path\":\"Scripts/Emberwild/WolfView.lua\",\"enabled\":true}",
+                    "m_component": "{\"script\":{\"asset_id\":7164028099000010,\"sub_object_id\":0},\"enabled\":true}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
