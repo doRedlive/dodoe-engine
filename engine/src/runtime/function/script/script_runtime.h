@@ -3,12 +3,15 @@
 #pragma once
 
 #include "dopch.h"
+#include "runtime/core/object/object_id.h"
+#include "runtime/core/object/pptr.h"
 #include "runtime/core/utils/json.h"
 #include "script_command.h"
 
 namespace dodoe {
 
     class ScriptEngine;
+    class CakeScript;
 
     struct ComponentTypeInfo {
         String full_name;
@@ -44,6 +47,9 @@ namespace dodoe {
 
         UnorderedMap<String, ComponentTypeInfo> m_system_class_umap;
         UnorderedMap<String, ComponentTypeInfo> m_component_class_umap;
+        UnorderedMap<String, ObjectID> m_component_script_umap;
+        UnorderedMap<ObjectID, DynamicArray<String>> m_script_component_umap;
+        bool m_script_map_valid{false};
         UnorderedMap<String, i64> m_system_instance_handles;
         UnorderedMap<ui64, DynamicArray<Pair<String, String>>> m_field_snapshot;
 
@@ -73,6 +79,11 @@ namespace dodoe {
         void removeEntityFromManagedWorld(uint64_t entity_uuid);
         [[nodiscard]] const UnorderedMap<String, ComponentTypeInfo>& getComponentClassUmap() const { return m_component_class_umap; }
         [[nodiscard]] const UnorderedMap<ui64, DynamicArray<Pair<String, String>>>& getFieldSnapshot() const { return m_field_snapshot; }
+        [[nodiscard]] ObjectID getManagedComponentScript(const String& full_name);
+        [[nodiscard]] String resolveManagedComponentType(const ObjectID& script_id, const String& preferred_type);
+        [[nodiscard]] String resolveManagedComponentClass(const PPtr<CakeScript>& script,
+                                                          const String& preferred_type);
+        [[nodiscard]] DynamicArray<String> getManagedComponentClassesForScript(const ObjectID& script_id);
 
         void onRuntimeStart();
         void onRuntimeUpdate();
@@ -80,6 +91,7 @@ namespace dodoe {
         void onRuntimeFinalize();
 
     private:
+        void ensureManagedComponentScriptMap();
         bool initialize(const ScriptRuntimeCreateInfo& info);
         void shutdown();
     };

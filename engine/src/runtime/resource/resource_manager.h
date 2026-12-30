@@ -31,6 +31,8 @@ namespace dodoe {
     class ParticleEffect;
     class PhysicsMaterial;
     class Font;
+    class CakeScript;
+    class LuaScript;
     class Registry;
 
     namespace detail {
@@ -72,6 +74,10 @@ namespace dodoe {
         struct ObjectTypeName<PhysicsMaterial> { static constexpr const char* kValue = "PhysicsMaterial"; };
         template<>
         struct ObjectTypeName<Font> { static constexpr const char* kValue = "Font"; };
+        template<>
+        struct ObjectTypeName<CakeScript> { static constexpr const char* kValue = "CakeScript"; };
+        template<>
+        struct ObjectTypeName<LuaScript> { static constexpr const char* kValue = "LuaScript"; };
 
     } // namespace detail
 
@@ -82,7 +88,8 @@ namespace dodoe {
     class DODOE_API ResourceManager {
         enum class ResourceKind : UInt8 {
             Texture2D, TextureCubemap, Sprite, Material, Anim2DClip, Skeleton, AnimClip,
-            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument, ParticleEffect, PhysicsMaterial, Font
+            AnimatorController, Tileset, Mesh, AudioClip, Prefab, UIDocument, ParticleEffect, PhysicsMaterial, Font,
+            CakeScript, LuaScript
         };
         struct ResourceRequest {
             ObjectID id{};
@@ -194,6 +201,8 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, ParticleEffect>) object = loadParticleEffect(id);
             else if constexpr (std::is_same_v<T, PhysicsMaterial>) object = loadPhysicsMaterial(id);
             else if constexpr (std::is_same_v<T, Font>) object = loadFont(id);
+            else if constexpr (std::is_same_v<T, CakeScript>) object = loadCakeScript(id);
+            else if constexpr (std::is_same_v<T, LuaScript>) object = loadLuaScript(id);
             else static_assert(detail::always_false<T>::value, "ResourceManager::loadSync: unsupported type");
             if (object) publishLoadedResource(id, object->getHandle());
             return object;
@@ -241,6 +250,8 @@ namespace dodoe {
             else if constexpr (std::is_same_v<T, ParticleEffect>) return ResourceKind::ParticleEffect;
             else if constexpr (std::is_same_v<T, PhysicsMaterial>) return ResourceKind::PhysicsMaterial;
             else if constexpr (std::is_same_v<T, Font>) return ResourceKind::Font;
+            else if constexpr (std::is_same_v<T, CakeScript>) return ResourceKind::CakeScript;
+            else if constexpr (std::is_same_v<T, LuaScript>) return ResourceKind::LuaScript;
             else static_assert(detail::always_false<T>::value, "ResourceManager::requestLoad: unsupported type");
         }
 
@@ -263,6 +274,8 @@ namespace dodoe {
         ParticleEffect* loadParticleEffect(const ObjectID& id);
         PhysicsMaterial* loadPhysicsMaterial(const ObjectID& id);
         Font* loadFont(const ObjectID& id);
+        CakeScript* loadCakeScript(const ObjectID& id);
+        LuaScript* loadLuaScript(const ObjectID& id);
     };
 
     template<typename T>

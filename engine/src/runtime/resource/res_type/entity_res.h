@@ -5,6 +5,7 @@
 #include "dopch.h"
 
 #include "component_res.h"
+#include "managed_component_res.h"
 #include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/meta/serializer/serializer.h"
 #include "runtime/core/utils/uuid.h"
@@ -24,7 +25,7 @@ namespace dodoe {
         META(Enable)
         std::vector<ComponentRes> m_native_components;
         META(Enable)
-        std::vector<ComponentRes> m_managed_components;
+        std::vector<ManagedComponentRes> m_managed_components;
     };
 
     template<>

@@ -13,6 +13,7 @@
 #include "runtime/core/debug/instrumentor.h"
 #include "runtime/core/log/log_system.h"
 #include "runtime/core/meta/component_db.h"
+#include "runtime/core/object/object_id.h"
 #include "runtime/function/script/script_runtime.h"
 #include "runtime/function/script/script_system.h"
 #include "runtime/function/world/components/hierarchy_component.h"
@@ -82,22 +83,38 @@ void SyncManagedComponents(SystemContext& context, Entity entity,
 
     UnorderedSet<String> desired;
     for (const auto& component : components) {
-        desired.insert(component.typeName);
+        String class_name = String(component.typeName.data(), component.typeName.size());
+        if (component.script.is_object() &&
+            component.script.contains("asset_id") && component.script["asset_id"].is_number_unsigned()) {
+            ObjectID script_id;
+            script_id.asset_id = UUID(component.script["asset_id"].get<UInt64>());
+            if (component.script.contains("sub_object_id") &&
+                component.script["sub_object_id"].is_number_unsigned()) {
+                script_id.local_id = component.script["sub_object_id"].get<UInt32>();
+            }
+            if (script_id.isValid()) {
+                const String resolved = scriptRuntime->resolveManagedComponentType(script_id, class_name);
+                if (!resolved.empty()) class_name = resolved;
+            }
+        } else {
+            const ObjectID mapped = scriptRuntime->getManagedComponentScript(class_name);
+            if (mapped.isValid()) {
+                const String resolved = scriptRuntime->resolveManagedComponentType(mapped, class_name);
+                if (!resolved.empty()) class_name = resolved;
+            }
+        }
+        desired.insert(class_name);
         bool present = false;
         for (const auto& [typeName, fields] : existing) {
-            if (String(typeName) == component.typeName) {
+            if (String(typeName) == class_name) {
                 present = true;
                 break;
             }
         }
         if (!present) {
-            scriptRuntime->addEntityManagedComponentFromManaged(
-                uuid, String(component.typeName.data(), component.typeName.size()));
+            scriptRuntime->addEntityManagedComponentFromManaged(uuid, class_name);
         }
-        scriptRuntime->setEntityManagedComponentFields(
-            uuid,
-            String(component.typeName.data(), component.typeName.size()),
-            component.value);
+        scriptRuntime->setEntityManagedComponentFields(uuid, class_name, component.value);
     }
 
     for (const auto& [typeName, fields] : existing) {

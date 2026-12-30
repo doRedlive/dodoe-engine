@@ -1108,8 +1108,10 @@ bool EditorSession::addManagedComponent(UInt64 uuid, const String& typeName)
     }
     Json defaults;
     if (!getManagedComponentDefaults(typeName, defaults)) return false;
+    Json script;
+    if (m_backend) m_backend->getManagedComponentScript(typeName, script);
     if (!m_history.execute(create_scope<AddComponentCommand>(
-            uuid, EditorComponent{typeName, defaults}, true), m_documentModel)) return false;
+            uuid, EditorComponent{typeName, defaults, script}, true), m_documentModel)) return false;
     notifyDocumentChanged();
     return true;
 }
@@ -1333,6 +1335,21 @@ void EditorSession::refreshManagedComponentSchema()
     bool changed = false;
     for (auto& entity : updated.entities) {
         for (auto& component : entity.managedComponents) {
+            if (m_backend) {
+                String resolvedType;
+                Json resolvedScript;
+                if (m_backend->resolveManagedComponent(component.script, component.typeName,
+                                                       resolvedType, resolvedScript)) {
+                    if (!resolvedType.empty() && resolvedType != component.typeName) {
+                        component.typeName = std::move(resolvedType);
+                        changed = true;
+                    }
+                    if (resolvedScript.is_object() && resolvedScript != component.script) {
+                        component.script = std::move(resolvedScript);
+                        changed = true;
+                    }
+                }
+            }
             Json defaults;
             if (!getManagedComponentDefaults(component.typeName, defaults)) continue;
             Json merged = MergeComponentSchema(defaults, component.value);

@@ -27,7 +27,7 @@ namespace dodoe {
         {AssetType::AnimatorController, "AnimatorController", ".doanim", "AnimatorControllerImporter", false, false},
         {AssetType::Scene, "Scene", ".doscn", "SceneImporter", false, false},
         {AssetType::Shader, "Shader", ".shader", "", false, true},
-        {AssetType::Script, "Script", ".cs", "", false, true},
+        {AssetType::CakeScript, "CakeScript", ".cs", "CakeScriptImporter", false, true},
         {AssetType::Tileset, "Tileset", ".tsx", "TilesetImporter", false, false},
         {AssetType::Prefab, "Prefab", ".prefab", "PrefabImporter", false, false},
         {AssetType::Audio, "Audio", ".wav", "", true, true},
@@ -38,6 +38,7 @@ namespace dodoe {
         {AssetType::ParticleEffect, "ParticleEffect", ".dopfx", "ParticleEffectImporter", false, false},
         {AssetType::PhysicsMaterial, "PhysicsMaterial", ".dopmat", "PhysicsMaterialImporter", false, false},
         {AssetType::Font, "Font", ".ttf", "FontImporter", true, true},
+        {AssetType::LuaScript, "LuaScript", ".lua", "LuaScriptImporter", false, true},
     };
 
     inline String NormalizeAssetExtension(const String& extension) {

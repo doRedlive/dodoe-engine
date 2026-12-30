@@ -99,7 +99,7 @@ namespace dodoe {
             }
         }
 
-        void DeserializePrefabManagedComponents(const std::vector<ComponentRes>& components, Entity entity) {
+        void DeserializePrefabManagedComponents(const std::vector<ManagedComponentRes>& components, Entity entity) {
             ScriptRuntime* runtime = GetScriptRuntime();
             if (!runtime) {
                 return;
@@ -107,7 +107,12 @@ namespace dodoe {
 
             const uint64_t uuid = static_cast<uint64_t>(entity.uuid());
             for (const auto& component_res : components) {
-                runtime->addEntityManagedComponentFromManaged(uuid, component_res.m_type_name);
+                const String type_name = runtime->resolveManagedComponentClass(
+                    component_res.m_script, component_res.m_type_name);
+                if (type_name.empty()) {
+                    continue;
+                }
+                runtime->addEntityManagedComponentFromManaged(uuid, type_name);
 
                 if (component_res.m_component.empty()) {
                     continue;
@@ -116,7 +121,7 @@ namespace dodoe {
                 if (!ParseJsonText(component_res.m_component, fields)) {
                     continue;
                 }
-                runtime->setEntityManagedComponentFields(uuid, component_res.m_type_name, fields);
+                runtime->setEntityManagedComponentFields(uuid, type_name, fields);
             }
         }
 

@@ -88,7 +88,8 @@ DynamicArray<String> AssetController::referenceHolders(UInt64 guid) const
         }
         if (!references) {
             for (const EditorComponent& component : entity.managedComponents) {
-                if (ToString(component.value).find(needle) != String::npos) {
+                if (ToString(component.value).find(needle) != String::npos ||
+                    ToString(component.script).find(needle) != String::npos) {
                     references = true;
                     break;
                 }

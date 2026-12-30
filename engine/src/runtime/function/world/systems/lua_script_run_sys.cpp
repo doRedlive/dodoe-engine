@@ -4,6 +4,7 @@
 
 #include "runtime/core/project/project.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/function/script/lua/lua_script.h"
 #include "runtime/function/ui/ui_manager.h"
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/world.h"
@@ -11,6 +12,7 @@
 #include "runtime/function/world/components/lua_script_component.h"
 #include "runtime/function/world/components/animator_component.h"
 #include "runtime/function/world/entity.h"
+#include "runtime/resource/resource_manager.h"
 
 #include <algorithm>
 #include <filesystem>
@@ -282,10 +284,16 @@ namespace dodoe {
         DynamicArray<Entity>& active_entities) {
 #if defined(DODOE_LUA_ENABLED)
         const LuaScriptComponent component = entity.getComponent<LuaScriptComponent>();
-        if (!component.enabled || component.script_path.empty()) return;
+        if (!component.enabled || !component.script.isAssigned()) return;
+
+        LuaScript* script = component.script.get();
+        if (!script) {
+            script = ResourceManager::Self().loadSync<LuaScript>(component.script.getObjectID());
+        }
+        if (!script || script->getSourcePath().empty()) return;
 
         active_entities.push_back(entity);
-        const FsPath path = resolveScriptPath(component.script_path);
+        const FsPath path = resolveScriptPath(script->getSourcePath());
         auto instance = std::find_if(m_instances.begin(), m_instances.end(), [&entity](const LuaScriptInstanceState& candidate) {
             return candidate.entity == entity;
         });

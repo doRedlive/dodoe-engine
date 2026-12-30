@@ -20,7 +20,7 @@ namespace dodoe {
         AnimatorController,
         Scene,
         Shader,
-        Script,
+        CakeScript,
         Tileset,
         Prefab,
         Audio,
@@ -31,6 +31,7 @@ namespace dodoe {
         ParticleEffect,
         PhysicsMaterial,
         Font,
+        LuaScript,
         Count
     };
 

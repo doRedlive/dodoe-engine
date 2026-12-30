@@ -6,7 +6,7 @@
 namespace dodoe {
 
     AssetDatabase::AssetDatabase(const FsPath& project_asset_dir)
-        : m_database_path(project_asset_dir / "asset_database.json") {}
+        : m_database_path(project_asset_dir / "AssetDatabase.json") {}
 
     AssetDatabase::~AssetDatabase() {
         if (isDirty()) {

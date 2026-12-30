@@ -23,14 +23,19 @@
 #include "runtime/function/render/texture/texture_manager.h"
 #include "runtime/function/render/render_service/shared_render_service.h"
 #include "runtime/core/context/system_context.h"
+#include "runtime/core/project/project_settings.h"
 #include "runtime/function/ui/ui_document.h"
 #include "runtime/function/ui/text/font.h"
+#include "runtime/function/script/cake_script.h"
+#include "runtime/function/script/lua/lua_script.h"
 #include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/types/audio_clip_asset.h"
 #include "runtime/resource/asset/types/anim2d_clip_asset.h"
 #include "runtime/resource/asset/types/animator_controller_asset.h"
 #include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/asset/types/font_asset.h"
+#include "runtime/resource/asset/types/cake_script_asset.h"
+#include "runtime/resource/asset/types/lua_script_asset.h"
 #include "runtime/resource/asset/types/material_asset.h"
 #include "runtime/resource/asset/types/mesh_asset.h"
 #include "runtime/resource/asset/types/prefab_asset.h"
@@ -133,6 +138,8 @@ namespace dodoe {
                 case ResourceKind::ParticleEffect: loaded_handle = load.template operator()<ParticleEffect>(); break;
                 case ResourceKind::PhysicsMaterial: loaded_handle = load.template operator()<PhysicsMaterial>(); break;
                 case ResourceKind::Font: loaded_handle = load.template operator()<Font>(); break;
+                case ResourceKind::CakeScript: loaded_handle = load.template operator()<CakeScript>(); break;
+                case ResourceKind::LuaScript: loaded_handle = load.template operator()<LuaScript>(); break;
             }
             if (request.by_path && loaded_handle.isAssigned()) publishLoadedPath(request.path, loaded_handle);
         }
@@ -154,6 +161,8 @@ namespace dodoe {
             {"PPtr<Tileset>", &ResolvePPtrReference<Tileset>},
             {"PPtr<UIDocument>", &ResolvePPtrReference<UIDocument>},
             {"PPtr<Font>", &ResolvePPtrReference<Font>},
+            {"PPtr<CakeScript>", &ResolvePPtrReference<CakeScript>},
+            {"PPtr<LuaScript>", &ResolvePPtrReference<LuaScript>},
             {"DynamicArray<PPtr<Material>>", &ResolvePPtrArrayReference<Material>},
             {"DynamicArray<PPtr<Tileset>>", &ResolvePPtrArrayReference<Tileset>}
         };
@@ -219,6 +228,8 @@ namespace dodoe {
         Prefab::Shutdown();
         UIDocument::Shutdown();
         Font::Shutdown();
+        CakeScript::Shutdown();
+        LuaScript::Shutdown();
         ParticleEffect::Shutdown();
         {
             std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
@@ -260,6 +271,7 @@ namespace dodoe {
         }
 
         SpriteMeta sprite_meta{};
+        sprite_meta.ppu = ProjectSettings::Self().getDefaultPixelsPerUnit();
         const FsPath meta_path = FileSystem::RelativeToAbsolute(asset->getSourcePath(), m_asset_manager->getAssetDir());
         ImportSettings settings;
         if (ImportSettingsIO::Load(meta_path, settings)) {
@@ -429,6 +441,28 @@ namespace dodoe {
             return nullptr;
         }
         return UIDocument::Create(id, *asset);
+    }
+
+    LuaScript* ResourceManager::loadLuaScript(const ObjectID& id) {
+        if (!m_asset_manager) {
+            return nullptr;
+        }
+        LuaScriptAsset* asset = m_asset_manager->loadAssetSync<LuaScriptAsset>(id.asset_id);
+        if (!asset) {
+            return nullptr;
+        }
+        return LuaScript::Create(id, *asset);
+    }
+
+    CakeScript* ResourceManager::loadCakeScript(const ObjectID& id) {
+        if (!m_asset_manager) {
+            return nullptr;
+        }
+        CakeScriptAsset* asset = m_asset_manager->loadAssetSync<CakeScriptAsset>(id.asset_id);
+        if (!asset) {
+            return nullptr;
+        }
+        return CakeScript::Create(id, *asset);
     }
 
     ParticleEffect* ResourceManager::loadParticleEffect(const ObjectID& id) {

@@ -15,6 +15,7 @@
 #include "services/FieldAttributes.h"
 #include "core/commands/CreateTilemapWithTilesetCommand.h"
 #include "core/commands/ImportMeshCommand.h"
+#include "core/commands/ImportLuaScriptCommand.h"
 #include "core/commands/ImportSpriteCommand.h"
 #include "core/commands/ImportTiledMapCommand.h"
 #include "core/commands/InstantiatePrefabCommand.h"
@@ -404,6 +405,7 @@ bool RuntimeBackend::findMissingAssetReferences(DynamicArray<UInt64>& out) const
             CollectAssetIds(component.value, ids);
         }
         for (const EditorComponent& component : entity.managedComponents) {
+            CollectAssetIds(component.script, ids);
             CollectAssetIds(component.value, ids);
         }
     }
@@ -1101,6 +1103,26 @@ bool RuntimeBackend::importDroppedAsset(const String& assetPath, const Json& pos
     const ObjectID imported = assetManager->ensureImported(String(absStr));
     if (!imported.isValid()) {
         return false;
+    }
+
+    if (lowerExt == ".lua") {
+        Json scriptValue;
+        scriptValue["script"] = {
+            {"asset_id", static_cast<UInt64>(imported.asset_id)},
+            {"sub_object_id", 0},
+        };
+        scriptValue["enabled"] = true;
+        auto command2 = create_scope<ImportLuaScriptCommand>(name, std::move(scriptValue), position);
+        auto* executed = m_session->history().execute(std::move(command2), m_session->documentModel());
+        m_session->notifyDocumentChanged();
+        if (executed) {
+            const UInt64 created =
+                static_cast<ImportLuaScriptCommand*>(executed)->createdUuid();
+            if (created != 0) {
+                m_session->selection().set(created);
+            }
+        }
+        return executed != nullptr;
     }
 
     if (lowerExt == ".obj" || lowerExt == ".fbx" || lowerExt == ".gltf" || lowerExt == ".glb") {
@@ -1889,6 +1911,51 @@ bool RuntimeBackend::getManagedComponentDefaults(const String& typeName, Json& o
     auto* scripts = m_booted ? GetScriptSystem() : nullptr;
     auto* runtime = scripts ? scripts->getScriptRuntime() : nullptr;
     return runtime && runtime->getManagedComponentDefaults(typeName, out);
+}
+
+bool RuntimeBackend::getManagedComponentScript(const String& typeName, Json& outScript) const
+{
+    outScript = Json::object();
+    auto* scripts = m_booted ? GetScriptSystem() : nullptr;
+    auto* runtime = scripts ? scripts->getScriptRuntime() : nullptr;
+    if (!runtime) return false;
+    const ObjectID scriptId = runtime->getManagedComponentScript(typeName);
+    if (!scriptId.isValid()) return false;
+    outScript = Json{{"asset_id", static_cast<UInt64>(scriptId.asset_id)}, {"sub_object_id", scriptId.local_id}};
+    return true;
+}
+
+bool RuntimeBackend::resolveManagedComponent(const Json& script, const String& typeName,
+                                             String& outTypeName, Json& outScript) const
+{
+    outTypeName = typeName;
+    outScript = script.is_object() ? script : Json::object();
+    auto* scripts = m_booted ? GetScriptSystem() : nullptr;
+    auto* runtime = scripts ? scripts->getScriptRuntime() : nullptr;
+    if (!runtime) return false;
+
+    ObjectID scriptId;
+    if (script.is_object()) {
+        if (script.contains("asset_id") && script["asset_id"].is_number_unsigned()) {
+            scriptId.asset_id = UUID(script["asset_id"].get<UInt64>());
+        }
+        if (script.contains("sub_object_id") && script["sub_object_id"].is_number_unsigned()) {
+            scriptId.local_id = script["sub_object_id"].get<UInt32>();
+        }
+    }
+    if (scriptId.isValid()) {
+        const String resolved = runtime->resolveManagedComponentType(scriptId, typeName);
+        if (!resolved.empty()) outTypeName = resolved;
+        return !outTypeName.empty();
+    }
+
+    const ObjectID mapped = runtime->getManagedComponentScript(typeName);
+    if (mapped.isValid()) {
+        outTypeName = runtime->resolveManagedComponentType(mapped, typeName);
+        outScript = Json{{"asset_id", static_cast<UInt64>(mapped.asset_id)}, {"sub_object_id", mapped.local_id}};
+        return true;
+    }
+    return runtime->getComponentClassUmap().contains(typeName);
 }
 
 bool RuntimeBackend::listEditorWindows(DynamicArray<Pair<String, String>>& out) const

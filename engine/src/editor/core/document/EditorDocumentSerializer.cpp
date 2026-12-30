@@ -30,6 +30,9 @@ DynamicArray<EditorComponent> ReadComponents(const Json& entityJson, const char*
                 component.value = Json::object();
             }
         }
+        if (item.contains("m_script") && item["m_script"].is_object()) {
+            component.script = item["m_script"];
+        }
         components.push_back(std::move(component));
     }
     return components;
@@ -51,12 +54,17 @@ UInt64 ParentFromHierarchyComponent(const DynamicArray<EditorComponent>& compone
     return 0;
 }
 
-Json WriteComponents(const DynamicArray<EditorComponent>& components) {
+Json WriteComponents(const DynamicArray<EditorComponent>& components, bool managed) {
     Json array = Json::array();
     for (const auto& component : components) {
         Json item;
         item["m_type_name"] = component.typeName;
         item["m_component"] = component.value.dump();
+        if (managed) {
+            item["m_script"] = component.script.is_object()
+                ? component.script
+                : Json{{"asset_id", 0}, {"sub_object_id", 0}};
+        }
         array.push_back(std::move(item));
     }
     return array;
@@ -74,6 +82,9 @@ bool ValidComponents(const Json& entityJson, const char* key)
         if (!item.is_object() || !item.contains("m_type_name") ||
             !item["m_type_name"].is_string() || item["m_type_name"].get<String>().empty() ||
             !item.contains("m_component") || !item["m_component"].is_string()) {
+            return false;
+        }
+        if (item.contains("m_script") && !item["m_script"].is_object()) {
             return false;
         }
         const auto parsed = Json::parse(item["m_component"].get<String>(), nullptr, false);
@@ -97,8 +108,8 @@ Json EditorDocumentSerializer::toJson(const EditorDocument& document)
         entityJson["m_uuid"] = entity.uuid;
         entityJson["m_parent"] = entity.parent;
         entityJson["m_name"] = entity.name;
-        entityJson["m_native_components"] = WriteComponents(entity.nativeComponents);
-        entityJson["m_managed_components"] = WriteComponents(entity.managedComponents);
+        entityJson["m_native_components"] = WriteComponents(entity.nativeComponents, false);
+        entityJson["m_managed_components"] = WriteComponents(entity.managedComponents, true);
         entities.push_back(std::move(entityJson));
     }
     root["m_entities"] = std::move(entities);

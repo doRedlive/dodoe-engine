@@ -157,6 +157,8 @@ set(EDITOR_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ReparentEntityCommand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportSpriteCommand.h
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportSpriteCommand.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportLuaScriptCommand.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportLuaScriptCommand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportMeshCommand.h
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/ImportMeshCommand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/core/commands/CreateTilemapWithTilesetCommand.h

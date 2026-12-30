@@ -26,6 +26,8 @@
 #include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
 #include "runtime/resource/asset/types/font_asset.h"
+#include "runtime/resource/asset/types/cake_script_asset.h"
+#include "runtime/resource/asset/types/lua_script_asset.h"
 #include "runtime/resource/asset/types/physics_material_asset.h"
 
 namespace dodoe {
@@ -57,6 +59,10 @@ namespace dodoe {
                     return "UIDocumentImporter";
                 case AssetType::Font:
                     return "FontImporter";
+                case AssetType::CakeScript:
+                    return "CakeScriptImporter";
+                case AssetType::LuaScript:
+                    return "LuaScriptImporter";
                 default:
                     return "";
             }
@@ -94,6 +100,8 @@ namespace dodoe {
         const String kCubemapExt = Asset::assetTypeToExtension(AssetType::Cubemap);
         const String kUIDocumentExt = Asset::assetTypeToExtension(AssetType::UIDocument);
         const String kLegacyUIDocumentExt = ".ui";
+        const String kLuaScriptExt = Asset::assetTypeToExtension(AssetType::LuaScript);
+        const String kCakeScriptExt = Asset::assetTypeToExtension(AssetType::CakeScript);
     }
 
     Bool AssetManager::initialize(const AssetManagerCreateInfo& info) {
@@ -167,6 +175,8 @@ namespace dodoe {
             case AssetType::Cubemap:         return create_scope<CubemapAsset>();
             case AssetType::UIDocument:      return create_scope<UIDocumentAsset>();
             case AssetType::Font:            return create_scope<FontAsset>();
+            case AssetType::CakeScript:      return create_scope<CakeScriptAsset>();
+            case AssetType::LuaScript:       return create_scope<LuaScriptAsset>();
             default:                         return nullptr;
         }
     }
@@ -327,6 +337,16 @@ namespace dodoe {
 
         String ext = String(abs.extension().string());
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+        if (ext == kLuaScriptExt) {
+            registerTextAsset(source_path, AssetType::LuaScript);
+            return resolvePathToRef(FileID(source_path));
+        }
+
+        if (ext == kCakeScriptExt) {
+            registerTextAsset(source_path, AssetType::CakeScript);
+            return resolvePathToRef(FileID(source_path));
+        }
 
         if (ext == kParticleEffectExt) {
             UUID asset_id;
@@ -543,6 +563,11 @@ namespace dodoe {
         meta.source_path = source_path;
         meta.name = FileSystem::PathToNameNoExt(source_path);
         meta.meta_file_mtime = ImportSettingsIO::MetaLastWriteTime(absolute_path);
+        meta.source_file_mtime = ImportSettingsIO::LastWriteTimeSeconds(absolute_path);
+        ImportSettings import_settings;
+        if (ImportSettingsIO::Load(absolute_path, import_settings)) {
+            meta.import_signature = ComputeImportSignature(import_settings.settings);
+        }
 
         if (m_database) {
             m_database->setMetaData(ObjectID{asset_id, 0}, meta);
@@ -793,6 +818,20 @@ namespace dodoe {
         const FsPath absolute_path = m_asset_dir / FsPath(source_path);
         String ext = String(absolute_path.extension().string());
         std::transform(ext.begin(), ext.end(), ext.begin(), ::tolower);
+
+        if (ext == kLuaScriptExt) {
+            unloadAsset(asset_id);
+            registerTextAsset(source_path, AssetType::LuaScript);
+            EventSystem::Publish<AssetReimportedEvent>(AssetReimportedEvent{asset_id, source_path});
+            return true;
+        }
+
+        if (ext == kCakeScriptExt) {
+            unloadAsset(asset_id);
+            registerTextAsset(source_path, AssetType::CakeScript);
+            EventSystem::Publish<AssetReimportedEvent>(AssetReimportedEvent{asset_id, source_path});
+            return true;
+        }
 
         const bool is_importer_asset = std::ranges::find(kImageExts, ext) != kImageExts.end()
             || std::ranges::find(kModelExts, ext) != kModelExts.end()

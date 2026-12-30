@@ -66,8 +66,8 @@ namespace dodoe {
             return SerializeNativeComponentsFiltered(entity, {});
         }
 
-        std::vector<ComponentRes> SerializeManagedComponents(Entity entity) {
-            std::vector<ComponentRes> components;
+        std::vector<ManagedComponentRes> SerializeManagedComponents(Entity entity) {
+            std::vector<ManagedComponentRes> components;
             ScriptRuntime* runtime = GetScriptRuntime();
             if (!runtime) {
                 return components;
@@ -79,9 +79,13 @@ namespace dodoe {
             }
 
             for (const auto& [type_name, fields] : managed_components) {
-                ComponentRes component_res;
+                ManagedComponentRes component_res;
                 component_res.m_type_name = type_name;
                 component_res.m_component = fields.dump();
+                const ObjectID script_id = runtime->getManagedComponentScript(type_name);
+                if (script_id.isValid()) {
+                    component_res.m_script = PPtr<CakeScript>(script_id);
+                }
                 components.push_back(std::move(component_res));
             }
 
@@ -200,7 +204,7 @@ namespace dodoe {
             }
         }
 
-        void DeserializeManagedComponents(const std::vector<ComponentRes>& components, Entity entity) {
+        void DeserializeManagedComponents(const std::vector<ManagedComponentRes>& components, Entity entity) {
             ScriptRuntime* runtime = GetScriptRuntime();
             if (!runtime) {
                 return;
@@ -208,7 +212,12 @@ namespace dodoe {
 
             const uint64_t uuid = static_cast<uint64_t>(entity.uuid());
             for (const auto& component_res : components) {
-                runtime->addEntityManagedComponentFromManaged(uuid, component_res.m_type_name);
+                const String type_name = runtime->resolveManagedComponentClass(
+                    component_res.m_script, component_res.m_type_name);
+                if (type_name.empty()) {
+                    continue;
+                }
+                runtime->addEntityManagedComponentFromManaged(uuid, type_name);
 
                 if (component_res.m_component.empty()) {
                     continue;
@@ -217,7 +226,7 @@ namespace dodoe {
                 if (!ParseJsonText(component_res.m_component, fields)) {
                     continue;
                 }
-                runtime->setEntityManagedComponentFields(uuid, component_res.m_type_name, fields);
+                runtime->setEntityManagedComponentFields(uuid, type_name, fields);
             }
         }
 
@@ -316,12 +325,13 @@ namespace dodoe {
                     er.m_native_components.push_back(std::move(cr));
                 }
 
-                std::vector<ComponentRes> managed = SerializeManagedComponents(entity);
+                std::vector<ManagedComponentRes> managed = SerializeManagedComponents(entity);
                 for (auto& cr : managed) {
                     if (te) {
                         const auto cit = std::find_if(te->m_managed_components.begin(), te->m_managed_components.end(),
-                            [&cr](const ComponentRes& t) { return t.m_type_name == cr.m_type_name; });
-                        if (cit != te->m_managed_components.end() && cit->m_component == cr.m_component) {
+                            [&cr](const ManagedComponentRes& t) { return t.m_type_name == cr.m_type_name; });
+                        if (cit != te->m_managed_components.end() && cit->m_component == cr.m_component &&
+                            cit->m_script.getObjectID() == cr.m_script.getObjectID()) {
                             continue;
                         }
                     }

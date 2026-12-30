@@ -11,6 +11,7 @@ namespace cakery {
 struct EditorComponent {
     String typeName;
     Json value = Json::object();
+    Json script = Json::object();
 };
 
 struct EditorEntity {

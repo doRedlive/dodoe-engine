@@ -67,6 +67,9 @@ public:
     bool getNativeComponentDefault(const String& typeName, Json& out) const;
     bool listManagedComponentTypes(DynamicArray<String>& out) const;
     bool getManagedComponentDefaults(const String& typeName, Json& out) const;
+    bool getManagedComponentScript(const String& typeName, Json& outScript) const;
+    bool resolveManagedComponent(const Json& script, const String& typeName,
+                                 String& outTypeName, Json& outScript) const;
     bool readRuntimeInspectorEntity(UInt64 uuid, EditorEntity& out) const;
     bool listEditorWindows(DynamicArray<Pair<String, String>>& out) const;
     bool getEditorWindowUI(const String& id, Json& out) const;
