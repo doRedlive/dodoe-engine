@@ -37,6 +37,7 @@
 
 | 文档 | 内容 |
 |---|---|
+| [size-and-units.md](size-and-units.md) | 尺寸与坐标约定：窗口、帧缓冲与视口，3D 相机与模型导入，2D 相机、精灵、PPU、瓦片与物理，UI 及当前冲突 |
 | [tilemap.md](tilemap.md) | Tilemap 的像素单位、图块尺寸、坐标转换、排序、分块更新与验收场景 |
 | [rhi.md](rhi.md) | RHI 层:cutie-rhi(NVRHI fork)接口体系、GfxContext/GfxBackend、gfx.h Proxy 资源、DrawCommandList 双模式命令录制 |
 | [cutie-rhi.md](cutie-rhi.md) | cutie-rhi 库内部:基础设施(引用计数/格式/状态追踪)、IDevice 内存与上传机制、三后端命令列表实现对比、validation 层、OpenGL 后端详解 |

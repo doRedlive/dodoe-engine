@@ -55,10 +55,11 @@ foreach ($entity in $scene.m_entities) {
     foreach ($component in $entity.m_native_components) {
         if ($component.m_type_name -in 'LuaScriptComponent', 'PythonScriptComponent') {
             $data = $component.m_component | ConvertFrom-Json
+            $script = if ($component.m_type_name -eq 'LuaScriptComponent') { $data.script.asset_id } else { $data.script_path }
             [pscustomobject]@{
                 Entity = $entity.m_name
                 UUID = [string]$entity.m_uuid
-                Script = $data.script_path
+                Script = $script
                 Enabled = $data.enabled
             }
         }
@@ -66,7 +67,7 @@ foreach ($entity in $scene.m_entities) {
 }
 ```
 
-本例应找到六条 Lua 挂载记录。需要查 C# 时，另读 `m_managed_components` 中的 `m_type_name`，按命名空间和类型查源码。场景文件反映最近保存的内容。发现同一文件有未保存的编辑器修改时，先协调写入方，避免两边互相覆盖。
+本例应找到六条 Lua 挂载记录。需要查 C# 时，另读 `m_managed_components`：每条记录用 `m_script`（`PPtr<CakeScript>`，`asset_id` 对应 `.cs.meta` 的 GUID）引用脚本资产，`m_type_name` 记录当前托管类名，字段值在 `m_component` 中；重命名或移动 `.cs` 文件时 `.cs.meta` 跟随，引用按 GUID 保持有效。场景文件反映最近保存的内容。发现同一文件有未保存的编辑器修改时，先协调写入方，避免两边互相覆盖。
 
 ## 可选工作流：已有可用的编辑器连接
 

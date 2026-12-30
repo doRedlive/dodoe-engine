@@ -1,6 +1,6 @@
 # Tilemap rendering conventions
 
-TilemapComponent owns the grid's pixel dimensions and `pixels_per_unit`. The default is 1 so existing pixel-coordinate scenes retain their layout. A 16-pixel cell with PPU 16 spans one world unit. Use the same PPU on regular sprites that need to match the map; texture importer defaults do not implicitly rescale a tilemap.
+TilemapComponent owns the grid's pixel dimensions and `pixels_per_unit` (pixels per world unit). New components take `ProjectSettings.json`'s `2D.default_pixels_per_unit` (engine default 100); existing scenes keep their serialized value. A 16-pixel cell with PPU 16 spans one world unit; with the default PPU 100 it spans 0.16 U. Legacy pixel-coordinate projects (KawaiiFarm, OnlyOne) set the project default to 1, so their maps keep 16 px = 16 U. Use the same PPU on regular sprites that need to match the map; texture importer defaults do not implicitly rescale a tilemap.
 
 Tileset tile dimensions describe the source rectangle and image size. Images retain that size and align to the bottom-left of their cell. A 32×48 tree can extend beyond a 16×16 cell. Diagonal transforms exchange the displayed dimensions of rectangular images. Atlas UVs account for margin, spacing and the texture loader's vertical flip; tile-local flips never change the source rectangle.
 

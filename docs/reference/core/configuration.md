@@ -8,21 +8,23 @@ Dodoe 的配置分为两大类：**编译期配置**（CMake 决定能力是否�
 
 ```text
 C++ 结构体默认值  <  engine-builtin  <  project  <  env  <  cli
-(ApplicationSpecification)  (engine/res/configs)  (<项目>/)  (环境变量)  (命令行)
+(ApplicationSpecification)  (engine/res/configs/ProjectSettings.json)  (<项目>/ProjectSettings/ProjectSettings.json)  (环境变量)  (命令行)
 ```
 
 | 层 | ConfigLayer | 来源 | 说明 |
 |---|---|---|---|
 | 默认值 | `Default` | C++ 结构体成员初始化 | 任何文件都没有提供时的兜底 |
-| 引擎内置 | `EngineBuiltin` | `engine/res/configs/app_config.json` | 引擎出厂默认 |
-| 项目 | `Project` | `<项目目录>/app_config.json` | 深度合并（merge_patch），只覆盖出现的字段 |
+| 引擎内置 | `EngineBuiltin` | `engine/res/configs/ProjectSettings.json` | 引擎出厂默认（`Application` / `Window` / `Rendering` 节） |
+| 项目 | `Project` | `<项目目录>/ProjectSettings/ProjectSettings.json` | 深度合并（merge_patch），只覆盖出现的字段 |
 | 环境变量 | `Env` | `DODOE_DEBUG_SWITCHES` / `DODOE_DEBUG_SWITCHES_OFF` | 仅 debug 开关 |
 | 命令行 | `Cli` | `--config=` / `--dswitch=` / `--dswitch-off=` | 最高优先级 |
 
 要点：
 
-- `--config=<path>` **独占替换**：指定后不再走分层合并，直接加载该文件（找不到则报错退出加载）。
-- 未指定 `--config` 时：先加载引擎内置作为基底，再 merge_patch 项目配置（项目里没写的字段继承引擎内置，而不是回落到 C++ 默认值）。
+- 应用、窗口与渲染设置统一存放在 `ProjectSettings.json` 的 `Application`、`Window`、`Rendering` 三个节中，与 `2D`、`Physics`、`TagManager` 等节并列，不再有单独的 app 配置文件。
+- `ConfigSystem::BuildAppConfig` 把这三节展开成扁平的应用配置 JSON 再按层合并：`Application.*` 原样映射；`Window.width/height` 映射为 `width/height`，`Window.resizeable` 映射为 `window_resizeable`；`Rendering` 整节映射为 `render_settings`。
+- `--config=<path>` **独占替换**：指定后不再合并引擎内置与项目设置，直接读取该文件（使用同样的 `Application` / `Window` / `Rendering` 分节格式；找不到则报错退出加载）。
+- 未指定 `--config` 时：先加载引擎内置作为基底，再 merge_patch 项目设置（项目里没写的字段继承引擎内置，而不是回落到 C++ 默认值）。
 - `ApplicationSpecification::config_file` 为遗留字段，目前没有赋值方，作为 Project 层之后的额外候选保留。
 - 最终生效的层与文件路径会记录在 `ConfigSource`，启动日志打印 `[layer:xxx]`。
 
@@ -48,56 +50,72 @@ C++ 结构体默认值  <  engine-builtin  <  project  <  env  <  cli
 
 ## 运行期配置入口速查
 
-### app 配置（app_config.json）
+### 工程设置中的应用配置（ProjectSettings.json）
 
-字段由 metaparser 反射生成序列化代码，与 `ApplicationSpecification` 的 `META(Enable)` 字段一一对应：
+`ProjectSettings.json` 按用途分节，其中 `Application`、`Window`、`Rendering` 三节对应 `ApplicationSpecification` 的 `META(Enable)` 字段，由 metaparser 反射生成序列化与 `ProjectSettings` 读写接口（`getApplicationSettings` / `getWindowSettings` / `getRenderingSettings`）：
 
 ```json
 {
-    "name": "dodoe-sandbox",
-    "app_mode": 1,
-    "engine_mode": 0,
-    "width": 1600,
-    "height": 900,
-    "window_resizeable": true,
-    "render_settings": {
+    "Application": {
+        "name": "dodoe-sandbox",
+        "app_mode": 1,
+        "engine_mode": 0,
+        "enable_script_system": true
+    },
+    "Window": {
+        "width": 1600,
+        "height": 900,
+        "resizeable": true
+    },
+    "Rendering": {
         "api": 3,
         "pipeline": 3,
         "present_mode": 1,
+        "aa_mode": 3,
+        "msaa_sample_count": 4,
         "enable_single_thread": false,
         "enable_baseline_renderer": true,
-        "windowless": false
+        "windowless": false,
+        "enable_gpu_driven": false,
+        "enable_async_compute": false,
+        "enable_bindless": false,
+        "culling_path": 0
     }
 }
 ```
 
-全部 `META(Enable)` 字段（含 `render_settings` 子字段）：
+全部 `META(Enable)` 字段（按分节）：
 
 | 字段 | 类型 | 内置默认 | 说明 |
 |---|---|---|---|
-| `name` | string | "Dodoe Engine" | 窗口/日志名 |
-| `app_mode` | enum | Game(0) | Game/Sandbox/Editor/Server |
-| `engine_mode` | enum | Full(0) | Full/TwoD/GUI |
-| `width` / `height` | u32 | 1920×1080 | 窗口尺寸 |
-| `window_resizeable` | bool | true | |
-| `render_settings.api` | enum | D3D12(3) | None/OpenGL/Vulkan/D3D12 |
-| `render_settings.pipeline` | enum | Deferred(3) | None/Forward/ForwardPlus/Deferred/DeferredPlus/Only2D/OnlyGUI |
-| `render_settings.present_mode` | enum | Mailbox(1) | VSync/Mailbox/Immediate |
-| `render_settings.enable_single_thread` | bool | false | 渲染单线程 |
-| `render_settings.enable_baseline_renderer` | bool | false | Baseline 参考渲染层（Sandbox 的 RenderDebug） |
-| `render_settings.windowless` | bool | false | 无窗口渲染；`app_mode=Server` 时运行时强制 true |
+| `Application.name` | string | `"dodoe-sandbox"`（C++ 默认 `"Dodoe Engine"`） | 窗口/日志名 |
+| `Application.app_mode` | enum | `1`（C++ 默认 `0`） | Game/Sandbox/Editor/Server |
+| `Application.engine_mode` | enum | `0` | Full/TwoD/GUI |
+| `Application.enable_script_system` | bool | true | 是否启用脚本系统 |
+| `Window.width` / `Window.height` | u32 | 1600×900（C++ 默认 1920×1080） | 窗口尺寸 |
+| `Window.resizeable` | bool | true | 展开为 `window_resizeable` |
+| `Rendering.api` | enum | D3D12(3) | None/OpenGL/Vulkan/D3D12 |
+| `Rendering.pipeline` | enum | Deferred(3) | None/Forward/ForwardPlus/Deferred/DeferredPlus/Only2D/OnlyGUI |
+| `Rendering.present_mode` | enum | Mailbox(1) | VSync/Mailbox/Immediate |
+| `Rendering.aa_mode` | enum | TAA(3) | None/MSAA/FXAA/TAA |
+| `Rendering.msaa_sample_count` | u32 | 4 | MSAA 采样数 |
+| `Rendering.enable_single_thread` | bool | false | 渲染单线程 |
+| `Rendering.enable_baseline_renderer` | bool | false（内置为 true） | Baseline 参考渲染层（Sandbox 的 RenderDebug） |
+| `Rendering.windowless` | bool | false | 无窗口渲染；`app_mode=Server` 时运行时强制 true |
+| `Rendering.enable_gpu_driven` / `enable_async_compute` / `enable_bindless` | bool | false | GPU driven / 异步计算 / bindless |
+| `Rendering.culling_path` | enum | CpuOnly(0) | CpuOnly/GpuOnly/CpuThenGpuVerify |
 
-引擎内置文件（`engine/res/configs/app_config.json`）实际值见上例；其中 `enable_baseline_renderer` 内置为 `true`，与 Sandbox 代码预设一致（该层只被 SandboxApp 消费）。
+其他节（`2D`、`Physics`、`TagManager` 等）不与 `ApplicationSpecification` 对应，继续由 `ProjectSettings` 按节读写。引擎内置文件 `engine/res/configs/ProjectSettings.json` 的实际值见上例；其中 `name` 为 `dodoe-sandbox`、`app_mode` 为 1、`enable_baseline_renderer` 为 `true`，与 Sandbox 代码预设一致。
 
 枚举取值（json 里写裸数字，反射序列化的限制）：
 
 | 字段 | 枚举 | 取值 |
 |---|---|---|
-| `app_mode` | `AppMode` | 0=Game, 1=Sandbox, 2=Editor, 3=Server |
-| `engine_mode` | `EngineMode` | 0=Full, 1=TwoD, 2=GUI |
-| `render_settings.api` | `RenderBackendApiType` | 0=None, 1=OpenGL, 2=Vulkan, 3=D3D12 |
-| `render_settings.pipeline` | `RenderingPipelineType` | 0=None, 1=Forward, 2=ForwardPlus, 3=Deferred, 4=DeferredPlus, 5=Only2D, 6=OnlyGUI |
-| `render_settings.present_mode` | `PresentMode` | 0=VSync, 1=Mailbox, 2=Immediate |
+| `Application.app_mode` | `AppMode` | 0=Game, 1=Sandbox, 2=Editor, 3=Server |
+| `Application.engine_mode` | `EngineMode` | 0=Full, 1=TwoD, 2=GUI |
+| `Rendering.api` | `RenderBackendApiType` | 0=None, 1=OpenGL, 2=Vulkan, 3=D3D12 |
+| `Rendering.pipeline` | `RenderingPipelineType` | 0=None, 1=Forward, 2=ForwardPlus, 3=Deferred, 4=DeferredPlus, 5=Only2D, 6=OnlyGUI |
+| `Rendering.present_mode` | `PresentMode` | 0=VSync, 1=Mailbox, 2=Immediate |
 
 ### 功能开关（全构建生效）
 
@@ -152,7 +170,7 @@ Cakery 编辑器使用同一套分层语义（builtin → project → user 逐�
 | `project_manager_config.json` | 项目管理器列表（QStandardPaths AppData），启动器状态，非引擎运行配置 |
 | `DodoeProfile*.json` | Tracy/Chrome trace 采样输出，不是配置 |
 | `imgui.ini` | ImGui 布局持久化，不是引擎配置 |
-| `server_config.json` | 已删除（历史上无任何代码引用；server 配置直接用 `app_mode: 3` 的 app_config.json） |
+| `server_config.json` | 已删除（历史上无任何代码引用；server 配置直接用 `ProjectSettings.json` 的 `Application.app_mode: 3`） |
 
 ## 编译期配置（CMake）
 
@@ -172,7 +190,7 @@ Cakery 编辑器使用同一套分层语义（builtin → project → user 逐�
 
 ## 常用操作
 
-- 指定配置启动：`DodoeSandbox.exe --config=path/to/app_config.json`
+- 指定配置启动：`DodoeSandbox.exe --config=path/to/ProjectSettings.json`（文件使用 `Application` / `Window` / `Rendering` 分节格式）
 - 临时关掉某个 pass：`--dswitch-off=render.lighting`
 - 查看当前开关状态：启动日志 `ConfigSystem: switches [...]`，或 ImGui Debugger 面板的 Launch Switches 区（列出全部注册表 token 的实时状态）
 - 新增一个开关：在 `ConfigSwitchRegistry` 加一条（key/描述/默认值），查询端用 `DebugSwitches::IsEnabled("<key>")`，UI 与警告自动跟随

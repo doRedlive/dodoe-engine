@@ -48,7 +48,7 @@ end
 return Probe
 ```
 
-选择 Probe，给它添加 `LuaScriptComponent`，将 `script_path` 设为 `Scripts/Probe.lua`，保持 `enabled` 为真。在编辑状态保存场景。文件在 Assets 里，组件里的相对路径从 Assets **内部**开始写。
+选择 Probe，给它添加 `LuaScriptComponent`，在 Inspector 的 `script` 字段选择 Lua 脚本资产 `Scripts/Probe.lua`，保持 `enabled` 为真。在编辑状态保存场景。脚本文件在 Assets 里，组件通过 `PPtr<LuaScript>` 引用该资产。
 
 ## 3. 对照结果
 

@@ -2,7 +2,7 @@
 
 [文档中心](../README.md) / 游戏逻辑　·　[Lua API](../reference/scripting/lua-scripting.md) · [输入原理](../reference/modules/ui-input-window.md)
 
-先完成 [Probe 练习](first-scene.md)。在自己的 Main 场景中，单独创建一个 `Counter` 实体，挂上 `LuaScriptComponent`，路径填 `Scripts/Counter.lua`。本例只挂一次，独占 `CounterDemo` 动作映射、`counter_demo_label` 控件和 `counter_demo_v1` 演示槽。已有同名数据时换一个槽名。
+先完成 [Probe 练习](first-scene.md)。在自己的 Main 场景中，单独创建一个 `Counter` 实体，挂上 `LuaScriptComponent`，在 `script` 字段选择 `Assets/Scripts/Counter.lua`。本例只挂一次，独占 `CounterDemo` 动作映射、`counter_demo_label` 控件和 `counter_demo_v1` 演示槽。已有同名数据时换一个槽名。
 
 ## 完整的 Assets/Scripts/Counter.lua
 

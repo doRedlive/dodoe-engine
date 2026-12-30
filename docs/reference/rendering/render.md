@@ -9,7 +9,7 @@
 | 子模块 | 关键类型 |
 |---|---|
 | `render_system.*` | `RenderSystem`、图形上下文、渲染帧入口 |
-| `render_settings.*` | backend、pipeline、threading、present、culling 设置 |
+| `ProjectSettings.json` 的 `Rendering.*` | backend、pipeline、threading、present、culling 设置 |
 | `render_pipeline/*` | `RenderPipeline`、`BaseRenderer`、Feature、Pass、Deferred/2D renderer |
 | `render_graph/*` | `RenderGraph`、`RenderGraphBuilder`、Pass、resource、blackboard、transient pool |
 | `render_view/*` | `RenderView`、`RenderViewFamily`、`RenderViewTarget`、`RenderViewport`、view extensions |

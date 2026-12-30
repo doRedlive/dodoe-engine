@@ -105,7 +105,7 @@ AssetController::refresh
       → changed.fire()
 ```
 
-`scanAssets` 扫描项目 Assets，排除 `.meta`，收集已知文本资产和可导入扩展名；`applyRefreshResult` 注册文本资产或调用 importer，并清理已删除路径。编辑器侧数据库把运行时元数据转换为浏览器条目。运行时数据库持久化 UUID、类型、路径、时间戳、导入签名、依赖等信息，通常保存为 `Configs/asset_database.json`。
+`scanAssets` 扫描项目 Assets，排除 `.meta`，收集已知文本资产和可导入扩展名；`applyRefreshResult` 注册文本资产或调用 importer，并清理已删除路径。编辑器侧数据库把运行时元数据转换为浏览器条目。运行时数据库持久化 UUID、类型、路径、时间戳、导入签名、依赖等信息，通常保存为 `Configs/AssetDatabase.json`。
 
 实现：
 

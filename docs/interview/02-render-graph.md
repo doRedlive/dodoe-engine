@@ -63,7 +63,7 @@ execute 阶段是 `addPass<TParameters>(name, flags, setup, execute)` 里的 lam
 
 - **ImGui 帧图面板**：`service/debug/render_graph_panel.cpp`，基于 imnodes 的节点图。每次 `graph.compile()` 后由 `RenderGraphDebug::publish` 双缓冲快照（`renderer.cpp:123`），面板展示：Pass 节点（被裁灰色、Compute 蓝、Copy 绿）、资源节点（exported 绿 / imported 紫）、writer→资源→reader 连边、pass tooltip（flags/level/barrier 数/访问列表）、资源表、自动刷新与布局重置。
 - **离线导出**：`RenderGraph::dumpToJSON / dumpToDOT`（render_graph.cpp:605/634），Graphviz 有向图用于帧分析。
-- **基准渲染器**：`service/reference/baseline_renderer.*`，一条完全绕开 RenderGraph 的手写路径（裸 cutie 命令列表 + 手动 setTextureState/commitBarriers），pass 顺序 GBuffer → Shadow → Lighting → Sky → Sprite → Outline → TAA → PostProcess → Present，与主路径共享同一套 shader 与光照代码。选择开关是 `RenderSettings::enable_baseline_renderer`（app_config.json），**启动时确定，不是运行时热切换**。
+- **基准渲染器**：`service/reference/baseline_renderer.*`，一条完全绕开 RenderGraph 的手写路径（裸 cutie 命令列表 + 手动 setTextureState/commitBarriers），pass 顺序 GBuffer → Shadow → Lighting → Sky → Sprite → Outline → TAA → PostProcess → Present，与主路径共享同一套 shader 与光照代码。选择开关是 `RenderSettings::enable_baseline_renderer`（`ProjectSettings.json` 的 `Rendering.enable_baseline_renderer`），**启动时确定，不是运行时热切换**。
 
 ## 亮点与难点（讲功力用）
 

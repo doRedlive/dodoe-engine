@@ -84,7 +84,7 @@ sequenceDiagram
 
 ## 4. 在自己的场景里定位卡顿
 
-先检查项目 `app_config.json` 的 `render_settings.enable_single_thread`。`false` 表示启用独立渲染线程，`true` 表示在调用线程直接执行。该开关在渲染系统启动时读取。用当次日志里的 `Dual-thread rendering initialized.` 或 `Single-thread rendering initialized.` 确认。`Started 16 worker threads.` 只说明任务池已启动。
+先检查项目 `ProjectSettings/ProjectSettings.json` 中 `Rendering.enable_single_thread`。`false` 表示启用独立渲染线程，`true` 表示在调用线程直接执行。该开关在渲染系统启动时读取。用当次日志里的 `Dual-thread rendering initialized.` 或 `Single-thread rendering initialized.` 确认。`Started 16 worker threads.` 只说明任务池已启动。
 
 在编辑模式下，**轻点场景视口右键 → 帧耗时（Frame Timings）**。右下角会显示“独立渲染线程”或“单线程渲染”，并每 250 ms 读取最近一条完成的记录。若提示暂无数据，先确认渲染已开始。该显示开关只影响当前视口。
 

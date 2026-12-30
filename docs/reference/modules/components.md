@@ -104,10 +104,10 @@ Lua 和 Python 使用第一列的字段名。**手写**表示值的转换由绑�
 |---|---|---|---|---|---|
 | `type` | `CameraType` | — | — | — | `None=0`、`Perspective=1`、`Orthographic=2` · 写入后标脏 |
 | `zoom` | `float` | 自动 | 自动 | `Zoom` (float) | `setZoom()` |
+| `ortho_size` | `float` | 自动 | 自动 | `OrthoSize` (float) | 0.001 ～ 100000 · Orthographic half-height in world units · 写入后标脏 |
 | `fov` | `float` | 自动 | 自动 | `Fov` (float) | 1 ～ 179 · Vertical field of view in degrees · 写入后标脏 |
 | `near_plane` | `float` | 自动 | 自动 | `NearPlane` (float) | 0.001 ～ 1000 · Near clipping distance · 写入后标脏 |
 | `far_plane` | `float` | 自动 | 自动 | `FarPlane` (float) | 1 ～ 100000 · Far clipping distance · 写入后标脏 |
-| `aspect_ratio` | `float` | 自动 | 自动 | `AspectRatio` (float) | 写入后标脏 |
 | `background` | `Color` | 自动 | 自动 | `Background` (Color) | 写入后标脏 |
 
 ## CapsuleCollider2DComponent
@@ -358,7 +358,7 @@ Lua 和 Python 使用第一列的字段名。**手写**表示值的转换由绑�
 
 | 字段 | C++ 类型 | Lua | Python | C# | Inspector 与写入行为 |
 |---|---|---|---|---|---|
-| `script_path` | `String` | — | — | — | 写入后标脏 |
+| `script` | `PPtr<LuaScript>` | — | — | — | AssetHandle · 写入后标脏 |
 | `enabled` | `bool` | — | — | — | 写入后标脏 |
 
 ## MeshColliderComponent
@@ -613,7 +613,7 @@ Lua 和 Python 使用第一列的字段名。**手写**表示值的转换由绑�
 | `map_height` | `UInt32` | 自动 | 自动 | `MapHeight` (uint) | 写入后标脏 |
 | `tile_width` | `UInt32` | 自动 | 自动 | `TileWidth` (uint) | 写入后标脏 |
 | `tile_height` | `UInt32` | 自动 | 自动 | `TileHeight` (uint) | 写入后标脏 |
-| `pixels_per_unit` | `Float` | 自动 | 自动 | `PixelsPerUnit` (float) | 写入后标脏 |
+| `pixels_per_unit` | `Float` | 自动 | 自动 | `PixelsPerUnit` (float) | 1 ～ 10000 · Pixels per world unit; new tilemaps default to the project 2D setting · 写入后标脏 |
 | `tilesets` | `DynamicArray<PPtr<Tileset>>` | — | — | — | Array · 写入后标脏 |
 
 ## TransformComponent

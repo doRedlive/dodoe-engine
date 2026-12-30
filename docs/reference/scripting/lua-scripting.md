@@ -53,7 +53,7 @@ return {
 
 ### ScriptBehaviour
 
-例如 `Assets/Scripts/PlayerController.lua` 对应组件中的 `script_path = "Scripts/PlayerController.lua"` 和 `enabled = true`。下面的移动示例假定已有输入脚本注册、绑定并压入 `Game` 映射，见 [注册动作与绑定](#注册动作与绑定)。
+例如 `Assets/Scripts/PlayerController.lua` 是 `LuaScript` 资产（`AssetType::LuaScript`、`.lua`，带 `.meta` 的稳定 GUID），`LuaScriptComponent.script` 通过 `PPtr<LuaScript>` 序列化引用该资产，并配合 `enabled = true` 启用。下面的移动示例假定已有输入脚本注册、绑定并压入 `Game` 映射，见 [注册动作与绑定](#注册动作与绑定)。
 
 组件脚本返回一个继承自 `dodoe.ScriptBehaviour` 的类：
 
@@ -142,6 +142,7 @@ local scene2 = world:getScene("ModelTest")
 | `findEntityByName(name)` | `GameObject\|nil` | 按 `IDComponent.name` 查找 |
 | `findEntityByTag(tag)` | `GameObject\|nil` | 按 `TagComponent.tag` 查找 |
 | `findEntitiesByTag(tag)` | `GameObject[]` | 查找所有匹配 tag 的实体 |
+| `getMainCamera()` | `CameraComponent\|nil` | 获取当前场景启用的、tag 为 `PrimaryCamera` 的相机组件 |
 | `getEntities()` | `GameObject[]` | 获取场景全部实体 |
 | `save()` | `bool` | 保存场景 |
 
@@ -408,8 +409,10 @@ if sprite then image:setSprite(sprite) end
 
 ```lua
 local scene = dodoe.getWorld():getActiveScene()
-local camera = scene:findEntityByTag("PrimaryCamera"):getComponent(dodoe.components.CameraComponent)
+local camera = assert(scene:getMainCamera())
 local rect = camera:getViewportRect()  -- x、y、z、w 分别对应左、上、宽、高
+local size = camera:getWorldSize()     -- 当前缩放和视口下的可视世界宽高
+local aspect = camera:getAspect()      -- 视口像素宽高比
 if camera:isPointerInViewport() then
     local world = camera:screenToWorld(dodoe.getInputManager():getMousePosition())
     if world then
@@ -418,6 +421,8 @@ if camera:isPointerInViewport() then
     end
 end
 ```
+
+`getWorldSize()`、`screenToWorld()`、`worldToScreen()` 和 `isPointerInViewport()` 只对正交相机且视口有效时返回值；透视相机或无效句柄下 `getWorldSize()` 返回零向量，坐标转换返回 `nil`，`isPointerInViewport()` 返回 `false`。`getAspect()` 在无效时回退到 16:9。
 
 ## 3D 碰撞查询
 

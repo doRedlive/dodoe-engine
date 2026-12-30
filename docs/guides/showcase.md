@@ -15,7 +15,7 @@
 
 `Main Camera` 的 Tag 为 `PrimaryCamera`。这是标签，和实体名可以不同。[CameraRunSystem](../../engine/src/runtime/function/world/systems/camera_run_sys.cpp) 从激活实体收集相机，优先排列带这个标签的相机。`CameraComponent.type` 为 2 表示正交，为 1 表示透视，定义见 [camera_component.h](../../engine/src/runtime/function/world/components/camera_component.h)。
 
-1. **看范围**。按 [Camera2DViewport](../../engine/src/runtime/function/world/camera_2d.h) 的公式，正交可见高度为 `360 / zoom`，宽度再乘帧缓冲宽高比。16∶9 下，zoom 从 1 增到 2，可见范围从 640 × 360 缩为 320 × 180 个世界单位。物体屏幕占比随之变大。
+1. **看范围**。按 [CameraViewport](../../engine/src/runtime/service/camera/camera_viewport.h) 的公式，正交可见高度为 `2 × ortho_size / zoom`，宽度再乘帧缓冲宽高比。本场景为保留旧像素世界布局显式设置了 `ortho_size = 180`，所以可见高度仍为 `360 / zoom`；16∶9 下 zoom 从 1 增到 2，可见范围从 640 × 360 缩为 320 × 180 个世界单位。新场景默认 `ortho_size = 5.4`（zoom = 1 时可见高度 10.8 U）。物体屏幕占比随 zoom 变大。
 2. **看落点**。鼠标位置用逻辑像素，屏幕左上是原点，世界 Y 向上。视口中心应落在相机中心。改变窗口大小后再测一次，详见 [Lua 坐标换算](../reference/scripting/lua-scripting.md#正交相机坐标)。
 3. **看精灵**。对比 `Grm` 与 `Grm(1)` 的 Transform、颜色及 Sprite 引用。`pivot = (0, 0)` 表示中心，`(0, -0.5)` 对应底边中央。排查遮挡时一起记录 `sorting_layer`、`order_in_layer`、`depth` 和世界 Z。实现见 [精灵同步](../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp)。
 4. **看碰撞**。`Rect Renderer` 里能找到旧名 `BoxCollider2dComponent` 和 `Rigidbody2dComponent`。[ComponentDB](../../engine/src/runtime/core/meta/component_db.cpp) 把它们映射到 `BoxCollider2DComponent` 与 `Rigidbody2DComponent`。写新代码用规范名，图形尺寸与碰撞形状分别核对。

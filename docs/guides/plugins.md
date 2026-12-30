@@ -2,7 +2,9 @@
 
 ## 试用内置插件
 
-在 Cakery 打开项目，选择 **Edit → Plugins…**。搜索 Flower Sea，在列表下方查看包 ID、路径、依赖和错误。它默认启用。关闭它后，重新打开 **Tools**，应当看不到 **FlowerSea** 子菜单。重新启用后应看到两条命令。验证菜单时无需执行命令，生成花海会改动并保存当前场景。
+在 Cakery 打开项目，选择 **Edit → Plugins…**。内置的 Tiled Importer 默认启用，可在列表下方查看包 ID、路径、依赖和错误，也可以在这里关闭或重新启用它。
+
+Tiled Importer 在 **Tools → Tiled** 中把项目 `Maps/*.tmj` 转换为 `Prefabs/<地图名>.prefab`，转换只写出 Prefab 与 tileset 资源，不会把内容导入当前场景。源码见 [TiledImporter](../../engine/src/scriptcore/Plugins/TiledImporter/Source/TiledImporter.cs)。
 
 - **Install folder…** 将带有 `plugin.json` 的本地包复制到项目的 `Plugins/<包目录>/`，同名目录不会被覆盖。
 - **Project folder** 打开当前项目的 `Plugins` 目录。也可以手动放置插件包，再点 **Rescan**。
@@ -12,7 +14,7 @@
 
 ## 最小 C# 编辑器包
 
-在项目目录下准备以下文件。可参考 [FlowerSea 清单](../../engine/Plugins/FlowerSea/plugin.json) 和 [工具源码](../../engine/Plugins/FlowerSea/Source/FlowerSea.cs)。
+在项目目录下准备以下文件。可参考 [TiledImporter 清单](../../engine/src/scriptcore/Plugins/TiledImporter/plugin.json) 和 [源码](../../engine/src/scriptcore/Plugins/TiledImporter/Source/TiledImporter.cs)。
 
 ```text
 Plugins/Example/
@@ -61,7 +63,7 @@ public sealed class ExampleWindow : EditorWindow
 
 ## 运行时与依赖
 
-把运行时逻辑放在独立的 `Runtime` 模块中，继承 [RuntimePlugin](../../engine/src/scriptcore/Source/Plugins/Plugin.cs)。编辑器会先加载 Runtime 再加载 Editor，游戏只加载 Runtime。模块入口类需要公开的无参构造函数。
+把运行时逻辑放在独立的 `Runtime` 模块中，继承 [RuntimePlugin](../../engine/src/scriptcore/Source/Plugin/Plugin.cs)。编辑器会先加载 Runtime 再加载 Editor，游戏只加载 Runtime。模块入口类需要公开的无参构造函数。
 
 | 时机 | 回调 |
 |---|---|

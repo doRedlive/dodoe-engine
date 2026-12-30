@@ -22,9 +22,9 @@
 | 输入 | 谁解析 | Showcase 中的结果 |
 |---|---|---|
 | `StartSceneName = "VoxelWorld"` | `World::loadScene` 拼上 `Scenes/` 和 `.doscn` | [Assets/Scenes/VoxelWorld.doscn](../../tests/Projects/Showcase/Assets/Scenes/VoxelWorld.doscn) |
-| `script_path = "Scripts/VoxelWorld/Hud.lua"` | 组件系统相对工程资源目录解析 | [Assets/Scripts/VoxelWorld/Hud.lua](../../tests/Projects/Showcase/Assets/Scripts/VoxelWorld/Hud.lua) |
+| `LuaScriptComponent.script` | Lua 脚本资产引用解析为 `LuaScript`，其 `source_path = "Scripts/VoxelWorld/Hud.lua"` 相对工程资源目录 | [Assets/Scripts/VoxelWorld/Hud.lua](../../tests/Projects/Showcase/Assets/Scripts/VoxelWorld/Hud.lua) |
 | `require("VoxelWorld.config")` | Lua 模块搜索路径 | [Assets/Scripts/VoxelWorld/config.lua](../../tests/Projects/Showcase/Assets/Scripts/VoxelWorld/config.lua) |
-| `app_config.json` | 应用和渲染配置 | [窗口、模式和渲染选项](../../tests/Projects/Showcase/app_config.json) |
+| `ProjectSettings/ProjectSettings.json` | 应用、窗口、渲染与物理等工程设置 | [Showcase 工程设置](../../tests/Projects/Showcase/ProjectSettings/ProjectSettings.json) |
 
 启动时打开了错误场景，先区分工程启动设置、编辑器当前文档和运行时活动场景。它们可以不同。新工程默认文件见 [项目管理器](../../engine/src/editor/ui/shell/ProjectManagerWindow.cpp)，配置优先级见 [配置系统](../reference/core/configuration.md)。
 
@@ -34,7 +34,7 @@
 
 ```json
 {
-  "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/InputManager.lua\"}",
+  "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000108,\"sub_object_id\":0}}",
   "m_type_name": "LuaScriptComponent"
 }
 ```

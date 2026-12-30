@@ -40,6 +40,8 @@ GameObject player = GameObject.Find("Player");
 - **NativeComponent** 由 C++ ECS 持有，例如 `TransformComponent`、`TagComponent`、`MeshRendererComponent`、`SpriteRendererComponent`、`Rigidbody2DComponent`、`BoxCollider2DComponent` 和 `AnimatorComponent`。`GetComponent<T>()` 返回代理，可通过公开的 setter 修改原生状态。[NativeProxyFactory](../../../engine/src/scriptcore/Source/NativeProxyFactory.cs) 可按类型及实体 ID 复用代理。缓存可能清空，不能用代理实例是否相同判断实体身份。
 - **托管组件**：直接继承 `CakeComponent` 的 C# 组件，由托管 store 持有。`CakeBehaviour` 是其中带生命周期回调的一类。
 
+每个 `.cs` 文件同时是 `CakeScript` 资产（`AssetType::CakeScript`，扩展名 `.cs`，`.cs.meta` 保存稳定 GUID）。场景和 Prefab 的 `m_managed_components` 每条记录保存 `m_script`（`PPtr<CakeScript>`）、当前托管类名 `m_type_name` 和字段数据 `m_component`。`ScriptRuntime` 按脚本资产 GUID 与类名解析托管组件类型；移动或重命名 `.cs` 文件时 `.cs.meta` 会随文件移动，引用保持有效。类重命名后，若该脚本资产只对应一个行为类，运行时会回退到新的类名，编辑器刷新脚本后也会同步更新文档中的 `m_type_name`。
+
 ```csharp
 go.AddComponent<MeshRendererComponent>();
 MeshRendererComponent mr = go.GetComponent<MeshRendererComponent>();
@@ -123,6 +125,25 @@ SceneManager.SetActiveScene(scene);
 `Scene.Save()` 在序列化前会自动冲刷命令缓冲（apply 结构变更 + 回放 pending-writes），因此"创建对象 → 设置字段 → Save"一步落盘，脚本不需要手动 flush。
 
 场景事件：`SceneManager.OnSceneLoaded` / `OnSceneUnloaded` / `OnActiveSceneChanged`，以及 `Scene` 上的 `OnSceneStart` / `OnSceneUpdate` / `OnSceneStop`。
+
+### 相机
+
+`Scene.GetMainCamera()` 返回当前场景中启用的、Tag 为 `PrimaryCamera` 的 `CameraComponent`，没有时返回 `null`。坐标换算和可视范围与 Lua 保持一致：
+
+```csharp
+var camera = scene.GetMainCamera();
+if (camera != null && camera.IsPointerInViewport())
+{
+    Vector2f screen = Input.GetMousePosition();
+    if (camera.ScreenToWorld(screen) is Vector2f world)
+    {
+        Vector2f size = camera.GetWorldSize(); // 正交相机当前缩放下的可视世界宽高
+        float aspect = camera.GetAspect();     // 视口像素宽高比
+        Vector4f rect = camera.GetViewportRect();
+        Vector2f? back = camera.WorldToScreen(world);
+    }
+}
+```
 
 ## 查询
 

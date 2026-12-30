@@ -40,7 +40,7 @@ ThreadPool（每个 Renderer 自有）  RenderGraph 并行执行 pass
 
 - `RenderThread`（render_thread.h:16）`kMaxFramesInFlight = 2`：`submitFrame` 在 condition_variable 上等 `in_flight < 2`，没满立即返回继续游戏逻辑；渲染线程完成一帧递减并 notify；
 - 语义：**游戏逻辑最多领先渲染 2 帧**，既不死锁步也不无限堆积；
-- 单线程开关 `render_settings.enable_single_thread`，两条路径语义一致，调试线程问题先切单线程隔离变量。
+- 单线程开关 `ProjectSettings.json` 的 `Rendering.enable_single_thread`，两条路径语义一致，调试线程问题先切单线程隔离变量。
 
 ### 3. GPU 层：帧槽 + 延迟删除
 

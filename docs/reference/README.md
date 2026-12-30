@@ -9,7 +9,7 @@
 | [核心](core/README.md) | [启动与上下文](core/core.md) · [配置](core/configuration.md) · [内存](core/memory.md) · [资源导入](core/resource.md) · [对象身份](core/object-reference.md) | [runtime/core](../../engine/src/runtime/core) · [resource](../../engine/src/runtime/resource) |
 | [运行时](modules/README.md) | [World 与组件](modules/world.md) · [Prefab](modules/prefab.md) · [模拟](modules/simulation.md) · [界面与输入](modules/ui-input-window.md) · [音频与粒子](modules/effects.md) | [runtime/function](../../engine/src/runtime/function) |
 | [脚本](scripting/README.md) | [Lua](scripting/lua-scripting.md) · [Python](scripting/python-scripting.md) · [C#](scripting/csharp-scripting.md) · [对象代理](scripting/object-proxy.md) · [宿主](scripting/scripting.md) | [原生绑定](../../engine/src/runtime/function/script) · [GreenCake](../../engine/src/scriptcore/Source) |
-| [渲染](rendering/README.md) | [Graphics](rendering/graphics.md) · [Render](rendering/render.md) · [2D 提交](render-2d-submission.md) · [一帧流程](rendering/frame-flow.md) · [主线程、渲染线程与 GPU](rendering/threading.md) | [graphics](../../engine/src/runtime/function/graphics) · [render](../../engine/src/runtime/function/render) |
+| [渲染](rendering/README.md) | [Graphics](rendering/graphics.md) · [Render](rendering/render.md) · [2D 提交](render-2d-submission.md) · [尺寸约定](rendering/size-and-units.md) · [一帧流程](rendering/frame-flow.md) · [主线程、渲染线程与 GPU](rendering/threading.md) | [graphics](../../engine/src/runtime/function/graphics) · [render](../../engine/src/runtime/function/render) |
 | [编辑器](editor/README.md) | [工作区交互](editor/workspace-interactions.md) · [Qt 架构](editor/cakery-qt-architecture.md) · [AI 命令](editor/ai-command-mcp.md) | [editor](../../engine/src/editor) |
 
 ## 跨模块追踪
