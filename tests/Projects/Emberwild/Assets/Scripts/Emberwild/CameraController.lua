@@ -8,6 +8,7 @@ function CameraController:onStart()
     self.tf = self.gameObject:getTransform()
     self.window = dodoe.getWindow()
     self.zoom = 1
+    self.cameraZoom, self.cameraX, self.cameraY = nil, nil, nil
     self.width, self.height = 1, 1
     self.halfX, self.halfY = 0, 0
     self.floorY = 0
@@ -19,7 +20,10 @@ function CameraController:follow(player, dt, scroll)
     self.width, self.height = math.max(1, w:getWidth()), math.max(1, w:getHeight())
     self.zoom = math.max(.72, math.min(1.68, self.zoom * 1.1 ^ scroll))
     local z = self.zoom * math.max(1, self.camera:getAspect() / (16 / 9))
-    self.camera.zoom = z
+    if self.cameraZoom ~= z then
+        self.camera.zoom = z
+        self.cameraZoom = z
+    end
     local size = self.camera:getWorldSize()
     self.halfX, self.halfY = size.x * .5, size.y * .5
     local k = 1 - math.exp(-12 * dt)
@@ -36,7 +40,11 @@ function CameraController:follow(player, dt, scroll)
         self.y = math.max(minY, math.min(maxY, self.y))
     end
     self.floorY = math.floor(self.y)
-    self.tf.position = Vector3.new(self.x * X, -self.y * Y + 2 * self.halfY * .04, 0)
+    local x, y = self.x * X, -self.y * Y + 2 * self.halfY * .04
+    if self.cameraX ~= x or self.cameraY ~= y then
+        self.tf.position = Vector3.new(x, y, 0)
+        self.cameraX, self.cameraY = x, y
+    end
 end
 
 function CameraController:tile(mx, my)

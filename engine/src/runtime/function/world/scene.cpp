@@ -17,6 +17,9 @@
 #include "runtime/resource/res_type/scene_res.h"
 #include "runtime/service/world/scene_importer.h"
 
+#include <algorithm>
+#include <type_traits>
+
 namespace dodoe {
 
     namespace {
@@ -38,36 +41,41 @@ namespace dodoe {
             }
         }
 
-        std::vector<ComponentRes> SerializeNativeComponentsFiltered(Entity entity, const UnorderedSet<String>& only) {
-            std::vector<ComponentRes> components;
-            auto& component_db = ComponentDB::self();
-            for (const auto& entry : component_db.entries()) {
-                if (!only.empty() && only.find(entry.name) == only.end()) {
-                    continue;
-                }
-                if (!entry.contains(entity) || !entry.writeJson) {
-                    continue;
-                }
+        // Build once per snapshot, preserving ComponentDB order and skipping empty pools.
+        class NativeComponentWriter {
+            std::vector<const ComponentDB::Entry*> entries;
 
-                void* component_ptr = entry.get(entity);
-                if (!component_ptr) {
-                    continue;
+        public:
+            explicit NativeComponentWriter(const Registry& reg) {
+                for (const auto& entry : ComponentDB::self().entries()) {
+                    const auto* pool = reg.raw().storage(entry.type);
+                    if (entry.writeJson && pool && !pool->empty()) entries.push_back(&entry);
                 }
-
-                ComponentRes component_res;
-                component_res.m_type_name = entry.name;
-                component_res.m_component = entry.writeJson(component_ptr).dump();
-                components.push_back(std::move(component_res));
             }
-            return components;
-        }
 
-        std::vector<ComponentRes> SerializeNativeComponents(Entity entity) {
-            return SerializeNativeComponentsFiltered(entity, {});
-        }
+            template<typename Record = ComponentRes>
+            std::vector<Record> write(Entity entity, const UnorderedSet<String>* only = nullptr) const {
+                std::vector<Record> components;
+                for (const auto* entry : entries) {
+                    if (only && only->find(entry->name) == only->end()) continue;
+                    void* ptr = entry->get(entity);
+                    if (!ptr) continue;
 
-        std::vector<ManagedComponentRes> SerializeManagedComponents(Entity entity) {
-            std::vector<ManagedComponentRes> components;
+                    auto& result = components.emplace_back();
+                    result.m_type_name = entry->name;
+                    if constexpr (std::is_same_v<Record, ComponentRes>) {
+                        result.m_component = entry->writeJson(ptr).dump();
+                    } else {
+                        result.m_component = entry->writeJson(ptr);
+                    }
+                }
+                return components;
+            }
+        };
+
+        template<typename Record = ManagedComponentRes>
+        std::vector<Record> SerializeManagedComponents(Entity entity) {
+            std::vector<Record> components;
             ScriptRuntime* runtime = GetScriptRuntime();
             if (!runtime) {
                 return components;
@@ -78,42 +86,49 @@ namespace dodoe {
                 return components;
             }
 
-            for (const auto& [type_name, fields] : managed_components) {
-                ManagedComponentRes component_res;
-                component_res.m_type_name = type_name;
-                component_res.m_component = fields.dump();
+            components.reserve(managed_components.size());
+            for (auto& [type_name, fields] : managed_components) {
+                auto& result = components.emplace_back();
                 const ObjectID script_id = runtime->getManagedComponentScript(type_name);
                 if (script_id.isValid()) {
-                    component_res.m_script = PPtr<CakeScript>(script_id);
+                    result.m_script = PPtr<CakeScript>(script_id);
                 }
-                components.push_back(std::move(component_res));
+                result.m_type_name = std::move(type_name);
+                if constexpr (std::is_same_v<Record, ManagedComponentRes>) {
+                    result.m_component = fields.dump();
+                } else {
+                    result.m_component = std::move(fields);
+                }
             }
 
             return components;
         }
 
-        void DeserializeNativeComponent(const ComponentRes& component_res, Entity entity, ComponentDB& component_db) {
-            const auto* entry = component_db.find(component_res.m_type_name);
-            if (!entry || !entry->readJson) {
-                return;
-            }
+        struct NativeComponentStep {
+            Size_t index;
+            const ComponentDB::Entry* entry;
+            // File input outlives the plan. In-memory Play records bypass the text cache.
+            const String* previous_text{ nullptr };
+            Json parsed{};
+        };
 
-            if (!entry->contains(entity) && entry->add) {
-                entry->add(entity);
-            }
+        const Json* NativeFields(const ScenePlaySnapshot::Component& record, NativeComponentStep&) {
+            return &record.m_component;
+        }
 
-            void* component_ptr = entry->get(entity);
-            if (!component_ptr) {
-                return;
-            }
-
-            Json component_json;
-            if (!ParseJsonText(component_res.m_component, component_json)) {
-                return;
+        const Json* NativeFields(const ComponentRes& component_res, NativeComponentStep& step) {
+            auto& component_json = step.parsed;
+            const auto& text = component_res.m_component;
+            if (!step.previous_text || *step.previous_text != text) {
+                step.previous_text = nullptr;
+                if (!ParseJsonText(text, component_json)) return nullptr;
+                step.previous_text = &text;
             }
             if (component_res.m_type_name == "UIDocumentComponent" &&
                 component_json.is_object() && component_json.contains("layout_path") &&
                 component_json["layout_path"].is_string() && !component_json.contains("document")) {
+                // Legacy conversion depends on the asset manager and mutates the parsed JSON.
+                step.previous_text = nullptr;
                 Json document_ref = Json::object();
                 const FsPath layout_path = Project::AssetDirectory()
                     / FsPath(component_json["layout_path"].get<String>());
@@ -125,23 +140,35 @@ namespace dodoe {
                 component_json["document"] = std::move(document_ref);
             }
 
-            (void)entry->readJson(component_ptr, component_json);
-            (void)component_db.markComponentDirty(entity, component_res.m_type_name);
+            return &component_json;
         }
 
-        std::vector<const ComponentRes*> OrderNativeComponents(const std::vector<ComponentRes>& components,
-                                                                ComponentDB& component_db) {
-            struct Node {
-                const ComponentRes* component_res{ nullptr };
-                const ComponentDB::Entry* entry{ nullptr };
-            };
-            std::vector<Node> nodes;
+        template<typename Record>
+        void DeserializeNativeComponent(const Record& record, Entity entity, NativeComponentStep& step) {
+            const auto* entry = step.entry;
+            if (!entry || !entry->readJson) return;
+            void* component_ptr = entry->get(entity);
+            if (!component_ptr && entry->add) {
+                entry->add(entity);
+                component_ptr = entry->get(entity);
+            }
+            if (!component_ptr) return;
+            const Json* fields = NativeFields(record, step);
+            if (!fields) return;
+            (void)entry->readJson(component_ptr, *fields);
+            if (entry->markDirty) entry->markDirty(entity);
+        }
+
+        template<typename Record>
+        std::vector<NativeComponentStep> OrderNativeComponents(const std::vector<Record>& components,
+                                                              ComponentDB& component_db) {
+            std::vector<NativeComponentStep> nodes;
             nodes.reserve(components.size());
             UnorderedMap<const ComponentDB::Entry*, Size_t> node_by_entry;
             for (const auto& component_res : components) {
                 const ComponentDB::Entry* entry = component_db.find(component_res.m_type_name);
                 const Size_t index = nodes.size();
-                nodes.push_back(Node{ &component_res, entry });
+                nodes.push_back({ index, entry });
                 if (entry) {
                     node_by_entry.emplace(entry, index);
                 }
@@ -168,7 +195,7 @@ namespace dodoe {
             }
 
             std::vector<bool> emitted(nodes.size(), false);
-            std::vector<const ComponentRes*> ordered;
+            std::vector<NativeComponentStep> ordered;
             ordered.reserve(nodes.size());
             for (Size_t emitted_count = 0; emitted_count < nodes.size(); ++emitted_count) {
                 Size_t next = nodes.size();
@@ -187,7 +214,7 @@ namespace dodoe {
                     }
                 }
                 emitted[next] = true;
-                ordered.push_back(nodes[next].component_res);
+                ordered.push_back(nodes[next]);
                 for (const Size_t dependent : dependents[next]) {
                     if (dependency_count[dependent] > 0) {
                         --dependency_count[dependent];
@@ -197,14 +224,28 @@ namespace dodoe {
             return ordered;
         }
 
-        void DeserializeNativeComponents(const std::vector<ComponentRes>& components, Entity entity) {
-            auto& component_db = ComponentDB::self();
-            for (const ComponentRes* component_res : OrderNativeComponents(components, component_db)) {
-                DeserializeNativeComponent(*component_res, entity, component_db);
-            }
-        }
+        // Reuse ordering for adjacent entities with the same types. Always apply
+        // fields to each entity, even when its serialized input matches the last one.
+        struct NativeComponentPlan {
+            std::vector<NativeComponentStep> steps;
 
-        void DeserializeManagedComponents(const std::vector<ManagedComponentRes>& components, Entity entity) {
+            template<typename Record>
+            void apply(const std::vector<Record>& components, Entity entity) {
+                const bool matches = steps.size() == components.size() &&
+                    std::all_of(steps.begin(), steps.end(), [&](const NativeComponentStep& step) {
+                        return step.entry && step.entry->name == components[step.index].m_type_name;
+                    });
+                if (!matches) {
+                    steps = OrderNativeComponents(components, ComponentDB::self());
+                }
+                for (auto& step : steps) {
+                    DeserializeNativeComponent(components[step.index], entity, step);
+                }
+            }
+        };
+
+        template<typename Record>
+        void DeserializeManagedComponents(const std::vector<Record>& components, Entity entity) {
             ScriptRuntime* runtime = GetScriptRuntime();
             if (!runtime) {
                 return;
@@ -219,14 +260,14 @@ namespace dodoe {
                 }
                 runtime->addEntityManagedComponentFromManaged(uuid, type_name);
 
-                if (component_res.m_component.empty()) {
-                    continue;
+                if constexpr (std::is_same_v<Record, ManagedComponentRes>) {
+                    if (component_res.m_component.empty()) continue;
+                    Json fields;
+                    if (!ParseJsonText(component_res.m_component, fields)) continue;
+                    runtime->setEntityManagedComponentFields(uuid, type_name, fields);
+                } else {
+                    runtime->setEntityManagedComponentFields(uuid, type_name, component_res.m_component);
                 }
-                Json fields;
-                if (!ParseJsonText(component_res.m_component, fields)) {
-                    continue;
-                }
-                runtime->setEntityManagedComponentFields(uuid, type_name, fields);
             }
         }
 
@@ -254,7 +295,8 @@ namespace dodoe {
             parent_hier.child_count = static_cast<int>(parent_hier.children.size());
         }
 
-        String SerializeInstanceOverrides(Entity root, const PrefabInstanceComponent& inst) {
+        String SerializeInstanceOverrides(Entity root, const PrefabInstanceComponent& inst,
+                                          const NativeComponentWriter& writer) {
             if (!root.hasComponent<PrefabNodeComponent>()) {
                 return String{};
             }
@@ -295,7 +337,7 @@ namespace dodoe {
                 er.m_uuid = template_uuid;
                 er.m_name = entity.name();
 
-                std::vector<ComponentRes> natives = SerializeNativeComponents(entity);
+                std::vector<ComponentRes> natives = writer.write(entity);
                 for (auto& cr : natives) {
                     if (cr.m_type_name == "IDComponent" || cr.m_type_name == "PrefabInstanceComponent") {
                         continue;
@@ -356,7 +398,7 @@ namespace dodoe {
                 }
                 natives.push_back(cr);
             }
-            DeserializeNativeComponents(natives, entity);
+            NativeComponentPlan{}.apply(natives, entity);
             DeserializeManagedComponents(er.m_managed_components, entity);
             if (entity.hasComponent<IDComponent>()) {
                 entity.getComponent<IDComponent>().setName(er.m_name);
@@ -570,6 +612,22 @@ namespace dodoe {
     SceneRes Scene::serialize() const {
         DO_PROFILE_SCOPE_CATEGORY("Scene::serialize", "startup");
         SceneRes scene_res;
+        writeScene(scene_res);
+        return scene_res;
+    }
+
+    ScenePlaySnapshot Scene::capturePlaySnapshot() const {
+        DO_PROFILE_SCOPE_CATEGORY("Scene::capturePlaySnapshot", "startup");
+        ScenePlaySnapshot snapshot;
+        writeScene(snapshot);
+        return snapshot;
+    }
+
+    template<typename SceneData>
+    void Scene::writeScene(SceneData& scene_res) const {
+        using Record = std::conditional_t<std::is_same_v<SceneData, SceneRes>, ComponentRes, ScenePlaySnapshot::Component>;
+        using ManagedRecord = std::conditional_t<std::is_same_v<SceneData, SceneRes>,
+                                                 ManagedComponentRes, ScenePlaySnapshot::ManagedComponent>;
         scene_res.m_name = getName();
 
         UnorderedSet<UUID> prefab_roots;
@@ -583,19 +641,22 @@ namespace dodoe {
                 }
             }
         };
-        for (Entity entity : const_cast<Scene*>(this)->getEntities()) {
+        const auto entities = const_cast<Scene*>(this)->getEntities();
+        for (Entity entity : entities) {
             if (entity.hasComponent<PrefabInstanceComponent>()) {
                 prefab_roots.insert(entity.uuid());
                 collect_internal(entity);
             }
         }
 
-        for (Entity entity : const_cast<Scene*>(this)->getEntities()) {
+        const NativeComponentWriter writer(m_reg);
+        scene_res.m_entities.reserve(entities.size());
+        for (Entity entity : entities) {
             if (prefab_internal.find(entity.uuid()) != prefab_internal.end()) {
                 continue;
             }
 
-            EntityRes entity_res;
+            auto& entity_res = scene_res.m_entities.emplace_back();
             entity_res.m_uuid = entity.uuid();
             entity_res.m_name = entity.name();
             if (prefab_roots.find(entity.uuid()) != prefab_roots.end()) {
@@ -606,17 +667,15 @@ namespace dodoe {
                     inst.rotation = tc.rotation;
                     inst.scale = tc.scale;
                 }
-                inst.overrides = SerializeInstanceOverrides(entity, inst);
-                entity_res.m_native_components = SerializeNativeComponentsFiltered(
-                    entity, {String("IDComponent"), String("ActiveComponent"), String("PrefabInstanceComponent")});
+                inst.overrides = SerializeInstanceOverrides(entity, inst, writer);
+                static const UnorderedSet<String> marker_types{
+                    String("IDComponent"), String("ActiveComponent"), String("PrefabInstanceComponent")};
+                entity_res.m_native_components = writer.write<Record>(entity, &marker_types);
             } else {
-                entity_res.m_native_components = SerializeNativeComponents(entity);
+                entity_res.m_native_components = writer.write<Record>(entity);
             }
-            entity_res.m_managed_components = SerializeManagedComponents(entity);
-            scene_res.m_entities.push_back(std::move(entity_res));
+            entity_res.m_managed_components = SerializeManagedComponents<ManagedRecord>(entity);
         }
-
-        return scene_res;
     }
 
     SceneRes Scene::serializeSubtree(Entity root) const {
@@ -635,11 +694,13 @@ namespace dodoe {
         }
 
         scene_res.m_name = root.name();
+        const NativeComponentWriter writer(root.getScene()->registry());
+        scene_res.m_entities.reserve(subtree.size());
         for (Entity entity : subtree) {
             EntityRes entity_res;
             entity_res.m_uuid = entity.uuid();
             entity_res.m_name = entity.name();
-            entity_res.m_native_components = SerializeNativeComponents(entity);
+            entity_res.m_native_components = writer.write(entity);
             entity_res.m_managed_components = SerializeManagedComponents(entity);
 
             if (entity.hasComponent<HierarchyComponent>()) {
@@ -666,6 +727,16 @@ namespace dodoe {
 
     void Scene::deserialize(const SceneRes& scene_res) {
         DO_PROFILE_SCOPE_CATEGORY("Scene::deserialize", "startup");
+        readScene(scene_res);
+    }
+
+    void Scene::restorePlaySnapshot(const ScenePlaySnapshot& snapshot) {
+        DO_PROFILE_SCOPE_CATEGORY("Scene::restorePlaySnapshot", "startup");
+        readScene(snapshot);
+    }
+
+    template<typename SceneData>
+    void Scene::readScene(const SceneData& scene_res) {
         const DynamicArray<Entity> entities = getEntities();
         for (Entity entity : entities) {
             destroyEntity(entity);
@@ -673,40 +744,49 @@ namespace dodoe {
 
         setName(scene_res.m_name);
 
-        for (const auto& entity_res : scene_res.m_entities) {
-            Entity entity = createEntity(entity_res.m_uuid, entity_res.m_name);
-            DeserializeNativeComponents(entity_res.m_native_components, entity);
-            DeserializeManagedComponents(entity_res.m_managed_components, entity);
-        }
-
-        const DynamicArray<Entity> loaded_entities = getEntities();
-        for (Entity entity : loaded_entities) {
-            if (!entity.hasComponent<HierarchyComponent>()) continue;
-            auto& hier = entity.getComponent<HierarchyComponent>();
-            hier.parent = Entity::NullEntity();
-            hier.children.clear();
-            if (!hier.parent_uuid.isValid()) continue;
-
-            Entity parent = tryGetEntityByUUID(hier.parent_uuid);
-            if (!parent.valid()) {
-                hier.parent_uuid = UUID{};
-                continue;
-            }
-
-            hier.parent = parent;
-            if (parent.hasComponent<HierarchyComponent>()) {
-                auto& parent_hier = parent.getComponent<HierarchyComponent>();
-                if (std::find(parent_hier.children.begin(), parent_hier.children.end(), entity) == parent_hier.children.end()) {
-                    parent_hier.children.push_back(entity);
+        {
+            DO_PROFILE_SCOPE_CATEGORY("Scene::restoreEntities", "startup");
+            m_entity_umap.reserve(scene_res.m_entities.size());
+            NativeComponentPlan plan;
+            for (const auto& entity_res : scene_res.m_entities) {
+                Entity entity = createEntity(entity_res.m_uuid, entity_res.m_name);
+                plan.apply(entity_res.m_native_components, entity);
+                if (!entity_res.m_managed_components.empty()) {
+                    DeserializeManagedComponents(entity_res.m_managed_components, entity);
                 }
-                parent_hier.child_count = static_cast<int>(parent_hier.children.size());
             }
         }
 
         DynamicArray<Entity> prefab_markers;
-        for (Entity entity : loaded_entities) {
-            if (entity.valid() && entity.hasComponent<PrefabInstanceComponent>()) {
-                prefab_markers.push_back(entity);
+        {
+            DO_PROFILE_SCOPE_CATEGORY("Scene::restoreHierarchy", "startup");
+            const auto loaded_entities = getEntities();
+            // Clear all lists before linking. The entity map can yield a child before its parent.
+            for (Entity entity : loaded_entities) {
+                if (entity.hasComponent<PrefabInstanceComponent>()) {
+                    prefab_markers.push_back(entity);
+                }
+                if (auto* hier = m_reg.try_get<HierarchyComponent>(entity)) {
+                    hier->parent = Entity::NullEntity();
+                    hier->children.clear();
+                    hier->child_count = 0;
+                }
+            }
+            for (Entity entity : loaded_entities) {
+                auto* hier = m_reg.try_get<HierarchyComponent>(entity);
+                if (!hier || !hier->parent_uuid.isValid()) continue;
+                Entity parent = tryGetEntityByUUID(hier->parent_uuid);
+                if (!parent.valid()) {
+                    hier->parent_uuid = UUID{};
+                    continue;
+                }
+
+                hier->parent = parent;
+                // Each entity has one parent and occurs exactly once in the map.
+                if (auto* parent_hier = m_reg.try_get<HierarchyComponent>(parent)) {
+                    parent_hier->children.push_back(entity);
+                    parent_hier->child_count = static_cast<int>(parent_hier->children.size());
+                }
             }
         }
         for (Entity marker : prefab_markers) {

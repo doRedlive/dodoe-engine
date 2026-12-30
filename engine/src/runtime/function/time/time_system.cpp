@@ -63,11 +63,13 @@ namespace dodoe {
     void TimeSystem::calculateTime() {
         using namespace std::chrono;
         if (target_fps_ > 0) {
+            DO_PROFILE_SCOPE_CATEGORY("TimeSystem::waitForTargetFps", "synchronization");
             const auto time_to_wait_point = duration<float>(1.0f / static_cast<float>(target_fps_)) + last_time_point_;
             std::this_thread::sleep_until(time_to_wait_point);
         }
         const auto frame_start_time_point = steady_clock::now();
         delta_time_ = duration_cast<duration<float>>(frame_start_time_point - last_time_point_).count();
+        DO_PROFILE_COUNTER("Frame interval (us)", duration_cast<microseconds>(frame_start_time_point - last_time_point_).count());
         last_time_point_ = frame_start_time_point;
 
         cur_time_ += delta_time_;

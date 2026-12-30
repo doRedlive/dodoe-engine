@@ -1,6 +1,6 @@
 # Dodoe 迁移记录 · Emberwild
 
-本次改动限定在项目内。下面的判断来自迁移时的引擎源代码、场景数据及 Lua 5.4 逻辑测试。P1 精灵绑定、P2 模块重载等条目已在后续引擎更新中实现，Emberwild 也已改用编辑器可见的地形 Prefab 分块、Prefab 实例与分组件脚本；保留 P0 存档等未完成建议供后续迭代参考。
+下面的判断来自迁移时的引擎源代码、场景数据及 Lua 5.4 逻辑测试。P1 精灵绑定、P2 模块重载等条目已在后续引擎更新中实现，Emberwild 也已改用编辑器可见的地形 Prefab 分块、Prefab 实例与分组件脚本；保留 P0 存档等未完成建议供后续迭代参考。
 
 ## P0　给游戏一个项目隔离的存档槽和真实时间
 
@@ -17,6 +17,12 @@
 ## P1　让纯颜色、翻转和锚点修改可见（已完成）
 
 [SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前 `color`、`flip`、`pivot` 的脚本赋值已通过 `setColor` / `setFlip` / `setPivot` 标脏，[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 也移除了早期交替写入 `depth` 的补偿。`syncSpriteRenderer` 的世界矩阵为 `W × S(natural) × T(-pivot)`，pivot 已按 natural size 归一；项目在 `WorldView.lua` 中显式设置 `sr.pivot = (0, 0)`，脚底锚点由 `PlayerView` / `WolfView` / `BuildingView` 的位置与缩放公式处理。
+
+## 精灵同步与地形缓存
+
+[WorldView.lua](Assets/Scripts/Emberwild/WorldView.lua) 通过 `GameObject:setActive` 停用闲置特效，旧版宿主会将它们移出视野。地形分块保留在场景中。建造、拆除和采集时，[Camp.lua](Assets/Scripts/Emberwild/Camp.lua) 更新 `terrainRevision`，使建筑占用和遮挡缓存失效。狼群进攻时仍按帧更新动态遮挡。
+
+在 Tracy 中对比出生点静止、持续移动和守夜三段。观察 `Sprites active` 和 `Sprites submitted`，后者仅统计本次成功提交的精灵。结合 `SpriteRendererRunSystem::scanAndSync`、`Transforms dirty` 和 `Emberwild::background` 判断开销来自精灵同步、变换还是 Lua。若主线程与渲染线程都很短，检查 `Frame interval (us)` 和 `Cakery::frameDeferred`。
 
 ## P1　中文文本和交互控件
 

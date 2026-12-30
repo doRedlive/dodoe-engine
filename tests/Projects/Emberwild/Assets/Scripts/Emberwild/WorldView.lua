@@ -13,10 +13,14 @@ end
 
 local function hide(slot)
     if not slot.hidden then
-        slot.tf.position = v3(1000, 1000, 0)
+        if slot.entity.setActive then
+            slot.entity:setActive(false)
+        else
+            slot.tf.position = v3(1000, 1000, 0)
+            slot.x = nil
+        end
         slot.hidden = true
     end
-    slot.x = nil
 end
 
 local function parentFor(name)
@@ -76,6 +80,13 @@ function WorldView:collectTerrain()
 end
 
 function WorldView:updateTerrain(s, light)
+    local cache = self.terrain
+    local rebuild = cache.state ~= s or cache.revision ~= s.terrainRevision
+    if not rebuild and not s.wave and not cache.wave and self.lastTerrainLight == light
+        and cache.px == s.player.x and cache.py == s.player.y then
+        return
+    end
+    cache.px, cache.py, cache.wave = s.player.x, s.player.y, not not s.wave
     if self.lastTerrainLight ~= light then
         local groundColor = Color.new(.77 * light, .84 * light, .86 * light, 1)
         for _, ground in ipairs(self.terrain.ground) do
@@ -87,25 +98,33 @@ function WorldView:updateTerrain(s, light)
         end
         self.lastTerrainLight = light
     end
-    local built = {}
-    for _, b in ipairs(s.buildings) do
-        built[L.key(b.x, b.y)] = true
-    end
-    for _, grove in ipairs(self.terrain.grove) do
-        local hidden = s.cut[L.key(grove.x, grove.y)] or built[L.key(grove.x, grove.y)]
-        local alpha = 1
-        if hidden then
-            alpha = 0
-        elseif grove.id < 3 then
-            if obscures(grove.x, grove.y, grove.h, s.player) then
-                alpha = .3
-            end
-            for _, b in ipairs(s.buildings) do
-                if obscures(grove.x, grove.y, grove.h, b) then
-                    alpha = .3
+    if rebuild then
+        cache.state, cache.revision = s, s.terrainRevision
+        local built = {}
+        for _, b in ipairs(s.buildings) do
+            built[L.key(b.x, b.y)] = true
+        end
+        for _, grove in ipairs(cache.grove) do
+            local key = L.key(grove.x, grove.y)
+            grove.baseAlpha = 1
+            if s.cut[key] or built[key] then
+                grove.baseAlpha = 0
+            elseif grove.id < 3 then
+                for _, b in ipairs(s.buildings) do
+                    if obscures(grove.x, grove.y, grove.h, b) then
+                        grove.baseAlpha = .3
+                        break
+                    end
                 end
             end
-            if s.wave then
+        end
+    end
+    for _, grove in ipairs(cache.grove) do
+        local alpha = grove.baseAlpha
+        if alpha == 1 and grove.id < 3 then
+            if obscures(grove.x, grove.y, grove.h, s.player) then
+                alpha = .3
+            elseif s.wave then
                 for _, e in ipairs(s.wave.pack) do
                     if obscures(grove.x, grove.y, grove.h, e) then
                         alpha = .3
@@ -114,7 +133,7 @@ function WorldView:updateTerrain(s, light)
                 end
             end
         end
-        local l = hidden and 0 or (light + (1 - light) * math.max(0, 1 - L.dist(s.player, {x = grove.x, y = grove.y}) * .32))
+        local l = alpha == 0 and 0 or (light + (1 - light) * math.max(0, 1 - L.dist(s.player, grove) * .32))
         if grove.light ~= l or grove.alpha ~= alpha then
             grove.sr.color = Color.new(l, l, l, alpha)
             grove.light, grove.alpha = l, alpha
@@ -174,6 +193,9 @@ function WorldView:draw(name, x, y, w, h, layer, order, r, g, b, a, flip, angle)
         tf.position = v3(x, y, 0)
         slot.x, slot.y = x, y
     end
+    if slot.hidden and slot.entity.setActive then
+        slot.entity:setActive(true)
+    end
     slot.hidden = false
     if slot.w ~= w or slot.h ~= h then
         tf.scale = v3(w / dims[1], h / dims[2], 1)
@@ -196,10 +218,13 @@ function WorldView:draw(name, x, y, w, h, layer, order, r, g, b, a, flip, angle)
     end
     flip = flip or false
     r, g, b, a = r or 1, g or 1, b or 1, a or 1
-    if slot.r ~= r or slot.g ~= g or slot.b ~= b or slot.a ~= a or slot.flip ~= flip then
+    if slot.r ~= r or slot.g ~= g or slot.b ~= b or slot.a ~= a then
         sr.color = Color.new(r, g, b, a)
+        slot.r, slot.g, slot.b, slot.a = r, g, b, a
+    end
+    if slot.flip ~= flip then
         sr.flip = flip
-        slot.r, slot.g, slot.b, slot.a, slot.flip = r, g, b, a, flip
+        slot.flip = flip
     end
 end
 
@@ -285,7 +310,11 @@ function WorldView:render(s, ui)
     local bindings = session and session.bindings or {}
     self:syncBuildings(s, bindings)
     self:syncWolves(s, bindings)
-    self:updateTerrain(s, light)
+    if dodoe.profileScope then
+        dodoe.profileScope("Emberwild::background", self.updateTerrain, self, s, light)
+    else
+        self:updateTerrain(s, light)
+    end
 
     for _, b in ipairs(s.buildings) do
         if b.type == 0 then

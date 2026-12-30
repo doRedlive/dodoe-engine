@@ -2,9 +2,11 @@
 // Knight!
 
 #include "render_system.h"
+#include <chrono>
 #include <utility>
 
 #include "render_settings.h"
+#include "runtime/core/async/task_scheduler.h"
 #include "runtime/core/memory/memory.h"
 #include "runtime/function/graphics/draw_command_list.h"
 #include "runtime/core/thread/render_thread.h"
@@ -72,7 +74,10 @@ namespace dodoe {
         (void)acquireApplicationGraphicsContext();
         ResourceCommandRecordingScope resource_scope(m_resource_commands);
         m_command_recorder.clear();
+        // No more submissions. Finish the last CPU read before releasing its query or device.
+        if (m_gpu_readback.valid()) m_gpu_readback.wait();
         m_gfx->waitForIdle();
+        for (auto& query : m_gpu_frame_queries) query = nullptr;
         m_retired_command_lists.clear();
         m_pending_resource_commands.beginFrame();
         m_command_recorder.clear();
@@ -388,6 +393,7 @@ namespace dodoe {
 
     void RenderSystem::renderViews(RenderFramePacket& packet, RenderScene& scene, FrameContext& frame_ctx) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::pipelineRender", "frame");
+        DO_PROFILE_COUNTER("Render view targets", packet.frame.targets.size());
         DO_PROFILE_MARK("RenderSystem::renderFrame.renderViewTargets", "frame");
         const Float frame_time  = packet.frame.frame_time;
         const Float frame_delta = packet.frame.frame_delta;
@@ -418,6 +424,47 @@ namespace dodoe {
         }
     }
 
+    cutie::ITimerQuery* RenderSystem::prepareGpuTimer(const GfxDeviceHandle& device) {
+        DO_PROFILE_SCOPE_CATEGORY("RenderSystem::prepareGpuTimer", "render-command");
+        if (!m_gpu_frame_queries[0]) {
+            m_gpu_frame_queries[0] = device->createTimerQuery();
+            m_gpu_frame_queries[1] = device->createTimerQuery();
+        }
+        auto* write = m_gpu_frame_queries[m_gpu_frame_query_slot].Get();
+        auto* read = m_gpu_frame_queries[m_gpu_frame_query_slot ^ 1].Get();
+        if (!write || !read) return nullptr;
+
+        // The last asynchronous read owns the slot we are about to reuse.
+        // Skip timing if it is still busy. Frame submission must never wait for it.
+        if (m_gpu_readback.valid()) {
+            if (m_gpu_readback.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return nullptr;
+            m_last_gpu_frame_ms = m_gpu_readback.get();
+            device->resetTimerQuery(write);
+            DO_PROFILE_COUNTER("GPU command time (us)", m_last_gpu_frame_ms * 1000.0f);
+        }
+        if (!m_gpu_query_pending) return write;
+        {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::pollGpuTimer", "render-command");
+            if (!device->pollTimerQuery(read)) return nullptr;
+        }
+
+        // D3D12 can read completed timestamps on a worker. Keep context-bound APIs
+        // on the render thread and only ever have one worker touching the readback buffer.
+        // shutdown() drains the task before destroying either object.
+        auto read_time = [raw_device = device.Get(), read]() {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::readGpuTimer", "render-command");
+            return raw_device->getTimerQueryTime(read) * 1000.0f;
+        };
+        if (RenderSettings::GetRenderBackendApiType() == RenderBackendApiType::D3D12) {
+            m_gpu_readback = TaskScheduler::Self().async(read_time);
+        } else {
+            m_last_gpu_frame_ms = read_time();
+            device->resetTimerQuery(read);
+            DO_PROFILE_COUNTER("GPU command time (us)", m_last_gpu_frame_ms * 1000.0f);
+        }
+        return write;
+    }
+
     void RenderSystem::submitFrameCommands(FrameContext& frame_ctx, const Bool defer_uploads) {
         DO_PROFILE_SCOPE_CATEGORY("RenderSystem::submitGfxCommands", "frame");
         auto& gfx_cmd = m_gfx->getCommandList();
@@ -431,24 +478,10 @@ namespace dodoe {
         const Bool frame_ready = uploads_ready &&
             SubmissionExecutor::PrepareResources(*frame_ctx.command_list, gfx_device);
 
-        if (!m_gpu_frame_queries[0]) {
-            m_gpu_frame_queries[0] = gfx_device->createTimerQuery();
-            m_gpu_frame_queries[1] = gfx_device->createTimerQuery();
-        }
-        cutie::ITimerQuery* write_query = m_gpu_frame_queries[m_gpu_frame_query_slot].Get();
-        cutie::ITimerQuery* read_query = m_gpu_frame_queries[m_gpu_frame_query_slot ^ 1].Get();
-        Bool measured = write_query && read_query;
-        if (measured && m_gpu_frame_ms_valid) {
-            if (gfx_device->pollTimerQuery(read_query)) {
-                m_last_gpu_frame_ms = gfx_device->getTimerQueryTime(read_query) * 1000.0f;
-                gfx_device->resetTimerQuery(read_query);
-            } else {
-                measured = false;
-            }
-        }
-
+        auto* write_query = prepareGpuTimer(gfx_device);
+        DO_PROFILE_COUNTER("GPU timer sampled", write_query != nullptr);
         gfx_cmd->open();
-        if (measured) {
+        if (write_query) {
             gfx_cmd->beginTimerQuery(write_query);
         }
         if (defer_uploads && uploads_ready) {
@@ -459,13 +492,19 @@ namespace dodoe {
         } else {
             DO_ERROR("RenderSystem: skipped frame draws because resource preparation failed");
         }
-        if (measured) {
+        if (write_query) {
             gfx_cmd->endTimerQuery(write_query);
             m_gpu_frame_query_slot ^= 1;
-            m_gpu_frame_ms_valid = true;
+            m_gpu_query_pending = true;
         }
-        gfx_cmd->close();
-        gfx_device->executeCommandList(gfx_cmd);
+        {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::closeCommandList", "render-command");
+            gfx_cmd->close();
+        }
+        {
+            DO_PROFILE_SCOPE_CATEGORY("RenderSystem::executeCommandList", "render-command");
+            gfx_device->executeCommandList(gfx_cmd);
+        }
 
         if (defer_uploads && uploads_ready) {
             retireCommandList(m_pending_resource_commands.detachRecordedCommands());

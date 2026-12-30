@@ -288,3 +288,49 @@ WolfView:onUpdate(1 / 60)
 assert(wsr.flip == true and wsr.order_in_layer == 4)
 print("OK: prefab view behaviours")
 
+-- Exercise terrain invalidation and effect reuse with the prefab view.
+local WorldView = require("Emberwild.WorldView")
+local grove = {x = -1, y = 4, id = 5, sr = {}}
+local harvest = {x = 3, y = 1, id = 4, sr = {}}
+local view = setmetatable({
+    terrain = {ground = {}, water = {}, grove = {grove, harvest}},
+    pools = {}, sprites = {}, groups = {}, buildingViews = {}, wolfViews = {},
+    scene = {}, resourceManager = {loadSprite = function() return {} end}
+}, {__index = WorldView})
+function view.scene:createEntity(name)
+    local go, tf, sr = entityStub(name)
+    go.active = true
+    function go:addComponent() return sr end
+    function go:setActive(active) self.active = active end
+    return go
+end
+local terrainState = C.fresh()
+view:updateTerrain(terrainState, 1)
+assert(grove.alpha == 1 and harvest.alpha == 1)
+assert(not C.build(terrainState, 0, {x = -1, y = 4}))
+view:updateTerrain(terrainState, 1)
+assert(grove.alpha == 0)
+C.remove(terrainState, terrainState.buildings[1])
+view:updateTerrain(terrainState, 1)
+assert(grove.alpha == 1)
+terrainState.player.x = 1.5
+C.gather(terrainState, {x = 3, y = 1})
+terrainState.player.x = 0
+view:updateTerrain(terrainState, 1)
+assert(harvest.alpha == 0)
+local function checkPools(selection)
+    view:render(terrainState, {shots = {}, selection = selection})
+    for _, pool in pairs(view.pools) do
+        for i, slot in ipairs(pool.all) do
+            assert(slot.entity.active == (i <= pool.used))
+        end
+    end
+end
+local selected = {x = 1, y = 0, type = 1}
+checkPools(selected)
+local ring = view.pools.marks2.all[1]
+checkPools(nil)
+assert(not ring.entity.active)
+checkPools(selected)
+assert(view.pools.marks2.all[1] == ring and ring.entity.active)
+print("OK: terrain cache and effect pools")

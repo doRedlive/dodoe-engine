@@ -36,6 +36,20 @@ visit(hud.root);
 assert.deepEqual(actions,new Set(["Map","Help","Pause","Fire","Tower","Lamp","Bait","Strong","Auto","Upgrade","Remove","Cancel"]));
 console.log("OK",controls.size,"HUD controls,",actions.size,"button bindings");
 
+const scriptPaths=new Map();
+for(const file of fs.readdirSync(path.join(root,"Assets/Scripts/Emberwild")).filter(p=>p.endsWith(".lua"))){
+    const scriptPath="Scripts/Emberwild/"+file;
+    const meta=json("Assets/"+scriptPath+".meta");
+    unique(meta.guid);
+    assert.equal(meta.importer,"LuaScriptImporter");
+    scriptPaths.set(meta.guid,scriptPath);
+}
+function resolveScript(component){
+    const scriptPath=scriptPaths.get(component.script.asset_id);
+    assert(scriptPath,"Unknown Lua script asset "+component.script.asset_id);
+    return scriptPath;
+}
+
 // Prefabs own reusable visuals and their behaviour scripts.
 const expectedPrefabs={
     Player:{script:"Scripts/Emberwild/PlayerView.lua",slice:["7164028000000003/4","walker3"]},
@@ -66,7 +80,7 @@ for(const [name,expected] of Object.entries(expectedPrefabs)){
     assert.equal(entity.m_name,name);
     const components=componentsOf(entity);
     assert.equal(components.IDComponent.id,entity.m_uuid);
-    assert.equal(components.LuaScriptComponent.script_path,expected.script);
+    assert.equal(resolveScript(components.LuaScriptComponent),expected.script);
     assert(read("Assets/"+expected.script).length>0);
     const sprite=components.SpriteRendererComponent.sprite;
     const pair=sprite.asset_id+"/"+sprite.sub_object_id;
@@ -208,7 +222,7 @@ for(const entity of scene.m_entities){
         assert.equal(components.TagComponent.tag,"PrimaryCamera");cameras++;
     }
     if(components.LuaScriptComponent){
-        assert(read("Assets/"+components.LuaScriptComponent.script_path).length>0);
+        assert(read("Assets/"+resolveScript(components.LuaScriptComponent)).length>0);
         scripts++;
     }
     if(components.PrefabInstanceComponent){

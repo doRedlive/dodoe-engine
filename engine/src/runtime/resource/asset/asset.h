@@ -13,8 +13,8 @@ namespace dodoe {
     enum class AssetType : UInt16 {
         Unknown = 0,
         Texture,
-        Sprite,
-        Mesh,
+        // Leave ID 2 unused to keep existing asset type IDs stable.
+        Mesh = 3,
         Material,
         Anim2DClip,
         AnimatorController,

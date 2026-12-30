@@ -148,6 +148,7 @@ namespace dodoe {
         }
 
         void WarmupComponentsPools(Registry& reg) {
+            DO_PROFILE_SCOPE_CATEGORY("World::warmupComponentPools", "ecs");
             reg.ensurePoolExists<ActiveComponent>();
             reg.ensurePoolExists<CameraComponent>();
             reg.ensurePoolExists<DecalRendererComponent>();
@@ -223,6 +224,13 @@ namespace dodoe {
             return context;
         }
 
+        // Attribute each job on the thread that runs it, including single-node levels.
+        void UpdateSystem(const Ref<System>& system, Registry& reg, float dt) {
+            if (!system) return;
+            DO_PROFILE_SCOPE_CATEGORY(typeid(*system).name(), "ecs");
+            system->update(reg, dt);
+        }
+
         void ExecuteSystemsParallel(
             const TaskGraph& graph,
             const DynamicArray<Ref<System>>& systems,
@@ -235,9 +243,7 @@ namespace dodoe {
 
             if (World::IsForceSequential()) {
                 for (auto& sys : systems) {
-                    if (sys) {
-                        sys->update(reg, dt);
-                    }
+                    UpdateSystem(sys, reg, dt);
                 }
                 cmd_buf.apply(MakeCommandContext(reg));
                 cmd_buf.reset();
@@ -249,23 +255,19 @@ namespace dodoe {
 
             for (const auto& level : levels) {
                 if (level.size() == 1) {
-                    const auto idx = level[0];
-                    auto& sys = systems[idx];
-                    if (sys) {
-                        sys->update(reg, dt);
-                    }
+                    UpdateSystem(systems[level[0]], reg, dt);
                 }
                 else {
                     WaitGroup completed(level.size());
 
-                    for (const auto idx : level) {
-                        scheduler.submit([&systems, &reg, dt, idx, &completed]() {
-                            auto& sys = systems[idx];
-                            if (sys) {
-                                sys->update(reg, dt);
-                            }
-                            completed.done();
-                        });
+                    {
+                        DO_PROFILE_SCOPE_CATEGORY("World::submitSystems", "ecs");
+                        for (const auto idx : level) {
+                            scheduler.submit([&systems, &reg, dt, idx, &completed]() {
+                                UpdateSystem(systems[idx], reg, dt);
+                                completed.done();
+                            });
+                        }
                     }
 
                     DO_PROFILE_SCOPE_CATEGORY("World::waitForSystems", "synchronization");
@@ -458,20 +460,22 @@ namespace dodoe {
     }
 
     void World::capturePlayState() {
+        DO_PROFILE_SCOPE_CATEGORY("World::capturePlayState", "startup");
         m_play_snapshots.clear();
         for (Scene* scene : m_active_scenes) {
             if (scene) {
-                m_play_snapshots.emplace(scene, scene->serialize());
+                m_play_snapshots.emplace(scene, scene->capturePlaySnapshot());
             }
         }
     }
 
     void World::restorePlayState() {
+        DO_PROFILE_SCOPE_CATEGORY("World::restorePlayState", "startup");
         for (Scene* scene : m_active_scenes) {
             if (!scene) continue;
             const auto it = m_play_snapshots.find(scene);
             if (it != m_play_snapshots.end()) {
-                scene->deserialize(it->second);
+                scene->restorePlaySnapshot(it->second);
                 ResourceManager::Self().resolveRuntimeReferences(scene->registry());
             }
         }
@@ -540,7 +544,9 @@ namespace dodoe {
         if (m_state == WorldState::Runtime && dt > 0.0f) {
             auto* physics_system = GetPhysicsSystem();
             if (physics_system) {
+                DO_PROFILE_SCOPE_CATEGORY("World::physicsStep", "physics");
                 physics_system->step(dt);
+                DO_PROFILE_COUNTER("Physics steps", physics_system->getLastStepCount());
             }
         }
 
@@ -663,6 +669,7 @@ namespace dodoe {
             return;
         }
 
+        m_play_snapshots.erase(scene);
         scene->onDelete();
 
         auto it = std::find_if(m_scenes.begin(), m_scenes.end(),
@@ -702,18 +709,21 @@ namespace dodoe {
 
         const String asset_url((FsPath("Scenes") / (name + ".doscn")).generic_string().c_str());
         DO_PROFILE_MARK("World::loadScene.resolveAsset", "startup");
-        auto handle = asset_manager->getHandleByPath<SceneAsset>(asset_url);
         SceneRes scene_res;
-        if (handle.isValid()) {
-            SceneAsset* scene_asset = asset_manager->loadAssetSync<SceneAsset>(handle.getObjectID().asset_id);
-            if (!scene_asset) {
+        {
+            DO_PROFILE_SCOPE_CATEGORY("World::resolveSceneAsset", "startup");
+            auto handle = asset_manager->getHandleByPath<SceneAsset>(asset_url);
+            if (handle.isValid()) {
+                SceneAsset* scene_asset = asset_manager->loadAssetSync<SceneAsset>(handle.getObjectID().asset_id);
+                if (!scene_asset) {
+                    DO_ERROR("loadScene: failed to load '{}'", asset_url);
+                    return nullptr;
+                }
+                scene_res = scene_asset->getSceneRes();
+            } else if (!asset_manager->loadAssetFile(asset_url, scene_res)) {
                 DO_ERROR("loadScene: failed to load '{}'", asset_url);
                 return nullptr;
             }
-            scene_res = scene_asset->getSceneRes();
-        } else if (!asset_manager->loadAssetFile(asset_url, scene_res)) {
-            DO_ERROR("loadScene: failed to load '{}'", asset_url);
-            return nullptr;
         }
         const String scene_name = scene_res.m_name.empty() ? name : scene_res.m_name;
         const Bool is_single = mode == LoadSceneMode::Single;
@@ -757,6 +767,7 @@ namespace dodoe {
             m_current_scene = m_active_scenes.empty() ? nullptr : m_active_scenes.front();
         }
 
+        m_play_snapshots.erase(scene);
         scene->onDelete();
         auto it = std::find_if(m_scenes.begin(), m_scenes.end(),
             [&name](const auto& s) { return s->getName() == name; });

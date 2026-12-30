@@ -55,6 +55,7 @@ function C.build(s, k, p)
     local plan = C.plans[k]
     s.wood, s.stone = s.wood - plan.wood, s.stone - plan.stone
     s.buildings[#s.buildings + 1] = {type = k, x = p.x, y = p.y, level = 1, cd = 0}
+    s.terrainRevision = (s.terrainRevision or 0) + 1
     if k == 0 then
         s.fire = 100
     end
@@ -83,6 +84,7 @@ function C.gather(s, p)
         return "这里没有木石"
     end
     s.cut[L.key(p.x, p.y)] = true
+    s.terrainRevision = (s.terrainRevision or 0) + 1
     if id == 4 then
         s.stone = s.stone + 4
         return "石料 +4"
@@ -102,6 +104,7 @@ function C.remove(s, b)
             s.wood, s.stone = s.wood + plan.wood, s.stone + plan.stone
             s.fang = s.fang + 4 * (item.level - 1)
             table.remove(s.buildings, i)
+            s.terrainRevision = (s.terrainRevision or 0) + 1
         end
     end
     s.auto, s.wait = false, 0

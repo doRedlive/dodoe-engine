@@ -90,7 +90,7 @@ public static partial class ScriptHub
         var entityId = *(ulong*)args[0];
         if (World.Current is null) return 0;
 
-        var components = new Dictionary<string, Dictionary<string, object?>>();
+        Dictionary<string, Dictionary<string, object?>>? components = null;
         foreach (var type in World.Current.GetManagedComponentTypes(entityId))
         {
             if (NativeCalls.Native_ComponentExists(entityId, type)) continue;
@@ -102,9 +102,14 @@ public static partial class ScriptHub
                 try { fields[field.Name] = field.GetValue(component); }
                 catch { }
             }
+            components ??= new Dictionary<string, Dictionary<string, object?>>();
             components[type.FullName ?? type.Name] = fields;
         }
 
+        if (components is null) {
+            *result = null;
+            return 0;
+        }
         *result = (void*)Marshal.StringToCoTaskMemUTF8(JsonSerializer.Serialize(components, FieldSerializerOptions));
         return components.Count;
     }

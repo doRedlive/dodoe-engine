@@ -2,6 +2,7 @@ local L = require("Emberwild.Land")
 local C = require("Emberwild.Camp")
 local InputManager = require("Emberwild.InputManager")
 local Game = dodoe.ScriptBehaviour:extend()
+local profile = dodoe.profileScope or function(_, fn, ...) return fn(...) end
 local step = 1 / 60
 local actions = {"Cancel", "Pause", "Help", "Map", "Fire", "Tower", "Lamp", "Bait",
     "Collect", "Auto", "Strong", "Remove", "Upgrade", "Click"}
@@ -137,12 +138,7 @@ function Game:onStart()
     dodoe.logInfo("[Emberwild] Wilderness ready. WASD move, H help, 1 camp, 2 tower, 4 bait.")
 end
 
-function Game:onUpdate(dt)
-    if not self.ready then
-        return
-    end
-    local s, ui = self.state, self.ui
-    dt = math.min(math.max(0, dt), .25)
+local function updateInput(s, ui, dt)
     if ui.notice then
         ui.remaining = ui.remaining - dt
         if ui.remaining <= 0 then
@@ -157,6 +153,9 @@ function Game:onUpdate(dt)
         ui.cursor = cam:tile(mouse.x, mouse.y)
     end
     InputManager.update()
+end
+
+local function simulate(self, s, ui, dt)
     if not s.paused and not ui.overlay then
         local m = InputManager.getMoveVector()
         local d = math.sqrt(m.x * m.x + m.y * m.y)
@@ -178,13 +177,24 @@ function Game:onUpdate(dt)
             self.acc = self.acc - step
         end
     end
-    L.reveal(s)
+end
+
+function Game:onUpdate(dt)
+    if not self.ready then
+        return
+    end
+    local s, ui = self.state, self.ui
+    dt = math.min(math.max(0, dt), .25)
+    profile("Emberwild::inputAndCamera", updateInput, s, ui, dt)
+    profile("Emberwild::simulate", simulate, self, s, ui, dt)
+    profile("Emberwild::reveal", L.reveal, s)
+    local cam = dodoe.emberwildCamera
     local view = dodoe.emberwildWorldView
     if view then
-        view:render(s, ui)
+        profile("Emberwild::view", view.render, view, s, ui)
     end
     if self.hud and cam then
-        self.hud:refresh(cam, s, ui)
+        profile("Emberwild::hud", self.hud.refresh, self.hud, cam, s, ui)
     end
 end
 

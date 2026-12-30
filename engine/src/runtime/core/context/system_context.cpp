@@ -75,25 +75,15 @@ namespace dodoe {
         ResourceManager::Self().initialize({});
         DO_INFO("ResourceManager initialized.");
 
-        RenderSettingsInitInfo render_settings_init_info;
-        render_settings_init_info.api      = m_init_info.spec.render_settings.api;
-        render_settings_init_info.pipeline = m_init_info.spec.render_settings.pipeline;
-        render_settings_init_info.enable_single_thread = m_init_info.spec.render_settings.enable_single_thread;
-        render_settings_init_info.enable_baseline_renderer = m_init_info.spec.render_settings.enable_baseline_renderer;
-        render_settings_init_info.present_mode = m_init_info.spec.render_settings.present_mode;
-        render_settings_init_info.aa_mode = m_init_info.spec.render_settings.aa_mode;
-        render_settings_init_info.msaa_sample_count = m_init_info.spec.render_settings.msaa_sample_count;
-        render_settings_init_info.windowless = m_init_info.spec.render_settings.windowless;
-        render_settings_init_info.enable_gpu_driven = m_init_info.spec.render_settings.enable_gpu_driven;
-        render_settings_init_info.enable_async_compute = m_init_info.spec.render_settings.enable_async_compute;
-        render_settings_init_info.enable_bindless = m_init_info.spec.render_settings.enable_bindless;
-        render_settings_init_info.culling_path = m_init_info.spec.render_settings.culling_path;
+        // Preserve host-only options too. Editors supply their own view target.
+        auto render_settings_init_info = m_init_info.spec.render_settings;
         if (engine_mode == EngineMode::TwoD) {
             render_settings_init_info.pipeline = RenderingPipelineType::Only2D;
         } else if (engine_mode == EngineMode::GUI) {
             render_settings_init_info.pipeline = RenderingPipelineType::OnlyGUI;
         }
-        DO_ASSERT(RenderSettings::Initialize(render_settings_init_info), "RenderSettings init failed");
+        [[maybe_unused]] const bool settings_ready = RenderSettings::Initialize(render_settings_init_info);
+        DO_ASSERT(settings_ready, "RenderSettings init failed");
         DO_INFO("RenderSettings initialized.");
 
         if (!RenderSettings::IsWindowless()) {

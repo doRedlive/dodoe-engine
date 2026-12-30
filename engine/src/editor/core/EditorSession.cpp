@@ -573,6 +573,7 @@ void EditorSession::submitViewportMetrics(ViewportMetrics metrics)
 void EditorSession::tick()
 {
     DO_PROFILE_SCOPE_CATEGORY("Cakery::sessionTick", "frame");
+    m_frameDeferred = false;
     if (m_mcp) {
         m_mcp->drain();
     }
@@ -587,7 +588,7 @@ void EditorSession::tick()
             m_backend->requestSceneSurfaceResize(m_pendingViewportMetrics);
             m_hasPendingViewportMetrics = false;
         }
-        m_backend->tickAtSafePoint(/*allowDeferral=*/true);
+        m_frameDeferred = !m_backend->tickAtSafePoint(/*allowDeferral=*/true);
     }
 }
 

@@ -55,6 +55,11 @@ namespace dodoe {
                 return entity:setParent(parentEntity)
             end
 
+            function GameObject:setActive(active)
+                local entity = entityStore[self]
+                return entity ~= nil and entity:setActive(active)
+            end
+
             function GameObject:getComponent(componentType)
                 local entity = entityStore[self]
                 return entity and entity:getComponent(componentType) or nil

@@ -8,10 +8,32 @@
 #include "components/transform_component.h"
 
 #include "runtime/core/utils/uuid.h"
+#include "runtime/core/utils/json.h"
+#include "runtime/core/object/pptr.h"
+#include "runtime/function/script/cake_script.h"
 
 namespace dodoe {
     class World;
     class SceneRes;
+
+    // In-memory Play state owns serialized fields, never live ECS handles or callbacks.
+    struct ScenePlaySnapshot {
+        struct Component {
+            String m_type_name;
+            Json m_component;
+        };
+        struct ManagedComponent : Component {
+            PPtr<CakeScript> m_script{};
+        };
+        struct EntityData {
+            UUID m_uuid{0};
+            String m_name;
+            std::vector<Component> m_native_components;
+            std::vector<ManagedComponent> m_managed_components;
+        };
+        String m_name;
+        std::vector<EntityData> m_entities;
+    };
 
     struct SceneCreateInfo {
         World& world;
@@ -76,6 +98,11 @@ namespace dodoe {
         [[nodiscard]] Entity getMainCamera();
 
     private:
+        ScenePlaySnapshot capturePlaySnapshot() const;
+        void restorePlaySnapshot(const ScenePlaySnapshot& snapshot);
+        template<typename SceneData> void writeScene(SceneData& data) const;
+        template<typename SceneData> void readScene(const SceneData& data);
+
         template<typename T>
         void onComponentAdd(Entity entity, T& component) {
             if constexpr (std::is_same_v<T, TransformComponent>) {

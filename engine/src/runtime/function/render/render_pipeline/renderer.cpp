@@ -119,11 +119,15 @@ namespace dodoe {
 	            view, &graph_imports, m_gfx_context, m_shared_render_service, &scene
 	        };
 	        for (auto* pass : m_ordered_passes) {
+	            DO_PROFILE_SCOPE_CATEGORY(typeid(*pass).name(), "render-pass-build");
 	            pass->build(graph, build_ctx);
 	        }
 			graph.compile();
 #if defined(DODOE_DEBUG_ENABLED) && defined(DODOE_IMGUI_ENABLED)
-			RenderGraphDebug::Publish(graph.graph());
+			{
+			    DO_PROFILE_SCOPE_CATEGORY("RenderGraphDebug::Publish", "frame");
+			    RenderGraphDebug::Publish(graph.graph());
+			}
 #endif
 			graphs.push_back(std::move(graph));
 	    }

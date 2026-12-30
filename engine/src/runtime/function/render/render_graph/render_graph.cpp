@@ -417,6 +417,7 @@ namespace dodoe {
 
         auto recordPass = [&](const Ref<RenderGraphPass>& pass, const PreparedPassAttachments& attachments,
                               DrawCommandList& commands) {
+            DO_PROFILE_SCOPE_CATEGORY(pass->getName().c_str(), "render-pass");
             GfxRenderScope render_scope;
             RenderGraphPassContext pass_context(context, resource_resolver);
             commands.beginMarker(pass->getName().c_str());
@@ -459,7 +460,10 @@ namespace dodoe {
                     group.done();
                 });
             }
-            group.wait();
+            {
+                DO_PROFILE_SCOPE_CATEGORY("RenderGraph::waitForPasses", "synchronization");
+                group.wait();
+            }
             for (auto& list : lists) out_commands.append(std::move(list));
         }
         Bool has_exports = false;

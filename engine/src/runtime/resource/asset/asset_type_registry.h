@@ -20,7 +20,6 @@ namespace dodoe {
 
     inline constexpr AssetTypeDescriptor kAssetTypeDescriptors[] = {
         {AssetType::Texture, "Texture", ".png", "", true, true},
-        {AssetType::Sprite, "Sprite", ".png", "", true, true},
         {AssetType::Mesh, "Mesh", ".obj", "", true, true},
         {AssetType::Material, "Material", ".domat", "MaterialImporter", false, false},
         {AssetType::Anim2DClip, "Anim2DClip", ".doaniclip", "Anim2DClipImporter", false, false},

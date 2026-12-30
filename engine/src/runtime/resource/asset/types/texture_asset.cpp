@@ -7,38 +7,49 @@
 #include "runtime/resource/parser/texture_cooked_payload.h"
 #include "runtime/function/render/texture/mip_chain.h"
 #include "runtime/core/project/project.h"
+#include "runtime/core/project/project_settings.h"
 
 namespace dodoe {
 
+    Bool TextureAsset::applyImportSettings(const ImportSettings& settings) {
+        DO_PROFILE_SCOPE_CATEGORY("TextureAsset::applyImportSettings", "asset");
+        const auto& options = settings.settings;
+        const auto read_flag = [&](const char* key) {
+            const auto value = options.find(key);
+            return value != options.end() && value->is_boolean() ? value->get<Bool>() : true;
+        };
+        m_flip_vertical = read_flag("flipVertical");
+        m_generate_mipmaps = read_flag("generateMipmaps");
+        m_ppu = options.contains("pixelsPerUnit") && options["pixelsPerUnit"].is_number()
+            ? options["pixelsPerUnit"].get<Float>() : ProjectSettings::Self().getDefaultPixelsPerUnit();
+        TextureSpriteIndex next;
+        next.rebuild(settings.sprites, m_ppu);
+        const bool sprites_changed = !m_has_import_settings || next != m_sprite_index;
+        if (sprites_changed) m_sprite_index = std::move(next);
+        m_cooked_signature = TextureCookedPayloadFile::ComputeSignature(
+            options, settings.importer.empty() ? String("TextureImporter") : settings.importer);
+        m_has_import_settings = true;
+        return sprites_changed;
+    }
+
     Bool TextureAsset::loadFromSource(const String& absolute_source_path) {
         DO_PROFILE_SCOPE_CATEGORY("TextureAsset::loadFromSource", "asset");
-        ImportSettings settings;
-        Json cache_settings = Json{
-            {"flipVertical", true},
-            {"pixelsPerUnit", 100.0f},
-            {"generateMipmaps", true}
-        };
-        String importer_name("TextureImporter");
-        if (ImportSettingsIO::Load(FsPath(absolute_source_path), settings)) {
-            if (!settings.importer.empty()) importer_name = settings.importer;
-            cache_settings = settings.settings;
-            if (settings.settings.contains("flipVertical") && settings.settings["flipVertical"].is_boolean()) {
-                m_flip_vertical = settings.settings["flipVertical"].get<Bool>();
+        // Registered assets already have the settings read by the import scan.
+        if (!m_has_import_settings || m_cooked_payload.base_level.isValid()) {
+            DO_PROFILE_SCOPE_CATEGORY("TextureAsset::readImportSettings", "asset");
+            ImportSettings settings;
+            if (!ImportSettingsIO::Load(FsPath(absolute_source_path), settings)) {
+                settings.settings = Json{{"flipVertical", true}, {"pixelsPerUnit", ProjectSettings::Self().getDefaultPixelsPerUnit()}, {"generateMipmaps", true}};
             }
-            if (settings.settings.contains("pixelsPerUnit") && settings.settings["pixelsPerUnit"].is_number()) {
-                m_ppu = settings.settings["pixelsPerUnit"].get<Float>();
-            }
-            if (settings.settings.contains("generateMipmaps") && settings.settings["generateMipmaps"].is_boolean()) {
-                m_generate_mipmaps = settings.settings["generateMipmaps"].get<Bool>();
-            }
+            applyImportSettings(settings);
         }
 
         const FsPath cooked_root = Project::ProjectDirectory() / "Library" / "TextureCookedPayload";
         const FsPath cooked_path = TextureCookedPayloadFile::GetPath(absolute_source_path, cooked_root);
-        const UInt64 import_signature = TextureCookedPayloadFile::ComputeSignature(cache_settings, importer_name);
+        const UInt64 import_signature = m_cooked_signature;
         if (TextureCookedPayloadFile::Load(absolute_source_path, cooked_path, m_flip_vertical,
                                            m_generate_mipmaps, import_signature, m_cooked_payload)) {
-            m_meta.source_path = absolute_source_path;
+            if (m_meta.source_path.empty()) m_meta.source_path = absolute_source_path;
             return true;
         }
 
@@ -72,11 +83,14 @@ namespace dodoe {
                                             import_signature, decode_source_stamp, m_cooked_payload)) {
             DO_WARN("TextureAsset: failed to write cooked texture payload for '{}'", absolute_source_path);
         }
-        m_meta.source_path = absolute_source_path;
+        if (m_meta.source_path.empty()) m_meta.source_path = absolute_source_path;
         return true;
     }
 
     void TextureAsset::unloadRuntime() {
+        m_sprite_index = TextureSpriteIndex{};
+        m_has_import_settings = false;
+        m_cooked_signature = 0;
         m_cooked_payload.base_level.free();
         m_cooked_payload.mip_levels.clear();
         m_cooked_payload.mip_count = 1;
