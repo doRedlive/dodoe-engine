@@ -1,0 +1,23 @@
+{
+    "Application": {
+        "app_mode": 2,
+        "enable_script_system": true,
+        "engine_mode": 0,
+        "name": "SmokeTest"
+    },
+    "Rendering": {
+        "aa_mode": 3,
+        "api": 3,
+        "enable_baseline_renderer": true,
+        "enable_single_thread": false,
+        "msaa_sample_count": 4,
+        "pipeline": 3,
+        "present_mode": 1,
+        "windowless": false
+    },
+    "Window": {
+        "height": 480,
+        "resizeable": false,
+        "width": 640
+    }
+}

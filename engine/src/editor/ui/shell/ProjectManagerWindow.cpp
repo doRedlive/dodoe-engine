@@ -1098,6 +1098,7 @@ void ProjectManagerWindow::onNewProject()
     QDir().mkpath(QDir(fullDir).filePath(QStringLiteral("Assets/Scenes")));
     QDir().mkpath(QDir(fullDir).filePath(QStringLiteral("Binaries")));
     QDir().mkpath(QDir(fullDir).filePath(QStringLiteral("Configs")));
+    QDir().mkpath(QDir(fullDir).filePath(QStringLiteral("ProjectSettings")));
 
     const QString projFile = QDir(fullDir).filePath(name + QStringLiteral(".doproj"));
     QJsonObject projObj;
@@ -1128,6 +1129,17 @@ void ProjectManagerWindow::onNewProject()
     file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));
     file.close();
 
+    QJsonObject applicationSettings;
+    applicationSettings["name"] = name;
+    applicationSettings["app_mode"] = 0;
+    applicationSettings["engine_mode"] = 0;
+    applicationSettings["enable_script_system"] = true;
+
+    QJsonObject windowSettings;
+    windowSettings["width"] = 1920;
+    windowSettings["height"] = 1080;
+    windowSettings["resizeable"] = true;
+
     QJsonObject renderSettings;
     renderSettings["api"] = 3;
     renderSettings["pipeline"] = 3;
@@ -1136,27 +1148,23 @@ void ProjectManagerWindow::onNewProject()
     renderSettings["enable_baseline_renderer"] = false;
     renderSettings["windowless"] = false;
 
-    QJsonObject appConfig;
-    appConfig["name"] = name;
-    appConfig["app_mode"] = 0;
-    appConfig["engine_mode"] = 0;
-    appConfig["width"] = 1920;
-    appConfig["height"] = 1080;
-    appConfig["window_resizeable"] = true;
-    appConfig["render_settings"] = renderSettings;
+    QJsonObject projectSettings;
+    projectSettings["Application"] = applicationSettings;
+    projectSettings["Window"] = windowSettings;
+    projectSettings["Rendering"] = renderSettings;
 
-    QFile appConfigFile(QDir(fullDir).filePath(QStringLiteral("app_config.json")));
-    if (!appConfigFile.open(QIODevice::WriteOnly)) {
+    QFile projectSettingsFile(QDir(fullDir).filePath(QStringLiteral("ProjectSettings/ProjectSettings.json")));
+    if (!projectSettingsFile.open(QIODevice::WriteOnly)) {
         QMessageBox box(this);
         box.setWindowTitle(tr("Create Project"));
-        box.setText(tr("Could not create app_config.json."));
+        box.setText(tr("Could not create ProjectSettings.json."));
         setupFramelessMessageBox(&box);
         box.exec();
         QDir(fullDir).removeRecursively();
         return;
     }
-    appConfigFile.write(QJsonDocument(appConfig).toJson(QJsonDocument::Indented));
-    appConfigFile.close();
+    projectSettingsFile.write(QJsonDocument(projectSettings).toJson(QJsonDocument::Indented));
+    projectSettingsFile.close();
 
     QJsonObject sceneRoot;
     sceneRoot["m_name"] = QStringLiteral("Main");

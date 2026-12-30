@@ -194,8 +194,8 @@
   <message><source>Archived</source><translation>已归档</translation></message>
   <message><source>Hide from Recent and list it under Archived.</source><translation>从最近项目隐藏，归入已归档列表。</translation></message>
   <message><source>Config file %1  ·  Size %2  ·  Modified %3</source><translation>配置文件 %1 · 占用 %2 · 最近修改 %3</translation></message>
-  <message><source>app_config.json will be created on save.</source><translation>保存时生成 app_config.json。</translation></message>
-  <message><source>Saved into app_config.json; applies on next launch.</source><translation>设置保存到 app_config.json，下次启动时生效。</translation></message>
+  <message><source>ProjectSettings.json will be created on save.</source><translation>保存时生成 ProjectSettings.json。</translation></message>
+  <message><source>Saved into ProjectSettings.json; applies on next launch.</source><translation>设置保存到 ProjectSettings.json，下次启动时生效。</translation></message>
   <message><source>Cancel</source><translation>取消</translation></message>
   <message><source>Save Settings</source><translation>保存设置</translation></message>
 </context>

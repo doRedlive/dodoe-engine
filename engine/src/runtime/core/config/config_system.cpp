@@ -54,6 +54,32 @@ namespace dodoe {
             }
         }
 
+        Json FlattenProjectSettings(const Json& settings) {
+            Json app = Json::object();
+            if (!settings.is_object()) {
+                return app;
+            }
+            if (const auto application = settings.find("Application");
+                application != settings.end() && application->is_object()) {
+                for (const char* key : {"name", "app_mode", "engine_mode", "enable_script_system"}) {
+                    if (application->contains(key)) {
+                        app[key] = application->at(key);
+                    }
+                }
+            }
+            if (const auto window = settings.find("Window");
+                window != settings.end() && window->is_object()) {
+                if (window->contains("width")) app["width"] = window->at("width");
+                if (window->contains("height")) app["height"] = window->at("height");
+                if (window->contains("resizeable")) app["window_resizeable"] = window->at("resizeable");
+            }
+            if (const auto rendering = settings.find("Rendering");
+                rendering != settings.end() && rendering->is_object()) {
+                app["render_settings"] = *rendering;
+            }
+            return app;
+        }
+
     } // namespace
 
     void ConfigSystem::Initialize(const ApplicationCommandLineArgs& cli_args) {
@@ -218,17 +244,17 @@ namespace dodoe {
             }
             Json data = LoadJsonFile(cli_path);
             if (data.is_object()) {
-                s_app_config = std::move(data);
+                s_app_config = FlattenProjectSettings(data);
                 s_source = ConfigSource{ ConfigLayer::Cli, cli_path };
                 out_source = s_source;
             }
             return s_app_config;
         }
 
-        const FsPath builtin_path = FileSystem::GetEngineResPath() / "configs" / "app_config.json";
+        const FsPath builtin_path = FileSystem::GetEngineResPath() / "configs" / "ProjectSettings.json";
         Json builtin = LoadJsonFile(builtin_path);
         if (builtin.is_object()) {
-            s_app_config = std::move(builtin);
+            s_app_config = FlattenProjectSettings(builtin);
             s_source = ConfigSource{ ConfigLayer::EngineBuiltin, builtin_path };
             out_source = s_source;
         }
@@ -236,10 +262,10 @@ namespace dodoe {
         const Ref<Project> active_project = Project::ActiveProject();
         if (active_project) {
             const FsPath project_path = std::filesystem::absolute(
-                Project::ProjectDirectory() / "app_config.json");
+                Project::ProjectDirectory() / "ProjectSettings" / "ProjectSettings.json");
             Json project = LoadJsonFile(project_path);
             if (project.is_object()) {
-                s_app_config.merge_patch(project);
+                s_app_config.merge_patch(FlattenProjectSettings(project));
                 s_source = ConfigSource{ ConfigLayer::Project, project_path };
                 out_source = s_source;
             }
@@ -248,7 +274,7 @@ namespace dodoe {
         if (!explicit_path.empty()) {
             Json data = LoadJsonFile(explicit_path);
             if (data.is_object()) {
-                s_app_config.merge_patch(data);
+                s_app_config.merge_patch(FlattenProjectSettings(data));
                 s_source = ConfigSource{ ConfigLayer::Project, explicit_path };
                 out_source = s_source;
             }

@@ -16,7 +16,7 @@ namespace {
 
     TEST(ApplicationConfig, LoadFixture) {
         dodoe::ApplicationSpecification spec;
-        EXPECT_TRUE(spec.loadFromFile(DODOE_TEST_DATA_DIR "/config/app_config.json"));
+        EXPECT_TRUE(spec.loadFromFile(DODOE_TEST_DATA_DIR "/config/application_spec.json"));
         EXPECT_STREQ(spec.name.c_str(), "TestProject");
         EXPECT_EQ(spec.width, (dodoe::UInt32)800);
         EXPECT_EQ(spec.height, (dodoe::UInt32)600);

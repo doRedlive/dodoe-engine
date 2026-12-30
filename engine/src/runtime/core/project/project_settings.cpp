@@ -5,6 +5,7 @@
 #include "_generated/serializer/all_serializer.h"
 #include "runtime/core/meta/serializer/serializer.h"
 
+#include <cmath>
 #include <fstream>
 
 namespace dodoe {
@@ -80,6 +81,39 @@ namespace dodoe {
         return section;
     }
 
+    ApplicationSettings ProjectSettings::getApplicationSettings() const {
+        ApplicationSettings settings;
+        Serializer::read(findSection("Application"), settings);
+        return settings;
+    }
+
+    Bool ProjectSettings::setApplicationSettings(const ApplicationSettings& settings) {
+        getSection("Application") = Serializer::write(settings);
+        return save();
+    }
+
+    WindowSettings ProjectSettings::getWindowSettings() const {
+        WindowSettings settings;
+        Serializer::read(findSection("Window"), settings);
+        return settings;
+    }
+
+    Bool ProjectSettings::setWindowSettings(const WindowSettings& settings) {
+        getSection("Window") = Serializer::write(settings);
+        return save();
+    }
+
+    RenderSettingsInitInfo ProjectSettings::getRenderingSettings() const {
+        RenderSettingsInitInfo settings;
+        Serializer::read(findSection("Rendering"), settings);
+        return settings;
+    }
+
+    Bool ProjectSettings::setRenderingSettings(const RenderSettingsInitInfo& settings) {
+        getSection("Rendering") = Serializer::write(settings);
+        return save();
+    }
+
     PhysicsSettings ProjectSettings::getPhysicsSettings() const {
         PhysicsSettings settings;
         Serializer::read(findSection("Physics"), settings);
@@ -89,6 +123,24 @@ namespace dodoe {
     Bool ProjectSettings::setPhysicsSettings(const PhysicsSettings& settings) {
         getSection("Physics") = Serializer::write(settings);
         return save();
+    }
+
+    Scene2DSettings ProjectSettings::getScene2DSettings() const {
+        Scene2DSettings settings;
+        Serializer::read(findSection("2D"), settings);
+        if (!std::isfinite(settings.default_pixels_per_unit) || settings.default_pixels_per_unit <= 0.0f) {
+            settings.default_pixels_per_unit = 100.0f;
+        }
+        return settings;
+    }
+
+    Bool ProjectSettings::setScene2DSettings(const Scene2DSettings& settings) {
+        getSection("2D") = Serializer::write(settings);
+        return save();
+    }
+
+    Float ProjectSettings::getDefaultPixelsPerUnit() const {
+        return getScene2DSettings().default_pixels_per_unit;
     }
 
 } // dodoe

@@ -63,7 +63,7 @@ Json EncodeRenderPathForDisplay(Json value)
     if (!value.is_object()) {
         return value;
     }
-    auto renderIt = value.find("render_settings");
+    auto renderIt = value.find("Rendering");
     if (renderIt == value.end() || !renderIt->is_object()) {
         return value;
     }
@@ -72,7 +72,7 @@ Json EncodeRenderPathForDisplay(Json value)
     if (baselineIt != renderSettings.end() && baselineIt->is_boolean() && baselineIt->get<bool>()) {
         renderSettings["pipeline"] = kBaselineRenderPathChoice;
     }
-    value["render_settings"] = std::move(renderSettings);
+    value["Rendering"] = std::move(renderSettings);
     return value;
 }
 
@@ -81,7 +81,7 @@ Json DecodeRenderPathFromDisplay(Json value)
     if (!value.is_object()) {
         return value;
     }
-    auto renderIt = value.find("render_settings");
+    auto renderIt = value.find("Rendering");
     if (renderIt == value.end() || !renderIt->is_object()) {
         return value;
     }
@@ -94,39 +94,39 @@ Json DecodeRenderPathFromDisplay(Json value)
     } else if (renderSettings.contains("enable_baseline_renderer")) {
         renderSettings["enable_baseline_renderer"] = false;
     }
-    value["render_settings"] = std::move(renderSettings);
+    value["Rendering"] = std::move(renderSettings);
     return value;
 }
 
 DynamicArray<InspectorFieldMetadata> SettingsFieldMetadata()
 {
     DynamicArray<InspectorFieldMetadata> fields = {
-        MakeEnumField("app_mode", {
+        MakeEnumField("Application.app_mode", {
             {"Game", 0}, {"Sandbox", 1}, {"Editor", 2},
         }),
-        MakeEnumField("render_settings.api", {
+        MakeEnumField("Rendering.api", {
             {"None", 0}, {"OpenGL", 1}, {"Vulkan", 2}, {"D3D12", 3},
         }),
-        MakeEnumField("render_settings.pipeline", {
+        MakeEnumField("Rendering.pipeline", {
             {"Baseline", kBaselineRenderPathChoice},
             {"Forward", static_cast<int>(dodoe::RenderingPipelineType::Forward)},
             {"Deferred", static_cast<int>(dodoe::RenderingPipelineType::Deferred)},
             {"Only 2D", static_cast<int>(dodoe::RenderingPipelineType::Only2D)},
             {"Only GUI", static_cast<int>(dodoe::RenderingPipelineType::OnlyGUI)},
         }),
-        MakeHiddenField("render_settings.enable_baseline_renderer"),
-        MakeEnumField("render_settings.present_mode", {
+        MakeHiddenField("Rendering.enable_baseline_renderer"),
+        MakeEnumField("Rendering.present_mode", {
             {"VSync", 0}, {"Mailbox", 1}, {"Immediate", 2},
         }),
-        MakeEnumField("render_settings.aa_mode", {
+        MakeEnumField("Rendering.aa_mode", {
             {"None", 0}, {"MSAA", 1}, {"FXAA", 2}, {"TAA", 3},
         }),
-        MakeEnumField("render_settings.msaa_sample_count", {
+        MakeEnumField("Rendering.msaa_sample_count", {
             {"1x", 1}, {"2x", 2}, {"4x", 4}, {"8x", 8},
         }),
     };
 #ifdef DODOE_DEBUG_ENABLED
-    fields.push_back(MakeBoolField("render_settings.enable_single_thread"));
+    fields.push_back(MakeBoolField("Rendering.enable_single_thread"));
 #endif
     return fields;
 }

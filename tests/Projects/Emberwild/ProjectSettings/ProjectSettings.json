@@ -1,4 +1,13 @@
 {
+    "2D": {
+        "default_pixels_per_unit": 100.0
+    },
+    "Application": {
+        "app_mode": 1,
+        "enable_script_system": true,
+        "engine_mode": 1,
+        "name": "Emberwild"
+    },
     "Physics": {
         "fixed_dt": 0.0166666675,
         "gravity": -9.80000019,
@@ -7,5 +16,24 @@
         "sub_step_count_2d": 4,
         "sub_step_count_3d": 1,
         "worker_threads": 0
+    },
+    "Rendering": {
+        "aa_mode": 0,
+        "api": 3,
+        "culling_path": 0,
+        "enable_async_compute": false,
+        "enable_baseline_renderer": false,
+        "enable_bindless": false,
+        "enable_gpu_driven": false,
+        "enable_single_thread": false,
+        "msaa_sample_count": 2,
+        "pipeline": 5,
+        "present_mode": 1,
+        "windowless": false
+    },
+    "Window": {
+        "height": 900,
+        "resizeable": true,
+        "width": 1600
     }
 }

@@ -1,9 +1,14 @@
 {
-    "app_mode": 1,
-    "engine_mode": 1,
-    "height": 720,
-    "name": "KawaiiFarm",
-    "render_settings": {
+    "2D": {
+        "default_pixels_per_unit": 1.0
+    },
+    "Application": {
+        "app_mode": 1,
+        "enable_script_system": true,
+        "engine_mode": 1,
+        "name": "KawaiiFarm"
+    },
+    "Rendering": {
         "aa_mode": 0,
         "api": 3,
         "culling_path": 0,
@@ -17,6 +22,9 @@
         "present_mode": 1,
         "windowless": false
     },
-    "width": 1280,
-    "window_resizeable": true
+    "Window": {
+        "height": 720,
+        "resizeable": true,
+        "width": 1280
+    }
 }

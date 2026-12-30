@@ -7,6 +7,7 @@
 #include <functional>
 
 #include "runtime/function/render/render_settings.h"
+#include "runtime/core/application_types.h"
 #include "runtime/core/meta/reflection/reflection.h"
 #include "runtime/core/utils/json.h"
 
@@ -15,19 +16,6 @@ REFLECTION_TYPE(ApplicationSpecification)
 namespace dodoe {
 
     class SystemContext;
-
-    enum class AppMode {
-        Game, // 0
-        Sandbox, // 1
-        Editor, // 2
-        Server // 3
-    };
-
-    enum class EngineMode {
-        Full, // 0
-        TwoD, // 1
-        GUI // 2
-    };
 
     struct DODOE_API ApplicationCommandLineArgs {
         int argc{ 0 };

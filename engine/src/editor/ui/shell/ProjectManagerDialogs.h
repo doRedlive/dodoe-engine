@@ -83,7 +83,7 @@ public:
     bool archived() const { return m_archived; }
 
 private:
-    void writeAppConfig();
+    void writeProjectSettings();
 
     ProjectEntry& m_entry;
     QString m_configPath;

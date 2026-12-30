@@ -489,7 +489,7 @@ ProjectSettingsDialog::ProjectSettingsDialog(QWidget* parent, ProjectEntry& entr
     : IslandDialog(parent, 660)
     , m_entry(entry)
 {
-    m_configPath = QDir(m_entry.projectPath).filePath(QStringLiteral("app_config.json"));
+    m_configPath = QDir(m_entry.projectPath).filePath(QStringLiteral("ProjectSettings/ProjectSettings.json"));
 
     QJsonObject root;
     QFile file(m_configPath);
@@ -497,16 +497,18 @@ ProjectSettingsDialog::ProjectSettingsDialog(QWidget* parent, ProjectEntry& entr
         root = QJsonDocument::fromJson(file.readAll()).object();
         file.close();
     }
-    const QJsonObject renderSettings = root[QStringLiteral("render_settings")].toObject();
-    const QString name = root[QStringLiteral("name")].toString(QStringLiteral("Dodoe Engine"));
-    const int appMode = root[QStringLiteral("app_mode")].toInt(0);
-    const int engineMode = root[QStringLiteral("engine_mode")].toInt(0);
-    const int width = root[QStringLiteral("width")].toInt(1920);
-    const int height = root[QStringLiteral("height")].toInt(1080);
-    const bool resizeable = root[QStringLiteral("window_resizeable")].toBool(true);
-    const int api = renderSettings[QStringLiteral("api")].toInt(3);
-    const int pipeline = renderSettings[QStringLiteral("pipeline")].toInt(3);
-    const int presentMode = renderSettings[QStringLiteral("present_mode")].toInt(1);
+    const QJsonObject application = root[QStringLiteral("Application")].toObject();
+    const QJsonObject window = root[QStringLiteral("Window")].toObject();
+    const QJsonObject rendering = root[QStringLiteral("Rendering")].toObject();
+    const QString name = application[QStringLiteral("name")].toString(QStringLiteral("Dodoe Engine"));
+    const int appMode = application[QStringLiteral("app_mode")].toInt(0);
+    const int engineMode = application[QStringLiteral("engine_mode")].toInt(0);
+    const int width = window[QStringLiteral("width")].toInt(1920);
+    const int height = window[QStringLiteral("height")].toInt(1080);
+    const bool resizeable = window[QStringLiteral("resizeable")].toBool(true);
+    const int api = rendering[QStringLiteral("api")].toInt(3);
+    const int pipeline = rendering[QStringLiteral("pipeline")].toInt(3);
+    const int presentMode = rendering[QStringLiteral("present_mode")].toInt(1);
 
     buildHead(tr("Project Settings"), m_entry.name);
 
@@ -604,7 +606,7 @@ ProjectSettingsDialog::ProjectSettingsDialog(QWidget* parent, ProjectEntry& entr
     m_pipelineCombo->addItem(tr("Deferred"), static_cast<int>(dodoe::RenderingPipelineType::Deferred));
     m_pipelineCombo->addItem(tr("Only 2D"), static_cast<int>(dodoe::RenderingPipelineType::Only2D));
     m_pipelineCombo->addItem(tr("Only GUI"), static_cast<int>(dodoe::RenderingPipelineType::OnlyGUI));
-    const bool baseline = renderSettings[QStringLiteral("enable_baseline_renderer")].toBool(false);
+    const bool baseline = rendering[QStringLiteral("enable_baseline_renderer")].toBool(false);
     int pipelineIndex = m_pipelineCombo->findData(baseline ? kBaselineRenderPathChoice : pipeline);
     if (pipelineIndex < 0) {
         pipelineIndex = m_pipelineCombo->findData(static_cast<int>(dodoe::RenderingPipelineType::Deferred));
@@ -617,10 +619,10 @@ ProjectSettingsDialog::ProjectSettingsDialog(QWidget* parent, ProjectEntry& entr
     bodyLayout()->addWidget(fieldLabel(tr("Render options"), this));
     m_singleThreadRow = switchRow(tr("Single-threaded rendering"),
                                   tr("Drive the renderer from a single thread."),
-                                  renderSettings[QStringLiteral("enable_single_thread")].toBool(false), this);
+                                  rendering[QStringLiteral("enable_single_thread")].toBool(false), this);
     m_windowlessRow = switchRow(tr("Windowless rendering"),
                                 tr("Render without creating an application window."),
-                                renderSettings[QStringLiteral("windowless")].toBool(false), this);
+                                rendering[QStringLiteral("windowless")].toBool(false), this);
     m_archiveRow = switchRow(tr("Archived"),
                              tr("Hide from Recent and list it under Archived."),
                              m_entry.archived, this);
@@ -640,13 +642,14 @@ ProjectSettingsDialog::ProjectSettingsDialog(QWidget* parent, ProjectEntry& entr
     connect(cancel, &QPushButton::clicked, this, &QDialog::reject);
     connect(save, &QPushButton::clicked, this, [this] {
         m_archived = m_archiveRow->isChecked();
-        writeAppConfig();
+        writeProjectSettings();
         accept();
     });
 }
 
-void ProjectSettingsDialog::writeAppConfig()
+void ProjectSettingsDialog::writeProjectSettings()
 {
+    QDir().mkpath(QFileInfo(m_configPath).absolutePath());
     QFile file(m_configPath);
     QJsonObject root;
     if (file.open(QIODevice::ReadOnly)) {
@@ -654,28 +657,36 @@ void ProjectSettingsDialog::writeAppConfig()
         file.close();
     }
 
-    root[QStringLiteral("name")] = m_nameEdit->text().trimmed();
-    root[QStringLiteral("app_mode")] = qMax(0, m_appModeGroup->checkedId());
-    root[QStringLiteral("engine_mode")] = qMax(0, m_engineModeGroup->checkedId());
-    root[QStringLiteral("width")] = m_widthSpin->value();
-    root[QStringLiteral("height")] = m_heightSpin->value();
-    root[QStringLiteral("window_resizeable")] = m_resizeableRow->isChecked();
+    QJsonObject application = root[QStringLiteral("Application")].toObject();
+    if (!application.contains(QStringLiteral("enable_script_system")))
+        application[QStringLiteral("enable_script_system")] = true;
+    application[QStringLiteral("name")] = m_nameEdit->text().trimmed();
+    application[QStringLiteral("app_mode")] = qMax(0, m_appModeGroup->checkedId());
+    application[QStringLiteral("engine_mode")] = qMax(0, m_engineModeGroup->checkedId());
 
-    QJsonObject renderSettings = root[QStringLiteral("render_settings")].toObject();
-    renderSettings[QStringLiteral("api")] = qMax(0, m_apiGroup->checkedId());
+    QJsonObject window = root[QStringLiteral("Window")].toObject();
+    window[QStringLiteral("width")] = m_widthSpin->value();
+    window[QStringLiteral("height")] = m_heightSpin->value();
+    window[QStringLiteral("resizeable")] = m_resizeableRow->isChecked();
+
+    QJsonObject rendering = root[QStringLiteral("Rendering")].toObject();
+    rendering[QStringLiteral("api")] = qMax(0, m_apiGroup->checkedId());
     const int pipelineChoice = m_pipelineCombo->currentData().toInt();
     if (pipelineChoice == kBaselineRenderPathChoice) {
-        renderSettings[QStringLiteral("pipeline")] =
+        rendering[QStringLiteral("pipeline")] =
             static_cast<int>(dodoe::RenderingPipelineType::Deferred);
-        renderSettings[QStringLiteral("enable_baseline_renderer")] = true;
+        rendering[QStringLiteral("enable_baseline_renderer")] = true;
     } else {
-        renderSettings[QStringLiteral("pipeline")] = pipelineChoice;
-        renderSettings[QStringLiteral("enable_baseline_renderer")] = false;
+        rendering[QStringLiteral("pipeline")] = pipelineChoice;
+        rendering[QStringLiteral("enable_baseline_renderer")] = false;
     }
-    renderSettings[QStringLiteral("present_mode")] = qMax(0, m_presentGroup->checkedId());
-    renderSettings[QStringLiteral("enable_single_thread")] = m_singleThreadRow->isChecked();
-    renderSettings[QStringLiteral("windowless")] = m_windowlessRow->isChecked();
-    root[QStringLiteral("render_settings")] = renderSettings;
+    rendering[QStringLiteral("present_mode")] = qMax(0, m_presentGroup->checkedId());
+    rendering[QStringLiteral("enable_single_thread")] = m_singleThreadRow->isChecked();
+    rendering[QStringLiteral("windowless")] = m_windowlessRow->isChecked();
+
+    root[QStringLiteral("Application")] = application;
+    root[QStringLiteral("Window")] = window;
+    root[QStringLiteral("Rendering")] = rendering;
 
     if (file.open(QIODevice::WriteOnly)) {
         file.write(QJsonDocument(root).toJson(QJsonDocument::Indented));

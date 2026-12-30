@@ -2844,7 +2844,7 @@ void EditorWindow::createPanels()
     m_gameSettingsDock->toggleView(false);
     connect(m_gameSettingsPanel, &SettingsPanel::saved, this, [this]() {
         const auto& config = m_gameSettingsPanel->value();
-        const auto renderIt = config.find("render_settings");
+        const auto renderIt = config.find("Rendering");
         if (renderIt == config.end() || !renderIt->is_object()) {
             return;
         }
@@ -3262,7 +3262,7 @@ bool EditorWindow::enterWorkspace(const QString& projectPath)
     }
     if (m_gameSettingsPanel) {
         m_gameSettingsPanel->setFilePath(
-            QDir(ToQString(project.rootPath)).filePath(QStringLiteral("app_config.json")));
+            QDir(ToQString(project.rootPath)).filePath(QStringLiteral("ProjectSettings/ProjectSettings.json")));
     }
     if (m_engineSettingsPanel) {
         m_engineSettingsPanel->setFallback([this]() {
