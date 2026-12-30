@@ -14,6 +14,7 @@
 | [脚本状态评估](dodoe-script-status.md) | [脚本参考](../reference/scripting/README.md) |
 | [Prefab 系统](dodoe-prefab-system.md) · [粒子系统](dodoe-particle-system.md) | [模板和实例](../reference/modules/prefab.md) · [粒子播放](../reference/modules/effects.md) |
 | [网络模块](dodoe-network-module.md) | [核心](../reference/core/core.md) · [World](../reference/modules/world.md)。网络接口需逐项核实 |
+| [AI 世界与 NPC 学习](dodoe-ai-agent-world.md) | [World](../reference/modules/world.md) · [C#](../reference/scripting/csharp-scripting.md) · [模拟](../reference/modules/simulation.md)。未实现，候选设计 |
 
 ## 渲染与 UI
 
@@ -22,6 +23,7 @@
 | [SRP C# API](srp-csharp-api-design.md) | [渲染管线](../reference/rendering/render-pipeline.md) · [脚本](../reference/scripting/scripting.md) |
 | [ImGui 多视口](imgui-multi-viewport-support.md) | [UI、输入与窗口](../reference/modules/ui-input-window.md) |
 | [Runtime UI 框架](runtime-ui-framework.md) · [UI 渲染与字体](runtime-ui-render-fix-and-text.md) | [2D 提交](../reference/render-2d-submission.md) · [Lua 控件](../reference/scripting/lua-scripting.md) |
+| [统一尺寸系统](dodoe-size-system.md) | [尺寸与坐标约定](../reference/rendering/size-and-units.md) · [地图](../reference/rendering/tilemap.md) · [组件字段](../reference/modules/components.md) |
 
 ## 编辑器
 
