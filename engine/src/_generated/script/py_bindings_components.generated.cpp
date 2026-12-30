@@ -105,6 +105,9 @@ void RegisterGeneratedComponents(py::module_& m) {
         .def_property("zoom", [](CameraComponent& self) -> decltype(auto) { return (self.zoom); },
                       [](CameraComponent& self, const decltype(CameraComponent::zoom)& value) { self.setZoom(value); })
 
+        .def_property("ortho_size", [](CameraComponent& self) -> decltype(auto) { return (self.ortho_size); },
+                      [](CameraComponent& self, const decltype(CameraComponent::ortho_size)& value) { self.ortho_size = value; self.dirty = true; })
+
         .def_property("fov", [](CameraComponent& self) -> decltype(auto) { return (self.fov); },
                       [](CameraComponent& self, const decltype(CameraComponent::fov)& value) { self.fov = value; self.dirty = true; })
 
@@ -113,9 +116,6 @@ void RegisterGeneratedComponents(py::module_& m) {
 
         .def_property("far_plane", [](CameraComponent& self) -> decltype(auto) { return (self.far_plane); },
                       [](CameraComponent& self, const decltype(CameraComponent::far_plane)& value) { self.far_plane = value; self.dirty = true; })
-
-        .def_property("aspect_ratio", [](CameraComponent& self) -> decltype(auto) { return (self.aspect_ratio); },
-                      [](CameraComponent& self, const decltype(CameraComponent::aspect_ratio)& value) { self.aspect_ratio = value; self.dirty = true; })
 
         .def_property("background", [](CameraComponent& self) -> decltype(auto) { return (self.background); },
                       [](CameraComponent& self, const decltype(CameraComponent::background)& value) { self.background = value; self.dirty = true; })

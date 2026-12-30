@@ -29,6 +29,7 @@
 #include "_generated\serializer\light_component.serializer.gen.h"
 #include "_generated\serializer\line_renderer_component.serializer.gen.h"
 #include "_generated\serializer\lua_script_component.serializer.gen.h"
+#include "_generated\serializer\managed_component_res.serializer.gen.h"
 #include "_generated\serializer\material_asset.serializer.gen.h"
 #include "_generated\serializer\mesh_collider_component.serializer.gen.h"
 #include "_generated\serializer\mesh_renderer_component.serializer.gen.h"

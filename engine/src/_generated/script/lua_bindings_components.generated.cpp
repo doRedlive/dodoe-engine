@@ -260,6 +260,15 @@ namespace dodoe {
                     if (auto* component = view.get()) { component->setZoom(value); }
                 });
 
+            component_type["ortho_size"] = sol::property(
+                [](ComponentView& view) -> float {
+                    auto* component = view.get();
+                    return component ? float(component->ortho_size) : float{};
+                },
+                [](ComponentView& view, const float& value) {
+                    if (auto* component = view.get()) { component->ortho_size = value; component->dirty = true; }
+                });
+
             component_type["fov"] = sol::property(
                 [](ComponentView& view) -> float {
                     auto* component = view.get();
@@ -285,15 +294,6 @@ namespace dodoe {
                 },
                 [](ComponentView& view, const float& value) {
                     if (auto* component = view.get()) { component->far_plane = value; component->dirty = true; }
-                });
-
-            component_type["aspect_ratio"] = sol::property(
-                [](ComponentView& view) -> float {
-                    auto* component = view.get();
-                    return component ? float(component->aspect_ratio) : float{};
-                },
-                [](ComponentView& view, const float& value) {
-                    if (auto* component = view.get()) { component->aspect_ratio = value; component->dirty = true; }
                 });
 
             component_type["background"] = sol::property(

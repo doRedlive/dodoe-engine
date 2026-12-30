@@ -349,6 +349,18 @@ public sealed class CameraComponent : NativeComponent
         }
     }
 
+    public float OrthoSize
+    {
+        get
+        {
+            return NativeCalls.CameraComponent_OrthoSize_Get(Entity.ID);
+        }
+        set
+        {
+            NativeCalls.CameraComponent_OrthoSize_Set(Entity.ID, value);
+        }
+    }
+
     public float Fov
     {
         get
@@ -382,18 +394,6 @@ public sealed class CameraComponent : NativeComponent
         set
         {
             NativeCalls.CameraComponent_FarPlane_Set(Entity.ID, value);
-        }
-    }
-
-    public float AspectRatio
-    {
-        get
-        {
-            return NativeCalls.CameraComponent_AspectRatio_Get(Entity.ID);
-        }
-        set
-        {
-            NativeCalls.CameraComponent_AspectRatio_Set(Entity.ID, value);
         }
     }
 

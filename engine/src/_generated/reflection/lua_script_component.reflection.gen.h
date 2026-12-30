@@ -21,9 +21,9 @@ public:
     static void* ConstructorWithJson(const dodoe::Json& json_context) {
         auto* obj = new LuaScriptComponent();
         if (json_context.is_object()) {
-            if (json_context.contains("script_path")) {
+            if (json_context.contains("script")) {
                 
-                dodoe::Serializer::read(json_context.at("script_path"), obj->script_path);
+                dodoe::Serializer::read(json_context.at("script"), obj->script);
                 obj->dirty = true;
             }
             if (json_context.contains("enabled")) {
@@ -38,7 +38,7 @@ public:
     static dodoe::Json WriteJsonByName(void* instance) {
         auto* obj = static_cast<LuaScriptComponent*>(instance);
         dodoe::Json j = dodoe::Json::object();
-        j["script_path"] = dodoe::Serializer::write(obj->script_path);
+        j["script"] = dodoe::Serializer::write(obj->script);
         j["enabled"] = dodoe::Serializer::write(obj->enabled);
         return j;
     }
@@ -57,17 +57,17 @@ public:
             TypeName(),
             new dodoe::FieldFuncTuple(
                 [](void* instance, void* value) {
-                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->script_path)>>;
-                    static_cast<LuaScriptComponent*>(instance)->script_path = *static_cast<FieldType*>(value); static_cast<LuaScriptComponent*>(instance)->dirty = true;
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<LuaScriptComponent*>(instance)->script)>>;
+                    static_cast<LuaScriptComponent*>(instance)->script = *static_cast<FieldType*>(value); static_cast<LuaScriptComponent*>(instance)->dirty = true;
                 },
                 [](void* instance) -> void* {
-                    return &(static_cast<LuaScriptComponent*>(instance)->script_path);
+                    return &(static_cast<LuaScriptComponent*>(instance)->script);
                 },
                 []() -> const char* { return "LuaScriptComponent"; },
-                []() -> const char* { return "script_path"; },
-                []() -> const char* { return "String"; },
+                []() -> const char* { return "script"; },
+                []() -> const char* { return "PPtr<LuaScript>"; },
                 []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::String; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::Ptr; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
                     out.emplace_back("Enable", "");
                     out.emplace_back("MarkDirty", "true");

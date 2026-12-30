@@ -231,6 +231,14 @@ static void native_CameraComponent_zoom_set(uint64_t uuid, float v) {
     if (auto* c = TryGetComponent<CameraComponent>(uuid)) c->setZoom(v); else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_zoom_set(uuid, v); })) {}
 }
 
+static float native_CameraComponent_ortho_size_get(uint64_t uuid) {
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) return c->ortho_size; return {};
+}
+
+static void native_CameraComponent_ortho_size_set(uint64_t uuid, float v) {
+    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->ortho_size = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_ortho_size_set(uuid, v); })) {}
+}
+
 static float native_CameraComponent_fov_get(uint64_t uuid) {
     if (auto* c = TryGetComponent<CameraComponent>(uuid)) return c->fov; return {};
 }
@@ -253,14 +261,6 @@ static float native_CameraComponent_far_plane_get(uint64_t uuid) {
 
 static void native_CameraComponent_far_plane_set(uint64_t uuid, float v) {
     if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->far_plane = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_far_plane_set(uuid, v); })) {}
-}
-
-static float native_CameraComponent_aspect_ratio_get(uint64_t uuid) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) return c->aspect_ratio; return {};
-}
-
-static void native_CameraComponent_aspect_ratio_set(uint64_t uuid, float v) {
-    if (auto* c = TryGetComponent<CameraComponent>(uuid)) { c->aspect_ratio = v; c->dirty = true; } else if (TryBufferComponentWrite([uuid, v] { native_CameraComponent_aspect_ratio_set(uuid, v); })) {}
 }
 
 static void native_CameraComponent_background_get(uint64_t uuid, float* r, float* g, float* b, float* a) {

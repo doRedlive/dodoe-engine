@@ -137,7 +137,7 @@ public:
                 },
                 []() -> const char* { return "EntityRes"; },
                 []() -> const char* { return "m_managed_components"; },
-                []() -> const char* { return "std::vector<ComponentRes>"; },
+                []() -> const char* { return "std::vector<ManagedComponentRes>"; },
                 []() -> bool { return true; },
                 []() -> dodoe::FieldType { return dodoe::FieldType::Array; },
                 [](std::vector<std::pair<const char*, const char*>>& out) {
@@ -163,6 +163,25 @@ public:
                 },
                 []() -> const char* { return "std::vector<ComponentRes>"; },
                 []() -> const char* { return "ComponentRes"; }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2arraymap(
+            "std::vector<ManagedComponentRes>",
+            new dodoe::ArrayFuncTuple(
+                [](int index, void* instance, void* element_value) {
+                    auto* vec = static_cast<std::vector<ManagedComponentRes>*>(instance);
+                    (*vec)[index] = *static_cast<ManagedComponentRes*>(element_value);
+                },
+                [](int index, void* instance) -> void* {
+                    auto* vec = static_cast<std::vector<ManagedComponentRes>*>(instance);
+                    return &((*vec)[index]);
+                },
+                [](void* instance) -> int {
+                    auto* vec = static_cast<std::vector<ManagedComponentRes>*>(instance);
+                    return static_cast<int>(vec->size());
+                },
+                []() -> const char* { return "std::vector<ManagedComponentRes>"; },
+                []() -> const char* { return "ManagedComponentRes"; }
             )
         );
 

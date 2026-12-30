@@ -32,6 +32,11 @@ public:
                 obj->setZoom(value);
                 
             }
+            if (json_context.contains("ortho_size")) {
+                
+                dodoe::Serializer::read(json_context.at("ortho_size"), obj->ortho_size);
+                obj->dirty = true;
+            }
             if (json_context.contains("fov")) {
                 
                 dodoe::Serializer::read(json_context.at("fov"), obj->fov);
@@ -45,11 +50,6 @@ public:
             if (json_context.contains("far_plane")) {
                 
                 dodoe::Serializer::read(json_context.at("far_plane"), obj->far_plane);
-                obj->dirty = true;
-            }
-            if (json_context.contains("aspect_ratio")) {
-                
-                dodoe::Serializer::read(json_context.at("aspect_ratio"), obj->aspect_ratio);
                 obj->dirty = true;
             }
             if (json_context.contains("background")) {
@@ -66,10 +66,10 @@ public:
         dodoe::Json j = dodoe::Json::object();
         j["type"] = dodoe::Serializer::write(obj->type);
         j["zoom"] = dodoe::Serializer::write(obj->zoom);
+        j["ortho_size"] = dodoe::Serializer::write(obj->ortho_size);
         j["fov"] = dodoe::Serializer::write(obj->fov);
         j["near_plane"] = dodoe::Serializer::write(obj->near_plane);
         j["far_plane"] = dodoe::Serializer::write(obj->far_plane);
-        j["aspect_ratio"] = dodoe::Serializer::write(obj->aspect_ratio);
         j["background"] = dodoe::Serializer::write(obj->background);
         return j;
     }
@@ -127,6 +127,33 @@ public:
                     out.emplace_back("Lua", "auto");
                     out.emplace_back("Python", "auto");
                     out.emplace_back("Setter", "setZoom");
+                }
+            )
+        );
+        dodoe::TypeMetaRegisterInterface::register2fieldmap(
+            TypeName(),
+            new dodoe::FieldFuncTuple(
+                [](void* instance, void* value) {
+                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->ortho_size)>>;
+                    static_cast<CameraComponent*>(instance)->ortho_size = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
+                },
+                [](void* instance) -> void* {
+                    return &(static_cast<CameraComponent*>(instance)->ortho_size);
+                },
+                []() -> const char* { return "CameraComponent"; },
+                []() -> const char* { return "ortho_size"; },
+                []() -> const char* { return "float"; },
+                []() -> bool { return false; },
+                []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
+                [](std::vector<std::pair<const char*, const char*>>& out) {
+                    out.emplace_back("CSharp", "OrthoSize");
+                    out.emplace_back("CSharpType", "float");
+                    out.emplace_back("Enable", "");
+                    out.emplace_back("Lua", "auto");
+                    out.emplace_back("MarkDirty", "true");
+                    out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "0.001,100000");
+                    out.emplace_back("Tooltip", "Orthographic half-height in world units");
                 }
             )
         );
@@ -208,31 +235,6 @@ public:
                     out.emplace_back("Python", "auto");
                     out.emplace_back("Range", "1,100000");
                     out.emplace_back("Tooltip", "Far clipping distance");
-                }
-            )
-        );
-        dodoe::TypeMetaRegisterInterface::register2fieldmap(
-            TypeName(),
-            new dodoe::FieldFuncTuple(
-                [](void* instance, void* value) {
-                    using FieldType = std::remove_cv_t<std::remove_reference_t<decltype(static_cast<CameraComponent*>(instance)->aspect_ratio)>>;
-                    static_cast<CameraComponent*>(instance)->aspect_ratio = *static_cast<FieldType*>(value); static_cast<CameraComponent*>(instance)->dirty = true;
-                },
-                [](void* instance) -> void* {
-                    return &(static_cast<CameraComponent*>(instance)->aspect_ratio);
-                },
-                []() -> const char* { return "CameraComponent"; },
-                []() -> const char* { return "aspect_ratio"; },
-                []() -> const char* { return "float"; },
-                []() -> bool { return false; },
-                []() -> dodoe::FieldType { return dodoe::FieldType::F32; },
-                [](std::vector<std::pair<const char*, const char*>>& out) {
-                    out.emplace_back("CSharp", "AspectRatio");
-                    out.emplace_back("CSharpType", "float");
-                    out.emplace_back("Enable", "");
-                    out.emplace_back("Lua", "auto");
-                    out.emplace_back("MarkDirty", "true");
-                    out.emplace_back("Python", "auto");
                 }
             )
         );

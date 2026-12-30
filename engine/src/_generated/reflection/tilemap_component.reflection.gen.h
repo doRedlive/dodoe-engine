@@ -199,6 +199,8 @@ public:
                     out.emplace_back("Lua", "auto");
                     out.emplace_back("MarkDirty", "true");
                     out.emplace_back("Python", "auto");
+                    out.emplace_back("Range", "1, 10000");
+                    out.emplace_back("Tooltip", "Pixels per world unit; new tilemaps default to the project 2D setting");
                 }
             )
         );

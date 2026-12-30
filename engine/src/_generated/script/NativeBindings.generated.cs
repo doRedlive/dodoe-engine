@@ -49,14 +49,14 @@
         public delegate* unmanaged<ulong, int, void> native_BoxColliderComponent_material_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_zoom_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_zoom_set;
+        public delegate* unmanaged<ulong, float> native_CameraComponent_ortho_size_get;
+        public delegate* unmanaged<ulong, float, void> native_CameraComponent_ortho_size_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_fov_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_fov_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_near_plane_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_near_plane_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_far_plane_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_far_plane_set;
-        public delegate* unmanaged<ulong, float> native_CameraComponent_aspect_ratio_get;
-        public delegate* unmanaged<ulong, float, void> native_CameraComponent_aspect_ratio_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_CameraComponent_background_get;
         public delegate* unmanaged<ulong, float, float, float, float, void> native_CameraComponent_background_set;
         public delegate* unmanaged<ulong, float*, float*, float*, void> native_CapsuleColliderComponent_offset_get;

@@ -255,6 +255,16 @@ internal static unsafe partial class NativeCalls
         b->native_CameraComponent_zoom_set(entityId, v);
     }
 
+    internal static float CameraComponent_OrthoSize_Get(ulong entityId)
+    {
+        return b->native_CameraComponent_ortho_size_get(entityId);
+    }
+
+    internal static void CameraComponent_OrthoSize_Set(ulong entityId, float v)
+    {
+        b->native_CameraComponent_ortho_size_set(entityId, v);
+    }
+
     internal static float CameraComponent_Fov_Get(ulong entityId)
     {
         return b->native_CameraComponent_fov_get(entityId);
@@ -283,16 +293,6 @@ internal static unsafe partial class NativeCalls
     internal static void CameraComponent_FarPlane_Set(ulong entityId, float v)
     {
         b->native_CameraComponent_far_plane_set(entityId, v);
-    }
-
-    internal static float CameraComponent_AspectRatio_Get(ulong entityId)
-    {
-        return b->native_CameraComponent_aspect_ratio_get(entityId);
-    }
-
-    internal static void CameraComponent_AspectRatio_Set(ulong entityId, float v)
-    {
-        b->native_CameraComponent_aspect_ratio_set(entityId, v);
     }
 
     internal static Color CameraComponent_Background_Get(ulong entityId)

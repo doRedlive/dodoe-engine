@@ -48,14 +48,14 @@
     X(native_BoxColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_CameraComponent_zoom_get, float, (uint64_t e), e) \
     X(native_CameraComponent_zoom_set, void, (uint64_t e, float v), e, v) \
+    X(native_CameraComponent_ortho_size_get, float, (uint64_t e), e) \
+    X(native_CameraComponent_ortho_size_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_fov_get, float, (uint64_t e), e) \
     X(native_CameraComponent_fov_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_near_plane_get, float, (uint64_t e), e) \
     X(native_CameraComponent_near_plane_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_far_plane_get, float, (uint64_t e), e) \
     X(native_CameraComponent_far_plane_set, void, (uint64_t e, float v), e, v) \
-    X(native_CameraComponent_aspect_ratio_get, float, (uint64_t e), e) \
-    X(native_CameraComponent_aspect_ratio_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_background_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
     X(native_CameraComponent_background_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
     X(native_CapsuleColliderComponent_offset_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \

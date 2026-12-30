@@ -27,6 +27,7 @@
 #include "_generated\reflection\light_component.reflection.gen.h"
 #include "_generated\reflection\line_renderer_component.reflection.gen.h"
 #include "_generated\reflection\lua_script_component.reflection.gen.h"
+#include "_generated\reflection\managed_component_res.reflection.gen.h"
 #include "_generated\reflection\material_asset.reflection.gen.h"
 #include "_generated\reflection\mesh_collider_component.reflection.gen.h"
 #include "_generated\reflection\mesh_renderer_component.reflection.gen.h"
@@ -81,6 +82,7 @@ inline void RegisterAllReflection() {
     RegisterAllLightComponentReflection();
     RegisterAllLineRendererComponentReflection();
     RegisterAllLuaScriptComponentReflection();
+    RegisterAllManagedComponentResReflection();
     RegisterAllMaterialAssetReflection();
     RegisterAllMeshColliderComponentReflection();
     RegisterAllMeshRendererComponentReflection();

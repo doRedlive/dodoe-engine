@@ -340,10 +340,10 @@ Json Serializer::write(const CameraComponent& instance) {
     Json j = Json::object();
     j["type"] = Serializer::write(instance.type);
     j["zoom"] = Serializer::write(instance.zoom);
+    j["ortho_size"] = Serializer::write(instance.ortho_size);
     j["fov"] = Serializer::write(instance.fov);
     j["near_plane"] = Serializer::write(instance.near_plane);
     j["far_plane"] = Serializer::write(instance.far_plane);
-    j["aspect_ratio"] = Serializer::write(instance.aspect_ratio);
     j["background"] = Serializer::write(instance.background);
     return j;
 }
@@ -362,6 +362,11 @@ CameraComponent& Serializer::read(const Json& json_context, CameraComponent& ins
             instance.setZoom(value);
             
         }
+        if (json_context.contains("ortho_size")) {
+            
+            Serializer::read(json_context.at("ortho_size"), instance.ortho_size);
+            instance.dirty = true;
+        }
         if (json_context.contains("fov")) {
             
             Serializer::read(json_context.at("fov"), instance.fov);
@@ -375,11 +380,6 @@ CameraComponent& Serializer::read(const Json& json_context, CameraComponent& ins
         if (json_context.contains("far_plane")) {
             
             Serializer::read(json_context.at("far_plane"), instance.far_plane);
-            instance.dirty = true;
-        }
-        if (json_context.contains("aspect_ratio")) {
-            
-            Serializer::read(json_context.at("aspect_ratio"), instance.aspect_ratio);
             instance.dirty = true;
         }
         if (json_context.contains("background")) {
@@ -1918,7 +1918,7 @@ LineRendererComponent& Serializer::read(const Json& json_context, LineRendererCo
 template<>
 Json Serializer::write(const LuaScriptComponent& instance) {
     Json j = Json::object();
-    j["script_path"] = Serializer::write(instance.script_path);
+    j["script"] = Serializer::write(instance.script);
     j["enabled"] = Serializer::write(instance.enabled);
     return j;
 }
@@ -1926,15 +1926,45 @@ Json Serializer::write(const LuaScriptComponent& instance) {
 template<>
 LuaScriptComponent& Serializer::read(const Json& json_context, LuaScriptComponent& instance) {
     if (json_context.is_object()) {
-        if (json_context.contains("script_path")) {
+        if (json_context.contains("script")) {
             
-            Serializer::read(json_context.at("script_path"), instance.script_path);
+            Serializer::read(json_context.at("script"), instance.script);
             instance.dirty = true;
         }
         if (json_context.contains("enabled")) {
             
             Serializer::read(json_context.at("enabled"), instance.enabled);
             instance.dirty = true;
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ManagedComponentRes& instance) {
+    Json j = Json::object();
+    j["m_script"] = Serializer::write(instance.m_script);
+    j["m_type_name"] = Serializer::write(instance.m_type_name);
+    j["m_component"] = Serializer::write(instance.m_component);
+    return j;
+}
+
+template<>
+ManagedComponentRes& Serializer::read(const Json& json_context, ManagedComponentRes& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("m_script")) {
+            
+            Serializer::read(json_context.at("m_script"), instance.m_script);
+            
+        }
+        if (json_context.contains("m_type_name")) {
+            
+            Serializer::read(json_context.at("m_type_name"), instance.m_type_name);
+            
+        }
+        if (json_context.contains("m_component")) {
+            
+            Serializer::read(json_context.at("m_component"), instance.m_component);
+            
         }
     }
     return instance;
@@ -2714,6 +2744,90 @@ PhysicsSettings& Serializer::read(const Json& json_context, PhysicsSettings& ins
         if (json_context.contains("max_sub_steps_3d")) {
             
             Serializer::read(json_context.at("max_sub_steps_3d"), instance.max_sub_steps_3d);
+            
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const Scene2DSettings& instance) {
+    Json j = Json::object();
+    j["default_pixels_per_unit"] = Serializer::write(instance.default_pixels_per_unit);
+    return j;
+}
+
+template<>
+Scene2DSettings& Serializer::read(const Json& json_context, Scene2DSettings& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("default_pixels_per_unit")) {
+            
+            Serializer::read(json_context.at("default_pixels_per_unit"), instance.default_pixels_per_unit);
+            
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const ApplicationSettings& instance) {
+    Json j = Json::object();
+    j["name"] = Serializer::write(instance.name);
+    j["app_mode"] = Serializer::write(instance.app_mode);
+    j["engine_mode"] = Serializer::write(instance.engine_mode);
+    j["enable_script_system"] = Serializer::write(instance.enable_script_system);
+    return j;
+}
+
+template<>
+ApplicationSettings& Serializer::read(const Json& json_context, ApplicationSettings& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("name")) {
+            
+            Serializer::read(json_context.at("name"), instance.name);
+            
+        }
+        if (json_context.contains("app_mode")) {
+            
+            Serializer::read(json_context.at("app_mode"), instance.app_mode);
+            
+        }
+        if (json_context.contains("engine_mode")) {
+            
+            Serializer::read(json_context.at("engine_mode"), instance.engine_mode);
+            
+        }
+        if (json_context.contains("enable_script_system")) {
+            
+            Serializer::read(json_context.at("enable_script_system"), instance.enable_script_system);
+            
+        }
+    }
+    return instance;
+}
+template<>
+Json Serializer::write(const WindowSettings& instance) {
+    Json j = Json::object();
+    j["width"] = Serializer::write(instance.width);
+    j["height"] = Serializer::write(instance.height);
+    j["resizeable"] = Serializer::write(instance.resizeable);
+    return j;
+}
+
+template<>
+WindowSettings& Serializer::read(const Json& json_context, WindowSettings& instance) {
+    if (json_context.is_object()) {
+        if (json_context.contains("width")) {
+            
+            Serializer::read(json_context.at("width"), instance.width);
+            
+        }
+        if (json_context.contains("height")) {
+            
+            Serializer::read(json_context.at("height"), instance.height);
+            
+        }
+        if (json_context.contains("resizeable")) {
+            
+            Serializer::read(json_context.at("resizeable"), instance.resizeable);
             
         }
     }

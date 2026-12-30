@@ -593,6 +593,26 @@
         {
           "bindings": {
             "csharp": {
+              "name": "OrthoSize",
+              "type": "float"
+            },
+            "lua": "auto",
+            "python": "auto"
+          },
+          "hidden": false,
+          "markDirty": true,
+          "name": "ortho_size",
+          "range": [
+            0.001,
+            100000.0
+          ],
+          "readOnly": false,
+          "tooltip": "Orthographic half-height in world units",
+          "type": "float"
+        },
+        {
+          "bindings": {
+            "csharp": {
               "name": "Fov",
               "type": "float"
             },
@@ -648,21 +668,6 @@
           ],
           "readOnly": false,
           "tooltip": "Far clipping distance",
-          "type": "float"
-        },
-        {
-          "bindings": {
-            "csharp": {
-              "name": "AspectRatio",
-              "type": "float"
-            },
-            "lua": "auto",
-            "python": "auto"
-          },
-          "hidden": false,
-          "markDirty": true,
-          "name": "aspect_ratio",
-          "readOnly": false,
           "type": "float"
         },
         {
@@ -2543,9 +2548,10 @@
           "bindings": {},
           "hidden": false,
           "markDirty": true,
-          "name": "script_path",
+          "name": "script",
           "readOnly": false,
-          "type": "String"
+          "type": "PPtr<LuaScript>",
+          "widget": "AssetHandle"
         },
         {
           "bindings": {},
@@ -4433,7 +4439,12 @@
           "hidden": false,
           "markDirty": true,
           "name": "pixels_per_unit",
+          "range": [
+            1.0,
+            10000.0
+          ],
           "readOnly": false,
+          "tooltip": "Pixels per world unit; new tilemaps default to the project 2D setting",
           "type": "Float"
         },
         {
