@@ -21,7 +21,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/InputManager.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000108,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -49,7 +49,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/WorldGenerator.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000111,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -77,11 +77,11 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"aspect_ratio\":1.7777778,\"background\":[0.48,0.68,0.88,1.0],\"far_plane\":300.0,\"fov\":70.0,\"near_plane\":0.05,\"type\":1,\"zoom\":1.0}",
+                    "m_component": "{\"background\":[0.48,0.68,0.88,1.0],\"far_plane\":300.0,\"fov\":70.0,\"near_plane\":0.05,\"type\":1,\"zoom\":1.0}",
                     "m_type_name": "CameraComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/PlayerController.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000109,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -113,7 +113,7 @@
                     "m_type_name": "DirectionalLightComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/TimeOfDay.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000110,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -197,7 +197,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/BlockInteraction.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000106,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -225,7 +225,7 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/VoxelWorld/Hud.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000107,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],

@@ -75,7 +75,7 @@
           "m_type_name": "ActiveComponent"
         },
         {
-          "m_component": "{\"aspect_ratio\":1.7777778,\"background\":[0.32,0.43,0.58,1.0],\"far_plane\":800.0,\"fov\":66.0,\"near_plane\":0.05,\"type\":1,\"zoom\":1.0}",
+          "m_component": "{\"background\":[0.32,0.43,0.58,1.0],\"far_plane\":800.0,\"fov\":66.0,\"near_plane\":0.05,\"type\":1,\"zoom\":1.0}",
           "m_type_name": "CameraComponent"
         }
       ],

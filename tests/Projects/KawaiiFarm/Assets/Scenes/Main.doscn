@@ -18,7 +18,7 @@
                     "m_type_name": "TransformComponent"
                 },
                 {
-                    "m_component": "{\"aspect_ratio\":1.7777777777777777,\"background\":[0.15,0.16,0.2,1.0],\"far_plane\":1000.0,\"fov\":60.0,\"near_plane\":0.01,\"type\":1,\"zoom\":1.0}",
+                    "m_component": "{\"background\":[0.15,0.16,0.2,1.0],\"far_plane\":1000.0,\"fov\":60.0,\"near_plane\":0.01,\"type\":1,\"zoom\":1.0}",
                     "m_type_name": "CameraComponent"
                 }
             ],

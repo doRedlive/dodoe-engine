@@ -62,6 +62,7 @@ function DesktopPet:getBounds()
     local camera_x = 0.0
     local camera_y = 0.0
     local zoom = 1.0
+    local ortho_size = 5.4
     local aspect = 16.0 / 9.0
     local window_width = 1600.0
     local window_height = 900.0
@@ -80,6 +81,9 @@ function DesktopPet:getBounds()
         if camera_component and camera_component.zoom > 0.01 then
             zoom = camera_component.zoom
         end
+        if camera_component then
+            ortho_size = camera_component.ortho_size
+        end
     end
 
     local window = dodoe.getWindow()
@@ -96,7 +100,7 @@ function DesktopPet:getBounds()
         end
     end
 
-    local half_height = 180.0 / zoom
+    local half_height = ortho_size / zoom
     local half_width = half_height * aspect
     local scale = self.transform.scale
     local margin_x = PET_HALF_WIDTH * math.abs(scale.x)

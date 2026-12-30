@@ -4,10 +4,12 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"arenaRadius\":160,\"cameraZoom\":4.5,\"maxEnemies\":180,\"maxPickups\":250,\"maxProjectiles\":160,\"randomSeed\":0,\"runDuration\":600,\"spawnAspectRatio\":2.4}",
+                    "m_script": {"asset_id": 790000000000000204, "sub_object_id": 0},
                     "m_type_name": "Showcase.SurvivalGame"
                 },
                 {
                     "m_component": "{\"testBoolValue\":false,\"testFloatValue\":10,\"testIntValue\":100,\"testIntValue2\":10,\"testIntValue3\":1,\"testStringValue\":\"Test\"}",
+                    "m_script": {"asset_id": 790000000000000201, "sub_object_id": 0},
                     "m_type_name": "GameController"
                 }
             ],

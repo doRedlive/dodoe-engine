@@ -4,6 +4,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"lerpSpeed\":6,\"zoom\":4}",
+                    "m_script": {"asset_id": 524000000000000002, "sub_object_id": 0},
                     "m_type_name": "OnlyOne.CameraFollow"
                 }
             ],
@@ -22,7 +23,7 @@
                     "m_type_name": "TransformComponent"
                 },
                 {
-                    "m_component": "{\"aspect_ratio\":1.7777777910232544,\"background\":[1.0,1.0,1.0,1.0],\"far_plane\":1000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":1,\"zoom\":1.0}",
+                    "m_component": "{\"background\":[1.0,1.0,1.0,1.0],\"far_plane\":1000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":1,\"zoom\":1.0}",
                     "m_type_name": "CameraComponent"
                 }
             ],
@@ -32,10 +33,12 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"damage\":1,\"fireInterval\":0.5}",
+                    "m_script": {"asset_id": 524000000000000001, "sub_object_id": 0},
                     "m_type_name": "OnlyOne.AutoShooter"
                 },
                 {
                     "m_component": "{\"contactRadius\":2.5,\"hp\":100,\"maxHp\":100,\"speed\":8}",
+                    "m_script": {"asset_id": 524000000000000009, "sub_object_id": 0},
                     "m_type_name": "OnlyOne.PlayerController"
                 }
             ],
@@ -141,6 +144,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"arenaX\":60,\"arenaY\":35,\"maxEnemies\":40,\"spawnInterval\":1}",
+                    "m_script": {"asset_id": 524000000000000004, "sub_object_id": 0},
                     "m_type_name": "OnlyOne.EnemySpawner"
                 }
             ],

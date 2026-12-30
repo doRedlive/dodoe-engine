@@ -21,11 +21,11 @@
                     "m_type_name": "ActiveComponent"
                 },
                 {
-                    "m_component": "{\"aspect_ratio\":1.7777777910232544,\"background\":[0.05999999865889549,0.05999999865889549,0.09000000357627869,1.0],\"far_plane\":4000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":1,\"zoom\":1.0}",
+                    "m_component": "{\"background\":[0.05999999865889549,0.05999999865889549,0.09000000357627869,1.0],\"far_plane\":4000.0,\"fov\":60.0,\"near_plane\":0.10000000149011612,\"type\":1,\"zoom\":1.0}",
                     "m_type_name": "CameraComponent"
                 },
                 {
-                    "m_component": "{\"enabled\":true,\"script_path\":\"Scripts/ModelTestFlyCamera.lua\"}",
+                    "m_component": "{\"enabled\":true,\"script\":{\"asset_id\":790000000000000105,\"sub_object_id\":0}}",
                     "m_type_name": "LuaScriptComponent"
                 }
             ],
@@ -120,6 +120,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":20}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -237,6 +238,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":15}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -270,6 +272,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":12}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -303,6 +306,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":15}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -336,6 +340,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":12}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -369,6 +374,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":15}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -402,6 +408,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":10}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -435,6 +442,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":12}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],
@@ -468,6 +476,7 @@
             "m_managed_components": [
                 {
                     "m_component": "{\"degreesPerSecond\":12}",
+                    "m_script": {"asset_id": 790000000000000209, "sub_object_id": 0},
                     "m_type_name": "Showcase.Turntable"
                 }
             ],

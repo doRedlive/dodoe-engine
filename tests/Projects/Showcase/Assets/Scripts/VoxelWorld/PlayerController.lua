@@ -494,15 +494,6 @@ function PlayerController:handleLook(input)
 end
 
 function PlayerController:syncCamera()
-    if self.window and self.window:isValid() then
-        pcall(function()
-            local width = self.window:getWidth()
-            local height = self.window:getHeight()
-            if width > 0 and height > 0 then
-                self.camera_component.aspect_ratio = width / height
-            end
-        end)
-    end
     local eye_x, eye_y, eye_z = self.player:eyePosition()
     self.camera_transform.position = Vector3.new(eye_x, eye_y, eye_z)
     self.camera_transform.rotation = Vector3.new(self.player.pitch, self.player.yaw, 0.0)
