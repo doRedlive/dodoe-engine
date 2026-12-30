@@ -121,10 +121,8 @@ namespace dodoe {
 
         if constexpr (!std::is_empty_v<T>) {
             entry.getPtr = +[](Entity& entity) -> void* {
-                if (!entity.hasComponent<T>()) {
-                    return nullptr;
-                }
-                return &entity.getComponent<T>();
+                auto* scene = entity.getScene();
+                return scene ? scene->registry().try_get<T>(entity) : nullptr;
             };
 
             entry.add = +[](Entity& entity) -> void {
@@ -147,13 +145,13 @@ namespace dodoe {
 
         if constexpr (HasDirtyFlag<T>) {
             entry.markDirty = +[](Entity& entity) -> void {
-                if (!entity.hasComponent<T>()) {
-                    return;
-                }
+                auto* scene = entity.getScene();
+                auto* component = scene ? scene->registry().try_get<T>(entity) : nullptr;
+                if (!component) return;
                 if constexpr (std::is_same_v<T, TransformComponent>) {
-                    entity.getComponent<T>().markChanged();
+                    component->markChanged();
                 } else {
-                    entity.getComponent<T>().dirty = true;
+                    component->dirty = true;
                 }
             };
         } else {

@@ -2,6 +2,7 @@ local L=require("Emberwild.Land")
 local C=require("Emberwild.Camp")
 local View=require("Emberwild.View")
 local Game=dodoe.ScriptBehaviour:extend()
+local profile=dodoe.profileScope or function(_,fn,...) return fn(...) end
 local map="Emberwild"
 local step=1/60
 local function setup(input)
@@ -101,10 +102,8 @@ function Game:onStart()
     self.ready=true
     dodoe.logInfo("[Emberwild] Wilderness ready. WASD move, H help, 1 camp, 2 tower, 4 bait.")
 end
-function Game:onUpdate(dt)
-    if not self.ready then return end
+local function updateInput(self,dt)
     local view,input,s,ui=self.view,self.input,self.state,self.ui
-    dt=math.min(math.max(0,dt),.25)
     if ui.notice then
         ui.remaining=ui.remaining-dt
         if ui.remaining<=0 then ui.notice=nil end
@@ -117,6 +116,9 @@ function Game:onUpdate(dt)
         if input:wasActionPressed(map.."/"..key) then act(s,ui,key) end
     end
     if input:wasActionPressed(map.."/Click") and not self.uiManager:isPointerOverUI() then act(s,ui,"Click") end
+end
+local function simulate(self,dt)
+    local input,s,ui=self.input,self.state,self.ui
     if not s.paused and not ui.overlay then
         local m=input:getActionVector2(map.."/Move")
         local d=math.sqrt(m.x*m.x+m.y*m.y)
@@ -137,9 +139,16 @@ function Game:onUpdate(dt)
             self.acc=self.acc-step
         end
     end
-    L.reveal(s)
-    view:render(s,ui)
-    if self.hud then self.hud:refresh(view,s,ui) end
+end
+function Game:onUpdate(dt)
+    if not self.ready then return end
+    local view,s,ui=self.view,self.state,self.ui
+    dt=math.min(math.max(0,dt),.25)
+    profile("Emberwild::inputAndCamera",updateInput,self,dt)
+    profile("Emberwild::simulate",simulate,self,dt)
+    profile("Emberwild::reveal",L.reveal,s)
+    profile("Emberwild::view",view.render,view,s,ui)
+    if self.hud then profile("Emberwild::hud",self.hud.refresh,self.hud,view,s,ui) end
 end
 function Game:onFinalize()
     self.ready=false

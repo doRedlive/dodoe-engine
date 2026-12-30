@@ -54,11 +54,12 @@ void SyncNativeComponents(Entity entity, const DynamicArray<EditorComponent>& co
         const auto* entry = component_db.find(
             String(component.typeName.data(), component.typeName.size()));
         if (!entry || !entry->readJson) continue;
-        if (!entry->contains(entity)) {
+        void* ptr = entry->get(entity);
+        if (!ptr) {
             if (!entry->canAdd()) continue;
             entry->add(entity);
+            ptr = entry->get(entity);
         }
-        void* ptr = entry->get(entity);
         if (!ptr) continue;
         (void)entry->readJson(ptr, component.value);
         if (entry->markDirty) {
@@ -79,6 +80,7 @@ void SyncManagedComponents(SystemContext& context, Entity entity,
     const UInt64 uuid = static_cast<UInt64>(entity.uuid());
     DynamicArray<Pair<String, Json>> existing;
     scriptRuntime->getEntityManagedComponentFields(uuid, existing);
+    if (components.empty() && existing.empty()) return;
 
     UnorderedSet<String> desired;
     for (const auto& component : components) {
@@ -288,12 +290,16 @@ bool RuntimeBackend::reconcileScene(const EditorDocument& document)
     if (hierarchyChanged) {
         rebuildHierarchy(*scene, document);
     }
-    m_reconciledDocument = document;
+    {
+        DO_PROFILE_SCOPE_CATEGORY("Cakery::copyReconciledDocument", "boot");
+        m_reconciledDocument = document;
+    }
     return true;
 }
 
 void RuntimeBackend::rebuildHierarchy(Scene& scene, const EditorDocument& document)
 {
+    DO_PROFILE_SCOPE_CATEGORY("Cakery::rebuildHierarchy", "boot");
     UnorderedMap<UInt64, DynamicArray<const EditorEntity*>> childrenByParent;
     for (const auto& entity : document.entities) {
         UInt64 parent = entity.parent;

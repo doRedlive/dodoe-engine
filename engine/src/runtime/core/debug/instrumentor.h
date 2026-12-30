@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <cstring>
 #include <string>
 #include <string_view>
@@ -58,6 +59,8 @@ namespace dodoe {
     #endif
     #define DO_PROFILE_THREAD_NAME(name) ::dodoe::TracySetThreadName((name))
     #define DO_PROFILE_MARK(name, category) ::dodoe::TracyWriteMessage((name), (category))
+    // Tracy retains the plot name pointer. Use a string literal for each counter.
+    #define DO_PROFILE_COUNTER(name, value) TracyPlot((name), static_cast<std::int64_t>(value))
     #define DO_PROFILE_SCOPE_CATEGORY(name, category) \
         ::dodoe::TracyScope DODOE_PROFILE_CONCAT(dodoe_tracy_scope_, __COUNTER__)((name), (category), __LINE__, TracyFile, TracyFunction)
     #define DO_PROFILE_SCOPE(name) DO_PROFILE_SCOPE_CATEGORY((name), "function")
@@ -66,6 +69,7 @@ namespace dodoe {
 #else
     #define DO_PROFILE_THREAD_NAME(name)
     #define DO_PROFILE_MARK(name, category)
+    #define DO_PROFILE_COUNTER(name, value)
     #define DO_PROFILE_SCOPE_CATEGORY(name, category)
     #define DO_PROFILE_SCOPE(name)
     #define DO_PROFILE_FUNCTION()

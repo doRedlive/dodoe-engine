@@ -1655,6 +1655,7 @@ bool RuntimeBackend::tickAtSafePoint(bool allowDeferral)
     }
     DO_PROFILE_SCOPE_CATEGORY("Cakery::tickAtSafePoint", "frame");
     if (allowDeferral && !m_app->context().getRenderSystem()->canStartEditorFrame()) {
+        DO_PROFILE_MARK("Cakery::frameDeferred", "synchronization");
         return false;
     }
     if (m_hasPendingMetrics) {

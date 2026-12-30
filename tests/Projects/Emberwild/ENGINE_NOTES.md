@@ -1,6 +1,6 @@
 # Dodoe 迁移记录 · Emberwild
 
-本次改动限定在项目内。下面的判断来自当前引擎源代码、场景数据及 Lua 5.4 逻辑测试。未取得原生运行性能数据。文中提到的新增接口均为建议。
+记录项目迁移和后续优化。以下性能判断来自引擎源代码、场景数据及 Lua 5.4 模拟测试，实际帧耗时需在引擎中采样。
 
 ## P0　给游戏一个项目隔离的存档槽和真实时间
 
@@ -14,15 +14,17 @@
 
 [资源绑定](../../../engine/src/runtime/function/script/lua/lua_resource_bindings.cpp) 提供 Sprite 资源类型，[SpriteRendererComponent](../../../engine/src/runtime/function/world/components/sprite_renderer_component.h) 持有 PPtr<Sprite>，但 [Lua 组件绑定](../../../engine/src/_generated/script/lua_bindings_components.generated.cpp) 只暴露 flip、pivot、depth、color 和两个排序字段。在 [Lua 自定义绑定](../../../engine/src/runtime/function/script/lua/lua_script_bindings_custom.h) 里有 InstancedMeshRendererComponent 的 mesh 属性可借鉴。Python 侧也已有 SpriteRendererComponent 的 PPtr 属性。
 
-对本项目的影响最大。为了换行走帧、复用地形和显示中文，场景当前有 1,966 个预置精灵实体，另有相机和控制器。未用的槽位停放在视野外。这个数字是预置容量，并非实际可见实例数。它使场景文件、层级和启动时组件查找都变重。固定池还有特定区域容量不足的风险。
+场景保留 1,966 个预置精灵实体，另有相机和控制器。[View.lua](Assets/Scripts/Emberwild/View.lua) 通过 `GameObject:setActive` 停用闲置槽位，首次使用时才取变换和渲染组件。旧版宿主缺少该接口时仍将闲置槽位移到视野外。预置容量仍会影响场景文件大小、层级面板和加载时间。
 
 建议让 Lua 按资源路径和 local_id 取得 Sprite，支持 renderer.sprite 的赋值、置空、与资源失效处理，写入后设置 dirty。先用一个实体循环切换九个图集切片，检查切片 UV、自然尺寸和热重载。再考虑提供一批精灵实例共享一个提交入口。这样可以用按屏幕所需数量增长的池，消除按切片预占的浪费。
 
-## P1　让纯颜色、翻转和锚点修改可见
+## 精灵同步与地形缓存
 
-[SpriteRendererRunSystem::needsSync](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 检查变换版本、排序、深度和 dirty。当前生成的 color、flip 赋值只写字段。静止对象仅改颜色或翻转可能不重新提交。项目在 [View.lua](Assets/Scripts/Emberwild/View.lua) 中只在外观改变时交替写入极小的 depth 差值，触发同步。该系统的 syncSpriteRenderer 计算自然尺寸时也没有套用 sr.pivot，脚底锚点由项目手算。
+[Lua 组件绑定](../../../engine/src/_generated/script/lua_bindings_components.generated.cpp) 已通过 setter 标记颜色、翻转和锚点变化。[精灵系统](../../../engine/src/runtime/function/world/systems/sprite_renderer_run_sys.cpp) 会在提交时应用锚点，项目不再交替修改深度来触发刷新。
 
-建议将这些属性统一接到会标脏的 setter，并在脚本生成规则或自定义绑定处处理。验收时保持坐标、缩放和排序不变，分别改透明度、翻转和脚底锚点，观察单帧更新。修复后可删掉深度补偿。
+地形缓存按可见格范围和 `terrainRevision` 更新。新增会改变地表或建筑占用的操作时，需像 [Camp.lua](Assets/Scripts/Emberwild/Camp.lua) 中的采集、建造和拆除一样更新版本。水波和动态遮挡仍按帧更新。
+
+在 Tracy 中对比出生点静止、持续移动和守夜三段。观察 `Sprites active` 和 `Sprites submitted`，后者仅统计本次成功提交的精灵。结合 `SpriteRendererRunSystem::scanAndSync`、`Transforms dirty` 和 `Emberwild::background` 判断开销来自精灵同步、变换还是 Lua。若主线程与渲染线程都很短，检查 `Frame interval (us)` 和 `Cakery::frameDeferred`。
 
 ## P1　中文文本和交互控件
 

@@ -20,6 +20,8 @@ namespace dodoe {
         Float slice_bottom{0.0f};
         Float slice_right{0.0f};
         Float slice_top{0.0f};
+
+        bool operator==(const SpriteMeta&) const = default;
     };
 
     struct ImportSettings {

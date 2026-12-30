@@ -116,6 +116,9 @@ namespace dodoe {
 
         template<typename T>
         [[nodiscard]] T* findLoaded(const ObjectID& id) const {
+            if constexpr (std::is_same_v<T, Sprite>) {
+                if (id.local_id == 0) return findLoaded<Sprite>(ObjectID{id.asset_id, 1});
+            }
             std::shared_lock<std::shared_mutex> lock(m_resource_mutex);
             const auto it = m_loaded_resources.find(id);
             if (it == m_loaded_resources.end()) return nullptr;
@@ -164,6 +167,10 @@ namespace dodoe {
             DO_ASSERT(on_game_thread, "ResourceManager::loadSync must run on the GameThread");
             if (!on_game_thread) return nullptr;
             if (!id.isValid()) return nullptr;
+            // Slot zero belongs to Texture2D. A default sprite must not replace it in the cache.
+            if constexpr (std::is_same_v<T, Sprite>) {
+                if (id.local_id == 0) return loadSync<Sprite>(ObjectID{id.asset_id, 1});
+            }
             if (T* object = findLoaded<T>(id)) return object;
             const InstanceID instance_id = Object::FindInstanceID(id);
             if (instance_id != 0) {

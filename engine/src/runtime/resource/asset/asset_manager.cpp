@@ -10,7 +10,6 @@
 #include "runtime/resource/asset/importer/asset_importer.h"
 #include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/importer/texture_importer.h"
-#include "runtime/resource/asset/importer/sprite_importer.h"
 #include "runtime/resource/asset/importer/model_importer.h"
 #include "runtime/resource/asset/importer/tiled_map_importer.h"
 #include "runtime/resource/asset/importer/audio_importer.h"
@@ -25,6 +24,8 @@
 #include "runtime/resource/asset/types/cubemap_asset.h"
 #include "runtime/resource/asset/types/ui_document_asset.h"
 #include "runtime/resource/asset/types/physics_material_asset.h"
+
+#include <utility>
 
 namespace dodoe {
     namespace {
@@ -143,7 +144,6 @@ namespace dodoe {
     Scope<Asset> AssetManager::createAssetInstance(AssetType type) {
         switch (type) {
             case AssetType::Texture:        return create_scope<TextureAsset>();
-            case AssetType::Sprite:          return create_scope<SpriteAsset>();
             case AssetType::Mesh:           return create_scope<MeshAsset>();
             case AssetType::Material:        return create_scope<MaterialAsset>();
             case AssetType::PhysicsMaterial: return create_scope<PhysicsMaterialAsset>();
@@ -229,69 +229,58 @@ namespace dodoe {
     }
 
     ObjectID AssetManager::resolvePathToRef(const FileID& file_id) const {
-        const String& source_path = file_id.getPath();
-        if (!source_path.empty()) {
-            String lookup_path = source_path;
-            FsPath meta_path;
-            if (FsPath(source_path).is_absolute()) {
-                if (!m_asset_dir.empty()) {
-                    std::error_code ec;
-                    const FsPath rel = std::filesystem::relative(FsPath(source_path), m_asset_dir, ec);
-                    if (!ec) {
-                        lookup_path = String(rel.generic_string());
-                    }
-                }
-                meta_path = FsPath(source_path);
-            } else {
-                meta_path = m_asset_dir / FsPath(source_path);
-            }
-            {
-                std::shared_lock lock(m_mutex);
-                const auto it = m_path_to_asset_id.find(lookup_path);
-                if (it != m_path_to_asset_id.end()) {
-                    return ObjectID{it->second, 0};
-                }
-            }
-            if (!meta_path.empty()) {
-                ImportSettings settings;
-                if (ImportSettingsIO::Load(meta_path, settings) && settings.guid.isValid()) {
-                    return ObjectID{settings.guid, 0};
-                }
-            }
-        }
-        return {};
+        return resolveFileRef(file_id, std::nullopt);
     }
 
     ObjectID AssetManager::resolveSubObjectRef(const FileID& file_id, UInt32 local_id) const {
-        const ObjectID main_ref = resolvePathToRef(file_id);
-        if (!main_ref.isValid()) {
-            return {};
-        }
+        return resolveFileRef(file_id, local_id);
+    }
+
+    ObjectID AssetManager::resolveFileRef(const FileID& file_id, std::optional<UInt32> local_id) const {
         const String& source_path = file_id.getPath();
-        if (source_path.empty()) {
-            return {};
+        if (source_path.empty()) return {};
+
+        String lookup_path = source_path;
+        const FsPath path(source_path);
+        if (path.is_absolute() && !m_asset_dir.empty()) {
+            std::error_code ec;
+            const FsPath rel = std::filesystem::relative(path, m_asset_dir, ec);
+            if (!ec) lookup_path = String(rel.generic_string());
         }
-        const FsPath meta_path = FsPath(source_path).is_absolute()
-            ? FsPath(source_path)
-            : (m_asset_dir / FsPath(source_path));
+
+        UUID asset_id{0};
+        {
+            std::shared_lock lock(m_mutex);
+            const auto it = m_path_to_asset_id.find(lookup_path);
+            if (it != m_path_to_asset_id.end()) {
+                asset_id = it->second;
+                if (!local_id) return ObjectID{asset_id, 0};
+                const auto asset = m_assets.find(asset_id);
+                if (asset != m_assets.end() && asset->second->getType() == AssetType::Texture) {
+                    const auto& texture = static_cast<const TextureAsset&>(*asset->second);
+                    if (texture.hasImportSettings()) {
+                        const UInt32 resolved = texture.getSpriteIndex().resolveLocalId(*local_id);
+                        return resolved ? ObjectID{asset_id, resolved} : ObjectID{};
+                    }
+                }
+            }
+        }
+
+        // Tools can query unregistered files. Read both the GUID and slices in one pass.
         ImportSettings settings;
-        if (!ImportSettingsIO::Load(meta_path, settings) || settings.sprites.empty()) {
-            return {};
-        }
-        const SpriteMeta* found = nullptr;
+        if (!ImportSettingsIO::Load(path.is_absolute() ? path : m_asset_dir / path, settings)) return {};
+        if (!asset_id.isValid()) asset_id = settings.guid;
+        if (!asset_id.isValid()) return {};
+        if (!local_id) return ObjectID{asset_id, 0};
+        if (settings.sprites.empty()) return {};
+        UInt32 resolved = settings.sprites.front().local_id;
         for (const auto& sprite : settings.sprites) {
-            if (sprite.local_id == local_id) {
-                found = &sprite;
+            if (sprite.local_id == *local_id) {
+                resolved = sprite.local_id;
                 break;
             }
         }
-        if (!found) {
-            found = &settings.sprites.front();
-        }
-        if (found->local_id == 0) {
-            return {};
-        }
-        return ObjectID{main_ref.asset_id, found->local_id};
+        return resolved ? ObjectID{asset_id, resolved} : ObjectID{};
     }
 
     ObjectID AssetManager::ensureImported(const String& absolute_path) {
@@ -543,7 +532,8 @@ namespace dodoe {
         }
     }
 
-    void AssetManager::ensureAssetInstance(const String& source_path, const AssetMetaData& meta) {
+    void AssetManager::ensureAssetInstance(const String& source_path, const AssetMetaData& meta,
+                                            const ImportSettings* settings) {
         const UUID asset_id = meta.ref.asset_id;
 
         auto [it, inserted] = m_path_to_asset_id.try_emplace(source_path, asset_id);
@@ -560,18 +550,30 @@ namespace dodoe {
             }
         }
 
-        if (m_assets.contains(asset_id)) {
-            return;
+        auto it_asset = m_assets.find(asset_id);
+        if (it_asset == m_assets.end()) {
+            auto asset = createAssetInstance(meta.type);
+            if (!asset) return;
+            asset->setObjectID(ObjectID{asset_id, 0});
+            asset->setName(FileSystem::PathToNameNoExt(source_path));
+            asset->setMetaData(meta);
+            it_asset = m_assets.emplace(asset_id, std::move(asset)).first;
         }
+        // A slice-only edit can leave the cooked pixel signature unchanged.
+        if (settings && meta.type == AssetType::Texture && it_asset->second->getType() == AssetType::Texture) {
+            auto& texture = static_cast<TextureAsset&>(*it_asset->second);
+            texture.setMetaData(meta);
+            if (texture.applyImportSettings(*settings) && texture.isLoaded()) {
+                m_changed_sprite_atlases.insert(asset_id);
+                m_has_sprite_changes.store(true, std::memory_order_release);
+            }
+        }
+    }
 
-        auto asset = createAssetInstance(meta.type);
-        if (!asset) {
-            return;
-        }
-        asset->setObjectID(ObjectID{asset_id, 0});
-        asset->setName(FileSystem::PathToNameNoExt(source_path));
-        asset->setMetaData(meta);
-        m_assets[asset_id] = std::move(asset);
+    UnorderedSet<UUID> AssetManager::takeChangedSpriteAtlases() {
+        std::unique_lock lock(m_mutex);
+        m_has_sprite_changes.store(false, std::memory_order_relaxed);
+        return std::exchange(m_changed_sprite_atlases, {});
     }
 
     void AssetManager::unregisterAsset(const String& source_path) {
@@ -613,7 +615,6 @@ namespace dodoe {
         for (const auto& ext : kImageExts) {
             registry.registerImporter(ext, create_scope<TextureImporter>());
         }
-        registry.registerImporter("", create_scope<SpriteImporter>());
         for (const auto& ext : kModelExts) {
             registry.registerImporter(ext, create_scope<ModelImporter>());
         }
@@ -698,7 +699,7 @@ namespace dodoe {
             if (m_database) {
                 m_database->setMetaData(ObjectID{asset_id, 0}, stamped);
             }
-            ensureAssetInstance(source_path, stamped);
+            ensureAssetInstance(source_path, stamped, &settings);
             return;
         }
 
@@ -717,7 +718,7 @@ namespace dodoe {
 
         const ImportContext ctx{FileID(source_path), source_path,
                                 String(absolute_path.generic_string()),
-                                asset_id, settings.settings, nullptr};
+                                asset_id, settings.settings, nullptr, &settings};
 
         lock.unlock();
         Scope<Asset> asset = importer->import(ctx);
@@ -742,7 +743,7 @@ namespace dodoe {
         if (m_database) {
             m_database->setMetaData(ObjectID{asset_id, 0}, meta);
         }
-        ensureAssetInstance(source_path, meta);
+        ensureAssetInstance(source_path, meta, &settings);
     }
 
     Bool AssetManager::isAssetDirty(const UUID& asset_id) const {
@@ -762,6 +763,14 @@ namespace dodoe {
 
         ImportSettings settings;
         if (ImportSettingsIO::Load(absolute_path, settings)) {
+            if (asset->getType() == AssetType::Texture) {
+                const auto& texture = static_cast<const TextureAsset&>(*asset);
+                if (texture.hasImportSettings()) {
+                    TextureSpriteIndex index;
+                    index.rebuild(settings.sprites, texture.getPPU());
+                    if (index != texture.getSpriteIndex()) return true;
+                }
+            }
             return ComputeImportSignature(settings.settings) != meta.import_signature;
         }
         return false;
@@ -772,7 +781,7 @@ namespace dodoe {
         if (!asset) {
             return false;
         }
-        const String& source_path = asset->getSourcePath();
+        const String source_path = asset->getSourcePath();
         if (source_path.empty()) {
             return false;
         }

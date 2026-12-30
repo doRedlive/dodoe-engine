@@ -2940,13 +2940,20 @@ void EditorWindow::syncScriptWorkspace()
 void EditorWindow::startSafePointTimer()
 {
     m_safePointTimer = new QTimer(this);
+    m_safePointTimer->setTimerType(Qt::PreciseTimer);
     m_safePointTimer->setInterval(16);
     connect(m_safePointTimer, &QTimer::timeout, this, [this]() {
         const bool idle = isMinimized() && m_shellViewModel->playState() == PlayState::Edit
             && !m_context.session().benchmarkActive();
         const int interval = idle ? 100 : 16;
+        // Restore the normal cadence before doing frame work, so that the cost
+        // of a successful retry isn't added to the next frame interval.
         if (m_safePointTimer->interval() != interval) m_safePointTimer->setInterval(interval);
         m_shellViewModel->tick();
+        if (m_context.session().frameDeferred() && m_shellViewModel->playState() == PlayState::Playing
+            && isVisible() && !isMinimized() && m_safePointTimer->isActive()) {
+            m_safePointTimer->setInterval(2);
+        }
     });
     m_safePointTimer->start();
 }

@@ -313,6 +313,7 @@ namespace dodoe {
 		void markTransformDirty(const Entity& entity);
 		void markTransformDirty(entt::entity entity);
 		[[nodiscard]] DynamicArray<Entity> dirtyTransformEntities() const;
+		[[nodiscard]] bool isTransformQueued(entt::entity entity) const { return dirty_transform_set_.contains(entity); }
 		void clearTransformDirtyQueue() { dirty_transforms_.clear(); dirty_transform_set_.clear(); }
 		void markAllTransformsDirty();
 

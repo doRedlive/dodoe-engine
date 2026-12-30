@@ -179,6 +179,7 @@ public:
     bool queryFrameStats(Json& out) const;
     bool queryLatestFrame(dodoe::FrameTelemetry& frame) const;
     bool benchmarkActive() const { return m_benchmark.active(); }
+    bool frameDeferred() const { return m_frameDeferred; }
     bool queryFps(int& out) const;
     bool queryRenderGraphSnapshot(Json& out) const;
     bool queryRenderSettings(Json& out) const;
@@ -228,6 +229,7 @@ private:
     bool m_pendingStopKeep = false;
     ScopedConnection m_playDocumentSubscription;
     BenchmarkRunner m_benchmark;
+    bool m_frameDeferred = false;
     String m_scriptReloadState = "idle";
     DynamicArray<ScriptDiagnostic> m_scriptDiagnostics;
 };

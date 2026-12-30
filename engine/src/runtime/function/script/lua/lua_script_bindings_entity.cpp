@@ -17,6 +17,11 @@ namespace dodoe {
             "isValid", [](const Entity& entity) {
                 return IsLuaEntityAlive(entity);
             },
+            "setActive", [](Entity entity, bool active) {
+                if (!IsLuaEntityAlive(entity)) return false;
+                entity.setActive(active);
+                return true;
+            },
             "getName", [](Entity entity) {
                 return IsLuaEntityAlive(entity) && entity.hasComponent<IDComponent>()
                     ? std::string(entity.name())

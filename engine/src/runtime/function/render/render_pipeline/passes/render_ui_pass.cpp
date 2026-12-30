@@ -227,6 +227,34 @@ namespace dodoe {
                     GfxRenderState render_state;
                     render_state.setDepthStencilState(depth_stencil).setRasterState(raster).setBlendState(blend);
 
+                    // Only the material changes between consecutive atlas batches.
+                    auto* set_cache = shared_service->getBindingResourceCache();
+                    if (!set_cache) return;
+                    const auto view_binding_set = command_list.createBindingSet(
+                        GfxLogicalBindingSetDesc().addItem(GfxLogicalBindingItem::ConstantBuffer(0, vp_buffer)),
+                        m_view_binding_layout);
+                    if (!view_binding_set) return;
+
+                    pipeline_desc
+                        .setVertexShader(shader_library->getUIVertexShader())
+                        .setPixelShader(shader_library->getUIPixelShaderArray())
+                        .setInputLayout(m_input_layout)
+                        .addBindingLayout(m_view_binding_layout)
+                        .addBindingLayout(m_material_binding_layout)
+                        .setPrimType(GfxPrimitiveType::TriangleList)
+                        .setRenderState(render_state);
+
+                    const auto pipeline = pipeline_cache->resolveGraphicsPipeline(
+                        pipeline_desc, ctx.getRenderTargetSignature(), command_list);
+                    if (!pipeline) return;
+
+                    DynamicArray<GfxVertexBindingDesc> vertex_buffers = {
+                        GfxVertexBindingDesc().setBuffer(quad_vertex_buffer).setSlot(0).setOffset(0),
+                        GfxVertexBindingDesc().setBuffer(instance_buffer).setSlot(1).setOffset(0)};
+
+                    const auto viewport_state = rendering_pipeline_utils::BuildViewportState(
+                        *ctx.getView(), ctx.getGfxContext()->getSwapchainExtent2D());
+                    DynamicArray<GfxBindingSetHandle> binding_sets = {view_binding_set, nullptr};
                     const Size_t total = sorted_instances.size();
                     Size_t start = 0;
                     while (start < total) {
@@ -242,44 +270,17 @@ namespace dodoe {
                             continue;
                         }
 
-                        auto* set_cache = shared_service->getBindingResourceCache();
-                        const GfxLogicalBindingSetDesc view_desc = GfxLogicalBindingSetDesc()
-                            .addItem(GfxLogicalBindingItem::ConstantBuffer(0, vp_buffer));
-                        auto view_binding_set = command_list.createBindingSet(view_desc, m_view_binding_layout);
                         const GfxLogicalBindingSetDesc material_desc = GfxLogicalBindingSetDesc()
                             .addItem(GfxLogicalBindingItem::Texture_SRV(2, tex_handle))
                             .addItem(GfxLogicalBindingItem::Sampler(1, GlobalSamplers::Screen()));
                         auto material_binding_set = set_cache->getOrCreate(command_list, material_desc, m_material_binding_layout);
 
-                        if (!view_binding_set || !material_binding_set) {
+                        if (!material_binding_set) {
                             start = end;
                             continue;
                         }
 
-                        GfxGraphicsPipelineDesc pipeline_desc;
-                        pipeline_desc
-                            .setVertexShader(shader_library->getUIVertexShader())
-                            .setPixelShader(shader_library->getUIPixelShaderArray())
-                            .setInputLayout(m_input_layout)
-                            .addBindingLayout(m_view_binding_layout)
-                            .addBindingLayout(m_material_binding_layout)
-                            .setPrimType(GfxPrimitiveType::TriangleList)
-                            .setRenderState(render_state);
-
-                        const auto pipeline = pipeline_cache->resolveGraphicsPipeline(
-                            pipeline_desc, ctx.getRenderTargetSignature(), command_list);
-                        if (!pipeline) {
-                            start = end;
-                            continue;
-                        }
-
-                        DynamicArray<GfxBindingSetHandle> binding_sets = {view_binding_set, material_binding_set};
-                        DynamicArray<GfxVertexBindingDesc> vertex_buffers = {
-                            GfxVertexBindingDesc().setBuffer(quad_vertex_buffer).setSlot(0).setOffset(0),
-                            GfxVertexBindingDesc().setBuffer(instance_buffer).setSlot(1).setOffset(0)};
-
-                        const auto viewport_state = rendering_pipeline_utils::BuildViewportState(
-                            *ctx.getView(), ctx.getGfxContext()->getSwapchainExtent2D());
+                        binding_sets[1] = material_binding_set;
                         command_list.setGraphicsState(
                             ctx.getFramebuffer(), pipeline, binding_sets,
                             viewport_state, vertex_buffers,

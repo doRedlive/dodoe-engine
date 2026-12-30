@@ -10,6 +10,8 @@
 
 namespace dodoe {
 
+    struct ImportSettings;
+
     struct ImportContext {
         const FileID& source_file;
         const String& source_path;
@@ -17,6 +19,7 @@ namespace dodoe {
         const UUID& source_guid;
         const Json& settings;
         const AssetMetaData* cached_meta;
+        const ImportSettings* import_settings{nullptr};
     };
 
     class AssetImporter {

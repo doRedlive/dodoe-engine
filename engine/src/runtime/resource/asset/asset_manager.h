@@ -8,7 +8,6 @@
 #include "asset_handle.h"
 #include "asset_database.h"
 #include "types/texture_asset.h"
-#include "types/sprite_asset.h"
 #include "types/mesh_asset.h"
 #include "types/material_asset.h"
 #include "types/anim2d_clip_asset.h"
@@ -25,6 +24,7 @@
 #include "runtime/resource/file/file_id.h"
 
 #include <atomic>
+#include <optional>
 #include <shared_mutex>
 
 namespace dodoe {
@@ -57,17 +57,21 @@ namespace dodoe {
         FsPath m_asset_dir;
         mutable std::shared_mutex m_mutex;
         std::atomic<bool> m_refresh_cancelled{false};
+        UnorderedSet<UUID> m_changed_sprite_atlases;
+        std::atomic<bool> m_has_sprite_changes{false};
 
         Bool initialize(const AssetManagerCreateInfo& info);
         void shutdown();
 
         [[nodiscard]] FsPath getFullPath(const String& asset_url) const;
+        [[nodiscard]] ObjectID resolveFileRef(const FileID& file_id, std::optional<UInt32> local_id) const;
 
         void importSourceFile(const FsPath& absolute_path, const String& source_path, const String& ext);
         static void EnsureBuiltinImporters();
         void registerTextAsset(const String& source_path, AssetType type);
         void unregisterAsset(const String& source_path);
-        void ensureAssetInstance(const String& source_path, const AssetMetaData& meta);
+        void ensureAssetInstance(const String& source_path, const AssetMetaData& meta,
+                                 const ImportSettings* settings = nullptr);
 
     public:
         [[nodiscard]] AssetDatabase* getDatabase() const { return m_database.get(); }
@@ -92,6 +96,8 @@ namespace dodoe {
 
         [[nodiscard]] ObjectID DODOE_API resolvePathToRef(const FileID& file_id) const;
         [[nodiscard]] ObjectID DODOE_API resolveSubObjectRef(const FileID& file_id, UInt32 local_id) const;
+        [[nodiscard]] bool hasSpriteChanges() const { return m_has_sprite_changes.load(std::memory_order_acquire); }
+        [[nodiscard]] UnorderedSet<UUID> takeChangedSpriteAtlases();
 
         [[nodiscard]] ObjectID DODOE_API ensureImported(const String& absolute_path);
         [[nodiscard]] ObjectID DODOE_API ensureTilesetImported(const String& absolute_path);

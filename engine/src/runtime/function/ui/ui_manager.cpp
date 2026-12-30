@@ -62,10 +62,19 @@ namespace dodoe {
         for (const auto& window : m_windows) {
             if (!window->root()->isVisible()) continue;
             m_render_batch->beginLayer();
-            window->root()->ensureLayout();
-            window->root()->onCollectRenderData(*m_render_batch);
+            {
+                DO_PROFILE_SCOPE_CATEGORY("UIManager::ensureLayout", "ui");
+                window->root()->ensureLayout();
+            }
+            {
+                DO_PROFILE_SCOPE_CATEGORY("UIManager::collectRenderData", "ui");
+                window->root()->onCollectRenderData(*m_render_batch);
+            }
         }
-        m_render_batch->submit();
+        {
+            DO_PROFILE_SCOPE_CATEGORY("UIManager::submit", "ui");
+            m_render_batch->submit();
+        }
     }
 
     Bool UIManager::processInput(const InputRawState& input) {

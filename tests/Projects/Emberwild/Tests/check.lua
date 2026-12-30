@@ -77,6 +77,7 @@ for name in data:gmatch('"m_name"%s*:%s*"(EW_[%w_]+)"') do
         getName=function() return name end,
         getTransform=function() return tf end,
         getComponent=function() return sr end,
+        setActive=function(self,active) self.active=active end,
         tf=tf, sr=sr, id=name
     }
 end
@@ -141,7 +142,43 @@ local function frame(key,x,y)
     mx,my=x or 800,y or 486
     game:onUpdate(1/60)
 end
+local function checkPools()
+    local used=0
+    for _,pool in pairs(game.view.pools) do
+        used=used+pool.used
+        for i,slot in ipairs(pool) do
+            assert(slot.object.active==(i<=pool.used),slot.object.id)
+        end
+    end
+    assert(used>0 and used<#objects)
+    return used
+end
+local function terrainContains(x,y)
+    local terrain=game.view.terrain
+    for i=1,terrain.groveCount do
+        local g=terrain.groves[i]
+        if g.x==x and g.y==y then return true end
+    end
+    return false
+end
 frame()
+local initial=checkPools()
+frame()
+assert(checkPools()==initial)
+assert(terrainContains(-1,4))
+assert(not C.build(game.state,0,{x=-1,y=4}))
+frame()
+assert(not terrainContains(-1,4))
+C.remove(game.state,game.state.buildings[1])
+frame()
+assert(terrainContains(-1,4))
+assert(terrainContains(3,1))
+game.state.player.x=1.5
+C.gather(game.state,{x=3,y=1})
+game.state.player.x=0
+frame()
+assert(not terrainContains(3,1))
+checkPools()
 manager.over=true
 manager.hud:onAction("Fire")
 frame("Click",885,486)
@@ -164,11 +201,13 @@ frame("Cancel")
 frame("Pause") assert(game.state.paused) frame("Pause")
 scroll=-8
 frame()
+assert(checkPools()>initial)
 scroll=0
 for i=1,100 do
     game.state.player={x=i*17-850,y=i*9-450}
     game.view.x,game.view.y=game.state.player.x,game.state.player.y
     frame()
+    checkPools()
 end
 manager.hud:onClose()
 assert(not game.hud)
@@ -177,6 +216,7 @@ local old=game.state.wood
 seconds=seconds+3600
 game:onStart()
 frame()
+checkPools()
 assert(math.floor(game.state.wood-old)==120 and #game.state.buildings==3)
 manager.hud:onClose()
 game:onFinalize()

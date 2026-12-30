@@ -83,6 +83,7 @@ Source/
   Editor.cs
   EditorNativeCalls.cs
   EditorUI.cs
+  SceneTools.cs
  GameObject/
   Behaviour.cs
   BehaviourSystem.cs
@@ -103,12 +104,12 @@ Source/
   PhysicsMaterial.cs
   PhysicsStructs.cs
  Plugin/
-  FlowerSea/FlowerSea.cs
   ModelImporter/ModelImporter.cs
   SceneSaver/SceneSaver.cs
   TiledImporter/
    TiledImporter.cs
    TiledMapData.cs
+ Plugins/Plugin.cs
  Render/
   SRP/
    CommandContexts.cs
@@ -149,6 +150,7 @@ Source/
   ScriptHub.Gc.cs
   ScriptHub.Lifecycle.cs
   ScriptHub.Native.cs
+  ScriptHub.Plugins.cs
   ScriptHub.Snapshot.cs
   ScriptHub.ToolActions.cs
   ScriptHub.Types.cs

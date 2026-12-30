@@ -72,7 +72,7 @@ namespace dodoe {
         WorldCommands m_command_buffer{};
         Bool m_task_graph_dirty{true};
 
-        UnorderedMap<Scene*, SceneRes> m_play_snapshots{};
+        UnorderedMap<Scene*, ScenePlaySnapshot> m_play_snapshots{};
 
         static Bool s_force_sequential;
 

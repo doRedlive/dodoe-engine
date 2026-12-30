@@ -7,7 +7,6 @@
 #include "runtime/core/utils/common.h"
 #include "runtime/function/world/entity.h"
 #include "runtime/function/world/scene.h"
-#include "runtime/resource/file/file_system.h"
 #include "runtime/function/render/material/material.h"
 #include "runtime/function/render/mesh_draw/mesh.h"
 #include "runtime/function/animation/animation.h"
@@ -24,7 +23,6 @@
 #include "runtime/function/render/render_service/shared_render_service.h"
 #include "runtime/core/context/system_context.h"
 #include "runtime/function/ui/ui_document.h"
-#include "runtime/resource/asset/importer/import_settings_io.h"
 #include "runtime/resource/asset/types/audio_clip_asset.h"
 #include "runtime/resource/asset/types/anim2d_clip_asset.h"
 #include "runtime/resource/asset/types/animator_controller_asset.h"
@@ -93,14 +91,30 @@ namespace dodoe {
     }
 
     void ResourceManager::processPendingResourceRequests() {
+        DO_PROFILE_SCOPE_CATEGORY("ResourceManager::processPendingResourceRequests", "resource");
         const Bool on_game_thread = std::this_thread::get_id() == m_game_thread_id;
         DO_ASSERT(on_game_thread, "Resource requests must be fulfilled on the GameThread");
         if (!on_game_thread) return;
+        if (m_asset_manager->hasSpriteChanges()) {
+            DO_PROFILE_SCOPE_CATEGORY("ResourceManager::refreshSpriteAtlases", "resource");
+            const auto changed = m_asset_manager->takeChangedSpriteAtlases();
+            // Render packets can still be reading UVs from existing sprite handles.
+            if (auto* render = GetRenderSystem()) render->waitForRenderIdle();
+            SpriteManager::RefreshAtlases(*m_asset_manager, changed);
+            // A path without an explicit slice may now point to a different first entry.
+            std::unique_lock lock(m_resource_mutex);
+            std::erase_if(m_loaded_paths, [&](const auto& item) {
+                const auto* object = item.second.get();
+                return object && object->getID().local_id != 0 && changed.contains(object->getID().asset_id);
+            });
+        }
         DynamicArray<ResourceRequest> requests;
         {
             std::unique_lock<std::shared_mutex> lock(m_resource_mutex);
             requests.swap(m_pending_requests);
         }
+        DO_PROFILE_COUNTER("Resource requests", requests.size());
+        if (requests.empty()) return;
         for (const auto& request : requests) {
             ObjectID id = request.id;
             if (request.by_path) {
@@ -136,6 +150,7 @@ namespace dodoe {
     }
 
     void ResourceManager::resolveRuntimeReferences(Registry& reg) {
+        DO_PROFILE_SCOPE_CATEGORY("ResourceManager::resolveRuntimeReferences", "resource");
         static const UnorderedMap<String, Bool (*)(void*)> reference_resolvers = {
             {"PPtr<AnimatorController>", &ResolvePPtrReference<AnimatorController>},
             {"PPtr<AudioClip>", &ResolvePPtrReference<AudioClip>},
@@ -158,9 +173,9 @@ namespace dodoe {
         if (!scene) {
             return;
         }
-        DynamicArray<Entity> entities = scene->getEntities();
         for (const ComponentDB::Entry& entry : ComponentDB::self().entries()) {
-            if (!entry.getPtr) {
+            auto* storage = reg.raw().storage(entry.type);
+            if (!entry.getPtr || !storage || storage->empty()) {
                 continue;
             }
             TypeMeta meta = TypeMeta::newMetaFromName(entry.name);
@@ -177,11 +192,12 @@ namespace dodoe {
                 if (resolver_it == reference_resolvers.end()) {
                     continue;
                 }
-                for (Entity entity : entities) {
-                    if (!entry.contains(entity)) {
+                DO_PROFILE_SCOPE_CATEGORY(entry.name.c_str(), "resource");
+                for (const auto handle : *storage) {
+                    if (handle == entt::tombstone || !reg.valid(handle)) {
                         continue;
                     }
-                    void* component = entry.get(entity);
+                    void* component = storage->value(handle);
                     if (!component) {
                         continue;
                     }
@@ -247,29 +263,14 @@ namespace dodoe {
     }
 
     Sprite* ResourceManager::loadSprite(const ObjectID& id) {
-        Asset* asset = m_asset_manager->findAsset(id.asset_id);
-        if (!asset || asset->getType() != AssetType::Texture) {
-            DO_WARN("ResourceManager: loadSprite texture asset not registered (asset_id={}, local_id={})",
+        DO_PROFILE_SCOPE_CATEGORY("ResourceManager::loadSprite", "resource");
+        const auto* texture = m_asset_manager->loadAssetSync<TextureAsset>(id.asset_id);
+        if (!texture) {
+            DO_WARN("ResourceManager: sprite texture not loadable (asset_id={}, local_id={})",
                 static_cast<UInt64>(id.asset_id), id.local_id);
             return nullptr;
         }
-
-        SpriteMeta sprite_meta{};
-        const FsPath meta_path = FileSystem::RelativeToAbsolute(asset->getSourcePath(), m_asset_manager->getAssetDir());
-        ImportSettings settings;
-        if (ImportSettingsIO::Load(meta_path, settings)) {
-            if (settings.settings.contains("pixelsPerUnit") && settings.settings["pixelsPerUnit"].is_number()) {
-                sprite_meta.ppu = settings.settings["pixelsPerUnit"].get<Float>();
-            }
-            const UInt32 wanted = id.local_id == 0u ? 1u : id.local_id;
-            for (const auto& sprite : settings.sprites) {
-                if (sprite.local_id == wanted) {
-                    sprite_meta = sprite;
-                    break;
-                }
-            }
-        }
-        return SpriteManager::Create(id, sprite_meta);
+        return SpriteManager::Create(id, texture->getSpriteIndex().lookup(id.local_id));
     }
 
     Material* ResourceManager::loadMaterial(const ObjectID& id) {

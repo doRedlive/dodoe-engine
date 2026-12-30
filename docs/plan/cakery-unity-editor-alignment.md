@@ -198,7 +198,7 @@ Cakery 已经不是“编辑器原型”，而是一个**骨架完整、垂直�
 | 粒子编辑 | Particle System 面板 + 曲线/渐变 + 预览 | **已支撑 CPU 路径**：`.dopfx` 强类型模型完整（`particle_effect_asset.h:25-181`、`particle_run_sys.cpp`） | **需要，P1** |
 | Prefab 编辑 | Prefab Mode + Override/Apply/Revert | 一半：`PrefabInstanceComponent.overrides` 字段级 diff 设计（[dodoe-prefab-system.md](dodoe-prefab-system.md)） | **需要，P1**（依赖多文档） |
 | UI 编辑 | UI Builder / Canvas | **仅骨架**：输入未接、文本未实现、无样式表/绑定（[runtime-ui-framework.md](runtime-ui-framework.md)） | **需要但先补运行时**，编辑器 P2 |
-| Sprite 切片/图集/九宫格 | Sprite Editor + Sprite Atlas | `SpriteAsset` 有 slice/pivot/PPU 字段但渲染未用；无图集打包 | **切片/Pivot 需要 P1 轻量；图集 P2；2D 骨骼不做** |
+| Sprite 切片/图集/九宫格 | Sprite Editor + Sprite Atlas | `TextureAsset` 持有切片索引，精灵共享纹理，尚无图集打包 | **切片/Pivot 需要 P1 轻量，图集 P2，2D 骨骼不做** |
 | Tilemap 进阶 | Rule Tile/动画瓦片/Tilemap Collider | 无碰撞/动画/规则瓦片 | **暂缓**（编辑器侧已闭环，等运行时） |
 | 音频编辑 | Audio Mixer + 波形/试听 | 仅 Source/Listener + master volume，无总线（`audio_system.h:20`） | **只做 Source 试听/波形预览；Mixer 不做** |
 | 物理可视化/专用检视 | Physics Debugger、物理材质 | 2D/3D 物理已具备；3D 有 `setDebugDraw`，2D 无调试入口；Joint2D 未注册进 `ComponentDB` | **做碰撞体线框 + 专用检视，P1**；物理材质/3D 关节不做 |
@@ -250,7 +250,7 @@ Cakery 已经不是“编辑器原型”，而是一个**骨架完整、垂直�
 
 ### Sprite 与 Tilemap
 
-- **Sprite**：运行时 `SpriteAsset` 有 `pixelsPerUnit/pivot/slice`，但渲染只用 UV 子矩形、九宫格未消费、无图集打包。先做 **Sprite 导入设置专用 UI**（切片/Pivot/PPU/预览）+ 九宫格（运行时补消费）；Sprite Atlas 打包与 2D 骨骼**不做**（除非项目需要）。
+- **Sprite** 的切片、Pivot 和 PPU 由 `TextureAsset` 的切片索引提供。先做 **Sprite 导入设置专用 UI**（切片/Pivot/PPU/预览），并补齐运行时九宫格渲染。仅在项目需要时考虑图集打包和 2D 骨骼。
 - **Tilemap**：编辑器已是最成熟内容工具；规则瓦片/动画瓦片/瓦片碰撞卡在运行时，**先不做**。
 
 ### 音频与物理

@@ -3,11 +3,51 @@
 #include "runtime/function/render/texture/mip_chain.h"
 #include "runtime/core/utils/uuid.h"
 #include "runtime/resource/parser/texture_cooked_payload.h"
+#include "runtime/resource/asset/types/texture_sprite_index.h"
 
 #include <cstring>
 #include <fstream>
 
 namespace dodoe {
+
+    TEST(TextureSpriteIndex, PreservesFileOrderAndExplicitSubObjectIds) {
+        SpriteMeta first;
+        first.local_id = 42;
+        first.ppu = 32.0f;
+        first.pivot_x = 0.25f;
+        first.slice_right = 64.0f;
+        SpriteMeta one;
+        one.local_id = 1;
+        one.ppu = 16.0f;
+        SpriteMeta duplicate = first;
+        duplicate.ppu = 99.0f;
+
+        TextureSpriteIndex index;
+        index.rebuild({first, one, duplicate}, 8.0f);
+        EXPECT_EQ(index.resolveLocalId(0), 42u);
+        EXPECT_EQ(index.resolveLocalId(900), 42u);
+        EXPECT_EQ(index.resolveLocalId(1), 1u);
+        EXPECT_EQ(index.lookup(42), first);
+        EXPECT_EQ(index.lookup(0), one);
+        EXPECT_FLOAT_EQ(index.lookup(900).ppu, 8.0f);
+    }
+
+    TEST(TextureSpriteIndex, ReimportReplacesRemovedSlicesAndDefaults) {
+        SpriteMeta original;
+        original.local_id = 7;
+        TextureSpriteIndex index;
+        index.rebuild({original}, 4.0f);
+        const auto previous = index;
+        original.slice_top = 24.0f;
+        index.rebuild({original}, 4.0f);
+        EXPECT_NE(index, previous);
+        EXPECT_FLOAT_EQ(index.lookup(7).slice_top, 24.0f);
+
+        index.rebuild({}, 12.0f);
+        EXPECT_EQ(index.resolveLocalId(7), 0u);
+        EXPECT_EQ(index.lookup(7).local_id, 0u);
+        EXPECT_FLOAT_EQ(index.lookup(7).ppu, 12.0f);
+    }
 
     TEST(TextureMipChain, GeneratesExpectedRgba8MipSizes) {
         DynamicArray<UByte> pixels(4u * 4u * 4u, 128u);

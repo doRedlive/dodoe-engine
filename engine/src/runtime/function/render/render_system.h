@@ -4,6 +4,8 @@
 
 #include "dopch.h"
 
+#include <future>
+
 #include "render_command.h"
 #include "render_settings.h"
 #include "runtime/function/graphics/gfx_context.h"
@@ -50,7 +52,8 @@ namespace dodoe {
         GfxTimerQuery m_gpu_frame_queries[2]{};
         UInt32 m_gpu_frame_query_slot{0};
         Float m_last_gpu_frame_ms{0.0f};
-        Bool m_gpu_frame_ms_valid{false};
+        Bool m_gpu_query_pending{false};
+        std::future<Float> m_gpu_readback;
         struct RetiredCommandList {
             DrawCommandList commands{};
             GfxEventQueryHandle completion{};
@@ -95,6 +98,7 @@ namespace dodoe {
         FrameContext beginFrameSubmission(UInt32 image_index, Bool defer_uploads);
         void flushSceneUpdates(RenderScene& scene, FrameContext& frame_ctx);
         void renderViews(RenderFramePacket& packet, RenderScene& scene, FrameContext& frame_ctx);
+        cutie::ITimerQuery* prepareGpuTimer(const GfxDeviceHandle& device);
         void submitFrameCommands(FrameContext& frame_ctx, Bool defer_uploads);
         void presentFrame(FrameContext& frame_ctx);
         void recordFrameTelemetry(const FrameContext& frame_ctx, const FrameCommand& frame, UInt64 frame_start_us);

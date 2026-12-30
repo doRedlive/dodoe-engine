@@ -16,7 +16,8 @@ namespace dodoe {
         }
 
         void MarkRecovered(const void* key) {
-            FailedReports().erase(key);
+            auto& failed = FailedReports();
+            if (!failed.empty()) failed.erase(key);
         }
 
         Bool RealizeTexture(const GfxResourceRealizeEntry& entry, GfxDeviceHandle device) {
@@ -150,40 +151,57 @@ namespace dodoe {
             return false;
         }
 
+        const auto& plan = commands.getRealizePlan();
+        if (plan.empty()) return true;
         UnorderedSet<const void*> visited;
         Bool ready = true;
+        // Ready resources need neither a temporary entry nor a node in the visited set.
+        auto needs_realization = [&](const auto& handle) {
+            if (!handle) return false;
+            if (handle->isGpuReady()) {
+                MarkRecovered(handle.get());
+                return false;
+            }
+            return visited.insert(handle.get()).second;
+        };
         auto texture = [&](const GfxTextureHandle& handle) {
-            if (!handle || !visited.insert(handle.get()).second) return;
+            if (!needs_realization(handle)) return;
             GfxResourceRealizeEntry entry{};
             entry.texture = handle;
             ready = RealizeTexture(entry, device) && ready;
         };
         auto buffer = [&](const GfxBufferHandle& handle) {
-            if (!handle || !visited.insert(handle.get()).second) return;
+            if (!needs_realization(handle)) return;
             GfxResourceRealizeEntry entry{};
             entry.buffer = handle;
             ready = RealizeBuffer(entry, device) && ready;
         };
-        for (const auto& entry : commands.getRealizePlan()) {
-            texture(entry.texture);
-            buffer(entry.buffer);
-            if (entry.descriptor_write) texture(entry.descriptor_write->texture);
-            if (entry.framebuffer) {
-                const auto& desc = entry.framebuffer->getDesc();
-                for (const auto& color : desc.colors()) texture(color);
-                texture(desc.depth());
-            }
-            if (entry.binding_set) {
-                for (const auto& item : entry.binding_set->getLogicalDesc().bindings) {
-                    texture(item.texture);
-                    buffer(item.buffer);
+        {
+            DO_PROFILE_SCOPE_CATEGORY("SubmissionExecutor::prepareDependencies", "resource");
+            for (const auto& entry : plan) {
+                if (entry.binding_set && entry.binding_set->isGpuReady()) continue;
+                if (entry.framebuffer && entry.framebuffer->isGpuReady()) continue;
+                texture(entry.texture);
+                buffer(entry.buffer);
+                if (entry.descriptor_write) texture(entry.descriptor_write->texture);
+                if (entry.framebuffer) {
+                    const auto& desc = entry.framebuffer->getDesc();
+                    for (const auto& color : desc.colors()) texture(color);
+                    texture(desc.depth());
+                }
+                if (entry.binding_set) {
+                    for (const auto& item : entry.binding_set->getLogicalDesc().bindings) {
+                        texture(item.texture);
+                        buffer(item.buffer);
+                    }
                 }
             }
         }
         if (!ready) return false;
 
         // All buffer/texture dependencies exist before dependent objects are created.
-        for (const auto& entry : commands.getRealizePlan()) {
+        DO_PROFILE_SCOPE_CATEGORY("SubmissionExecutor::prepareObjects", "resource");
+        for (const auto& entry : plan) {
             switch (entry.kind) {
                 case GfxResourceRealizeEntry::Kind::Framebuffer:
                     ready = RealizeFramebuffer(entry, device) && ready;

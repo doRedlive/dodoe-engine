@@ -2,11 +2,13 @@
 
 #include "scene_asset.h"
 
+#include "runtime/core/debug/instrumentor.h"
 #include "runtime/core/meta/serializer/serializer.h"
 
 namespace dodoe {
 
     Bool SceneAsset::loadFromSource(const String& absolute_source_path) {
+        DO_PROFILE_SCOPE_CATEGORY("SceneAsset::loadFromSource", "resource");
         std::ifstream file(absolute_source_path.c_str());
         if (!file.is_open()) {
             return false;
@@ -17,12 +19,16 @@ namespace dodoe {
 
         Json json;
         try {
-            json = Json::parse(buffer.str());
+            DO_PROFILE_SCOPE_CATEGORY("SceneAsset::parseJson", "resource");
+            json = Json::parse(buffer.view());
         } catch (const Json::exception&) {
             return false;
         }
 
-        Serializer::read(json, m_scene_res);
+        {
+            DO_PROFILE_SCOPE_CATEGORY("SceneAsset::readSceneRes", "resource");
+            Serializer::read(json, m_scene_res);
+        }
         m_meta.source_path = absolute_source_path;
         return true;
     }

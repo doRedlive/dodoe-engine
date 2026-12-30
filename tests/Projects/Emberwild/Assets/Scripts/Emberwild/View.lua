@@ -7,27 +7,40 @@ local X,Y=34,26.18
 V.tileWidth,V.tileHeight=X,Y
 local function v3(x,y,z) return Vector3.new(x,y,z) end
 local function hide(slot)
-    slot.tf.position=v3(100000,100000,0)
-    slot.x=nil
+    if slot.object.setActive then
+        slot.object:setActive(false)
+    else
+        -- Older hosts only support moving unused sprites out of the view.
+        slot.tf=slot.tf or slot.object:getTransform()
+        slot.tf.position=v3(100000,100000,0)
+        slot.x=nil
+    end
+    slot.active=false
 end
 
 function V.new(scene)
     local camera=assert(scene:findEntityByTag("PrimaryCamera"))
     local self=setmetatable({
         camera=camera:getComponent(dodoe.components.CameraComponent),
-        tf=camera:getTransform(), window=dodoe.getWindow(), pools={}, zoom=1
+        tf=camera:getTransform(), window=dodoe.getWindow(), pools={}, zoom=1,
+        terrain={groves={},rivers={}}, terrainPools={}
     },V)
     for _,object in ipairs(scene:getEntities()) do
         local name=object:getName():match("^EW_(%w+)_")
         if name and sizes[name] then
             local pool=self.pools[name] or {used=0}
             self.pools[name]=pool
-            local slot={tf=object:getTransform(),sr=object:getComponent(dodoe.components.SpriteRendererComponent)}
+            local slot={object=object}
             hide(slot)
             pool[#pool+1]=slot
         end
     end
     for name in pairs(sizes) do assert(self.pools[name],"Missing sprite pool "..name) end
+    for name,pool in pairs(self.pools) do
+        if name=="ground0" or name:match("^grove") then
+            self.terrainPools[#self.terrainPools+1]=pool
+        end
+    end
     return self
 end
 
@@ -42,8 +55,12 @@ function V:follow(player,dt,scroll)
     local k=1-math.exp(-12*dt)
     self.x=self.x and self.x+(player.x-self.x)*k or player.x
     self.y=self.y and self.y+(player.y-self.y)*k or player.y
-    self.camera.zoom=z
-    self.tf.position=v3(self.x*X,-self.y*Y+2*self.halfY*.04,0)
+    if self.cameraZoom~=z then self.camera.zoom=z self.cameraZoom=z end
+    local x,y=self.x*X,-self.y*Y+2*self.halfY*.04
+    if self.cameraX~=x or self.cameraY~=y then
+        self.tf.position=v3(x,y,0)
+        self.cameraX,self.cameraY=x,y
+    end
 end
 
 function V:tile(mx,my)
@@ -61,6 +78,12 @@ function V:draw(name,x,y,w,h,layer,order,r,g,b,a,flip,angle)
         return
     end
     pool.used=pool.used+1
+    if not slot.active then
+        if slot.object.setActive then slot.object:setActive(true) end
+        slot.tf=slot.tf or slot.object:getTransform()
+        slot.sr=slot.sr or slot.object:getComponent(dodoe.components.SpriteRendererComponent)
+        slot.active=true
+    end
     local dims=sizes[name]
     w=w or h*dims[1]/dims[2]
     local tf,sr=slot.tf,slot.sr
@@ -72,14 +95,11 @@ function V:draw(name,x,y,w,h,layer,order,r,g,b,a,flip,angle)
     if slot.order~=order then sr.order_in_layer=order slot.order=order end
     flip=flip or false
     r,g,b,a=r or 1,g or 1,b or 1,a or 1
-    if slot.r~=r or slot.g~=g or slot.b~=b or slot.a~=a or slot.flip~=flip then
+    if slot.r~=r or slot.g~=g or slot.b~=b or slot.a~=a then
         sr.color=Color.new(r,g,b,a)
-        sr.flip=flip
-        -- Only depth, sorting and transform changes currently trigger a resubmit.
-        slot.pulse=not slot.pulse
-        sr.depth=slot.pulse and .00001 or 0
-        slot.r,slot.g,slot.b,slot.a,slot.flip=r,g,b,a,flip
+        slot.r,slot.g,slot.b,slot.a=r,g,b,a
     end
+    if slot.flip~=flip then sr.flip=flip slot.flip=flip end
 end
 
 local heights={ [0]=3.1,2.52,2.46,.81,.88,.67,.49,.4,.91 }
@@ -95,9 +115,9 @@ local function edge(s,x,y,d)
     elseif L.at(s,x-d,y)==-2 then return -d end
     return 0
 end
-function V:river(s,left,right,y,light)
-    local a,b=edge(s,left,y-1,-1),edge(s,right,y-1,1)
-    local c,d=edge(s,left,y+1,-1),edge(s,right,y+1,1)
+function V:river(s,river,light)
+    local left,right,y=river.left,river.right,river.y
+    local a,b,c,d=river.a,river.b,river.c,river.d
     local strips=(a==0 and b==0 and c==0 and d==0) and 1 or 4
     for j=1,strips do
         local f=(j-.5)/strips-.5
@@ -109,12 +129,12 @@ function V:river(s,left,right,y,light)
     self:draw("marks0",((left+right)*.5+.27*wave)*X,-y*Y,12+6*wave,.7,-3,0,.6,.78,.81,.45)
 end
 
-function V:background(s,light)
-    local x0,x1=math.floor(self.x-self.halfX/X),math.ceil(self.x+self.halfX/X)
-    local y0,y1=math.floor(self.y-self.halfY/Y-1),math.ceil(self.y+self.halfY/Y+1)
-    for j=y0//12,y1//12 do for i=x0//12,x1//12 do
-        self:draw("ground0",(i*12+6)*X,-(j*12+6)*Y,12*X+.12,12*Y+.12,-5,0,.77*light,.84*light,.86*light)
-    end end
+-- Terrain geometry only changes at tile boundaries or when the player edits the land.
+-- Reuse records as the camera moves to avoid allocating a table per tile per frame.
+local function rebuildTerrain(cache,s,x0,x1,y0,y1)
+    cache.x0,cache.x1,cache.y0,cache.y1=x0,x1,y0,y1
+    cache.revision=s.terrainRevision
+    cache.groveCount,cache.riverCount=0,0
     local built={}
     for _,b in ipairs(s.buildings) do built[L.key(b.x,b.y)]=true end
     for y=y0,y1+4 do
@@ -123,24 +143,65 @@ function V:background(s,light)
             local id=L.at(s,x,y)
             if id==-2 and not run then run=x end
             if run and (id~=-2 or x==x1+3) then
-                self:river(s,run,x-1,y,light)
+                cache.riverCount=cache.riverCount+1
+                local river=cache.rivers[cache.riverCount] or {}
+                river.left,river.right,river.y=run,x-1,y
+                river.a,river.b=edge(s,run,y-1,-1),edge(s,x-1,y-1,1)
+                river.c,river.d=edge(s,run,y+1,-1),edge(s,x-1,y+1,1)
+                cache.rivers[cache.riverCount]=river
                 run=nil
             end
             if id>=0 and not built[L.key(x,y)] then
+                cache.groveCount=cache.groveCount+1
+                local g=cache.groves[cache.groveCount] or {}
                 local f=L.rand(x,y,42)
-                local h=heights[id]*X*(.84+f*.27)
-                local alpha=1
-                if id<3 then
-                    if obscures(x,y,h,s.player) then alpha=.3 end
-                    for _,b in ipairs(s.buildings) do if obscures(x,y,h,b) then alpha=.3 end end
-                    if s.wave then
-                        for _,e in ipairs(s.wave.pack) do if obscures(x,y,h,e) then alpha=.3 break end end
+                g.x,g.y,g.h=x,y,heights[id]*X*(.84+f*.27)
+                g.name,g.flip,g.tree,g.alpha="grove"..id,f<.5,id<3,1
+                if g.tree then
+                    for _,b in ipairs(s.buildings) do
+                        if obscures(x,y,g.h,b) then g.alpha=.3 break end
                     end
                 end
-                local l=light+(1-light)*math.max(0,1-L.dist(s.player,{x=x,y=y})*.32)
-                self:draw("grove"..id,x*X,-y*Y+h/2,nil,h,0,(y-math.floor(self.y))*100,l,l,l,alpha,f<.5)
+                cache.groves[cache.groveCount]=g
             end
         end
+    end
+end
+
+function V:background(s,light)
+    local x0,x1=math.floor(self.x-self.halfX/X),math.ceil(self.x+self.halfX/X)
+    local y0,y1=math.floor(self.y-self.halfY/Y-1),math.ceil(self.y+self.halfY/Y+1)
+    local cache=self.terrain
+    local rebuild=cache.x0~=x0 or cache.x1~=x1 or cache.y0~=y0 or cache.y1~=y1
+        or cache.revision~=s.terrainRevision
+    if rebuild then rebuildTerrain(cache,s,x0,x1,y0,y1) end
+    for i=1,cache.riverCount do
+        self:river(s,cache.rivers[i],light)
+    end
+    local row=math.floor(self.y)
+    if not rebuild and not s.wave and not cache.wave and cache.light==light
+        and cache.row==row and cache.px==s.player.x and cache.py==s.player.y then
+        -- Only these pools are exclusive to the static part of the background.
+        for _,pool in ipairs(self.terrainPools) do pool.used=pool.last end
+        return
+    end
+    cache.light,cache.row,cache.px,cache.py,cache.wave=light,row,s.player.x,s.player.y,not not s.wave
+    for j=y0//12,y1//12 do for i=x0//12,x1//12 do
+        self:draw("ground0",(i*12+6)*X,-(j*12+6)*Y,12*X+.12,12*Y+.12,-5,0,.77*light,.84*light,.86*light)
+    end end
+    for i=1,cache.groveCount do
+        local g=cache.groves[i]
+        local alpha=g.alpha
+        if g.tree then
+            if obscures(g.x,g.y,g.h,s.player) then alpha=.3 end
+            if s.wave and alpha==1 then
+                for _,e in ipairs(s.wave.pack) do
+                    if obscures(g.x,g.y,g.h,e) then alpha=.3 break end
+                end
+            end
+        end
+        local l=light+(1-light)*math.max(0,1-L.dist(s.player,g)*.32)
+        self:draw(g.name,g.x*X,-g.y*Y+g.h/2,nil,g.h,0,(g.y-row)*100,l,l,l,alpha,g.flip)
     end
 end
 function V:actor(name,p,height,flip,light,offset,bob)
@@ -156,7 +217,11 @@ function V:render(s,ui)
     for _,pool in pairs(self.pools) do pool.last=pool.used pool.used=0 end
     local t=s.clock
     local light=math.floor(64*(.72+.26*math.sin((t+30)*math.pi/90)))/64
-    self:background(s,light)
+    if dodoe.profileScope then
+        dodoe.profileScope("Emberwild::background",self.background,self,s,light)
+    else
+        self:background(s,light)
+    end
     for _,b in ipairs(s.buildings) do
         self:actor("camp"..b.type,b,structures[b.type],false,b.type==1 and light or 1,2)
         if b.type==0 then

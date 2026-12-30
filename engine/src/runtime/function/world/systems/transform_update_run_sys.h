@@ -18,7 +18,7 @@ namespace dodoe {
         static constexpr Size_t kMaxHierarchyDepth = 256;
 
         UInt32 m_world_revision{0};
-        UInt32 m_debug_frame{0};
+        Size_t m_validation_cursor{0};
         bool m_initialized{false};
 
         void updateRoot(Registry& reg, Entity root);

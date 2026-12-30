@@ -50,7 +50,10 @@ namespace dodoe {
             task();
             return true;
         }
-        m_cv.wait(lock, [this] { return !m_running || m_in_flight_frames < kMaxFramesInFlight; });
+        if (m_running && m_in_flight_frames >= kMaxFramesInFlight) {
+            DO_PROFILE_SCOPE_CATEGORY("RenderThread::waitForFrameSlot", "synchronization");
+            m_cv.wait(lock, [this] { return !m_running || m_in_flight_frames < kMaxFramesInFlight; });
+        }
         if (!m_running) return false;
         m_frames.push_back(std::move(task));
         ++m_in_flight_frames;

@@ -19,6 +19,7 @@ namespace dodoe {
         Float m_uv_max_x{1.0f};
         Float m_uv_max_y{1.0f};
         Float m_pixels_per_unit{kDefaultPixelsPerUnit};
+        Vector2f m_pivot{0.5f, 0.5f};
 
     public:
         Sprite() = default;
@@ -33,6 +34,7 @@ namespace dodoe {
             m_uv_max_x = max_x; m_uv_max_y = max_y;
         }
         void setPixelsPerUnit(Float pixels_per_unit) { m_pixels_per_unit = pixels_per_unit; }
+        void setPivot(const Vector2f& pivot) { m_pivot = pivot; }
 
         [[nodiscard]] const ObjectHandle& getTexture() const { return m_texture; }
         [[nodiscard]] Float getUVMinX() const { return m_uv_min_x; }
@@ -40,6 +42,7 @@ namespace dodoe {
         [[nodiscard]] Float getUVMaxX() const { return m_uv_max_x; }
         [[nodiscard]] Float getUVMaxY() const { return m_uv_max_y; }
         [[nodiscard]] Float getPixelsPerUnit() const { return m_pixels_per_unit; }
+        [[nodiscard]] const Vector2f& getPivot() const { return m_pivot; }
         [[nodiscard]] Vector2f getNaturalSize() const {
             const auto* texture = m_texture.getAs<Texture2D>();
             if (!texture || texture->getWidth() <= 0 || texture->getHeight() <= 0) {

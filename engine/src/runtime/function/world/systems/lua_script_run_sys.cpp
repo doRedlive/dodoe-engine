@@ -82,12 +82,14 @@ namespace dodoe {
 
     void LuaScriptRunSystem::update(Registry& registry, float dt) {
 #if defined(DODOE_LUA_ENABLED)
+        DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::update", "lua");
         if (initializeLua()) {
             m_reload_poll_elapsed += std::max(0.0f, dt);
             const bool poll_file_changes = m_reload_poll_elapsed >= 0.5f;
             if (poll_file_changes) m_reload_poll_elapsed = 0.0f;
             synchronizeRegistry(registry, poll_file_changes);
             if (GetUIManager()) {
+                DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::dispatchSceneUI", "lua");
                 LuaScriptBindings::CallbackScope scope(m_bindings, m_scene_ui[&registry]);
                 m_bindings.dispatchWindows(dt);
                 m_bindings.dispatchButtonClicks();
@@ -135,6 +137,7 @@ namespace dodoe {
     }
 
     LuaScriptFileSignature LuaScriptRunSystem::getFileSignature(const FsPath& path) {
+        DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::getFileSignature", "lua");
         LuaScriptFileSignature signature{};
         std::error_code error;
         if (!std::filesystem::is_regular_file(path, error) || error) return signature;
@@ -170,6 +173,7 @@ namespace dodoe {
 
     void LuaScriptRunSystem::synchronizeRegistry(Registry& registry, bool poll_file_changes) {
 #if defined(DODOE_LUA_ENABLED)
+        DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::synchronizeRegistry", "lua");
         World* world = GetWorld();
         for (auto instance = m_instances.begin(); instance != m_instances.end();) {
             if (!world || !world->containsScene(instance->entity.getScene())) {
@@ -337,6 +341,7 @@ namespace dodoe {
 
     void LuaScriptRunSystem::startScripts(Registry& registry) {
 #if defined(DODOE_LUA_ENABLED)
+        DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::startScripts", "lua");
         Scene* scene = registry.scene_context;
         if (!scene) return;
         for (LuaScriptInstanceState& instance : m_instances) {
@@ -352,6 +357,7 @@ namespace dodoe {
 
     void LuaScriptRunSystem::updateScripts(Registry& registry, float dt) {
 #if defined(DODOE_LUA_ENABLED)
+        DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::updateScripts", "lua");
         Scene* scene = registry.scene_context;
         if (!scene) return;
         for (LuaScriptInstanceState& instance : m_instances) {
@@ -380,6 +386,7 @@ namespace dodoe {
             (!finalizing && !scene->registry().valid(instance.entity.handle()))) return;
 
         if (String(callback_name) == "onUpdate") {
+            DO_PROFILE_SCOPE_CATEGORY("LuaScriptRunSystem::dispatchInstanceUI", "lua");
             m_bindings.dispatchWindows(dt);
             m_bindings.dispatchButtonClicks();
         }

@@ -5,7 +5,7 @@ Object / Asset / C# 桥接体系收敛整改方案
 1. 结论与目标
 当前工程同时存在两条彼此绕开的资源路径：
 1. Object -> InstanceID -> C# Object wrapper：已经用于 Texture2D、Sprite 和 PPtr<T>。
-2. Asset / AssetManager / AssetHandle<T>：负责资产扫描、导入元数据、依赖和 TextureAsset、SpriteAsset、MeshAsset 等资产记录。
+2. Asset / AssetManager / AssetHandle<T> 负责资产扫描、导入元数据、依赖和 TextureAsset、MeshAsset 等资产记录。
 两者目前没有形成所有权和加载关系。C# Resources.Load<T> 直接调用 TextureManager / SpriteLoader，绕过 AssetManager；因此导入设置、稳定资产身份、热重载和更多资产类型都无法自然进入 C# 的 Object 引用体系。
 整改目标是保留 Object，但将其严格定位为 native 拥有、已加载、可被 C# 引用的运行时对象；Asset 则保持为 磁盘资产及其导入元数据的唯一真相来源。
 源文件 / .meta / 导入设置
@@ -39,7 +39,7 @@ Object 引用
 PPtr<T> 序列化 ObjectID（兼容旧 FileID/path 格式）；内存中仍保存 ObjectID 与可选 InstanceID。
 get() 只查对象表，不触发加载；部分 run_system 仍自行 loadObject，且此前存在把解析结果回写组件 PPtr 的分散逻辑。目标是 PPtr 只作为持久引用/解析输入，系统消费独立的运行时 ObjectHandle。
 Asset 系统
-Asset 与 TextureAsset、SpriteAsset 等不继承 Object
+Asset 与 TextureAsset、MeshAsset 等不继承 Object
 合理的层次，但尚未产出或管理对应 Object；TextureAsset::m_gpu_texture 当前没有赋值点。
 组件桥接
 生成器可把 PPtr<T> 字段转换成 C# Object wrapper
@@ -52,7 +52,7 @@ Asset 与 TextureAsset、SpriteAsset 等不继承 Object
 Texture2D、TextureCubemap、Sprite、Mesh、Material、Shader、AnimationClip、AudioClip
 native 独立实例，可共享、缓存、被 C# 和组件引用
 是
-TextureAsset、SpriteAsset、MeshAsset 等
+TextureAsset、MeshAsset 等
 磁盘资产记录、导入数据、依赖和 stable AssetId
 否
 Entity、GameObject、Component
@@ -89,7 +89,7 @@ TObject* AssetManager::loadRuntimeObjectByPath(const String& path);
 - 检查 Asset 类型与 TObject 的匹配；不匹配时返回明确错误，不能 static_cast 后继续运行。
 - 同一 (AssetId, RuntimeObjectType, subObjectId) 在一个运行时只创建一个 cached Object。
 - TextureAsset 加载时读取导入设置、创建并登记 Texture2D，并将 m_gpu_texture 设为该对象。
-- SpriteAsset 加载时解析其源 TextureAsset，创建/获取 Sprite；像素密度、pivot、slice 从 SpriteAsset 而非 SpriteLoader 的硬编码默认值生成。
+- Sprite 是纹理的子资源。TextureAsset 持有 TextureSpriteIndex，按 local_id 提供像素密度、pivot 和切片范围。SpriteManager 按需创建 Sprite，同一纹理的切片共享 Texture2D。
 - Resources.Load<T> 只能调用这条路径；不再直接绕过 AssetManager 调 Texture2D::Load 或 SpriteLoader::Load。
 TextureManager 可继续负责 GPU 资源创建和缓存，但它不再以原始路径作为对外资产加载 API；其输入应来自 AssetManager 已解析的资产身份和导入数据。
 4.2 PPtr
@@ -190,7 +190,7 @@ Phase 1：稳定资产身份
 - Serializer 同时支持旧 FileID 格式和新 AssetId 格式。
 完成条件： 移动纹理文件后，引用它的场景无需手工修复且可加载。
 Phase 2：AssetManager 产出运行时 Object
-- 先落地 TextureAsset → Texture2D 和 SpriteAsset → Sprite。
+- 先落地 TextureAsset → Texture2D 和 TextureAsset 的切片 → Sprite。
 - 将 TextureManager / SpriteLoader 的对外入口改为接收资产解析结果；旧 path API 标记 deprecated，仅为兼容层服务。
 - 修复 TextureAsset::m_gpu_texture 未赋值的问题。
 完成条件： C++、C#、场景加载三条路径加载同一资源时拿到同一个 native InstanceID。
@@ -250,7 +250,7 @@ runtime/function/world/systems/sprite_renderer_system.cpp
 10. 推荐的第一批提交顺序
 1. 补测试和加载/引用日志。
 2. 引入稳定 AssetId 与旧序列化兼容读取。
-3. 让 TextureAsset、SpriteAsset 生成并缓存对应 runtime Object。
+3. 由 TextureManager 和 SpriteManager 分别创建和缓存纹理及其切片对应的运行时对象。
 4. 将 C# Resources.Load 切至 AssetManager。
 5. 为已实现的 ObjectHandle 控制块补失效/拷贝测试；C# cache 失效与 native destroy 通知单独排期。
 6. 建立 RuntimeReferenceResolver，先迁一个 system，让 run_system 消费 ObjectHandle 且不再加载/回写 PPtr。
