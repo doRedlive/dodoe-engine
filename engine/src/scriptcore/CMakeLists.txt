@@ -66,22 +66,25 @@ add_custom_command(
     COMMENT "Copy GreenCake.runtimeconfig.json -> DodoeRuntime.runtimeconfig.json"
 )
 
-set(FLOWER_SEA_DIR ${ENGINE_ROOT_DIR}/Plugins/FlowerSea)
-set(FLOWER_SEA_PACKAGE ${TARGET_COPY_DIR}/engine/Plugins/FlowerSea)
+set(TILED_IMPORTER_DIR ${CS_PROJECT_DIR}/Plugins/TiledImporter)
+set(TILED_IMPORTER_PACKAGE ${TARGET_COPY_DIR}/engine/Plugins/TiledImporter)
 add_custom_command(
-    OUTPUT ${FLOWER_SEA_PACKAGE}/Editor/FlowerSea.dll ${FLOWER_SEA_PACKAGE}/plugin.json
-    DEPENDS ${CS_OUTPUT_DLL} ${FLOWER_SEA_DIR}/plugin.json
-            ${FLOWER_SEA_DIR}/FlowerSea.csproj ${FLOWER_SEA_DIR}/Source/FlowerSea.cs
-    COMMAND ${CMAKE_COMMAND} -E make_directory ${FLOWER_SEA_PACKAGE}/Editor
-    COMMAND ${DOTNET_EXECUTABLE} build ${FLOWER_SEA_DIR}/FlowerSea.csproj
-            -c ${DOTNET_CONFIG} --no-self-contained -o ${FLOWER_SEA_PACKAGE}/Editor
+    OUTPUT ${TILED_IMPORTER_PACKAGE}/Editor/TiledImporter.dll ${TILED_IMPORTER_PACKAGE}/plugin.json
+    DEPENDS ${CS_OUTPUT_DLL} ${TILED_IMPORTER_DIR}/plugin.json
+            ${TILED_IMPORTER_DIR}/TiledImporter.csproj
+            ${TILED_IMPORTER_DIR}/Source/TiledImporter.cs
+            ${TILED_IMPORTER_DIR}/Source/TiledPrefabConverter.cs
+            ${TILED_IMPORTER_DIR}/Source/TiledMapData.cs
+    COMMAND ${CMAKE_COMMAND} -E make_directory ${TILED_IMPORTER_PACKAGE}/Editor
+    COMMAND ${DOTNET_EXECUTABLE} build ${TILED_IMPORTER_DIR}/TiledImporter.csproj
+            -c ${DOTNET_CONFIG} --no-self-contained -o ${TILED_IMPORTER_PACKAGE}/Editor
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-            ${FLOWER_SEA_DIR}/plugin.json ${FLOWER_SEA_PACKAGE}/plugin.json
+            ${TILED_IMPORTER_DIR}/plugin.json ${TILED_IMPORTER_PACKAGE}/plugin.json
     VERBATIM
 )
 
 add_custom_target(GreenCakeBuild ALL
-    DEPENDS ${FLOWER_SEA_PACKAGE}/Editor/FlowerSea.dll ${FLOWER_SEA_PACKAGE}/plugin.json
+    DEPENDS ${TILED_IMPORTER_PACKAGE}/Editor/TiledImporter.dll ${TILED_IMPORTER_PACKAGE}/plugin.json
     DEPENDS ${TARGET_COPY_DIR}/GreenCake.dll
     DEPENDS ${TARGET_COPY_DIR}/DodoeRuntime.runtimeconfig.json
 )

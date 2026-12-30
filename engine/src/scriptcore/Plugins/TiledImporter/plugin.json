@@ -1,0 +1,11 @@
+{
+  "id": "com.dodoe.tiled-importer",
+  "name": "Tiled Importer",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "description": "Convert Tiled maps (.tmj) into engine prefabs.",
+  "enabledByDefault": true,
+  "modules": [
+    { "type": "Editor", "language": "CSharp", "entry": "Editor/TiledImporter.dll" }
+  ]
+}

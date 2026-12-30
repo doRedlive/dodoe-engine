@@ -1,15 +1,12 @@
 namespace OnlyOne;
 
 using GreenCake;
-using GreenCake.TiledImporter;
-using GreenCake.Tilemap;
 
 public class MapImporter : CakeBehaviour
 {
 
     public void OnAwake()
     {
-        // var tilemap = TiledImporter.ImportFromFile("Maps/level1.tmj");
-        // tilemap.InstantiateToScene();
+        // Tiled maps are converted to prefabs with the built-in Tiled Importer plugin.
     }
 }
