@@ -18,6 +18,7 @@ namespace {
         void SetUp() override {
             map.map_width = 35;
             map.map_height = 25;
+            map.pixels_per_unit = 1;
             tileset.columns = 4;
             tileset.tile_count = 8;
         }
@@ -154,11 +155,12 @@ namespace {
     }
 
     TEST_F(TileGeometryTest, LegacySerializationDefaultsAndNewFieldsRoundTrip) {
-        Serializer::read(Json{{"tile_width", 16}, {"tile_height", 16}}, map);
-        EXPECT_FLOAT_EQ(map.getPixelsPerUnit(), 1);
-        map.pixels_per_unit = 16;
+        TilemapComponent fresh;
+        Serializer::read(Json{{"tile_width", 16}, {"tile_height", 16}}, fresh);
+        EXPECT_FLOAT_EQ(fresh.getPixelsPerUnit(), 100);
+        fresh.pixels_per_unit = 16;
         TilemapComponent restored;
-        Serializer::read(Serializer::write(map), restored);
+        Serializer::read(Serializer::write(fresh), restored);
         EXPECT_FLOAT_EQ(restored.getCellSize().x, 1);
         layer.sorting_layer = 2;
         layer.order_in_layer = -7;
@@ -166,8 +168,8 @@ namespace {
         Serializer::read(Serializer::write(layer), restored_layer);
         EXPECT_EQ(restored_layer.sorting_layer, 2);
         EXPECT_EQ(restored_layer.order_in_layer, -7);
-        map.pixels_per_unit = std::numeric_limits<Float>::quiet_NaN();
-        EXPECT_FLOAT_EQ(map.getPixelsPerUnit(), 1);
+        fresh.pixels_per_unit = std::numeric_limits<Float>::quiet_NaN();
+        EXPECT_FLOAT_EQ(fresh.getPixelsPerUnit(), 100);
     }
 
     TEST_F(TileGeometryTest, SparseLayerStorageCanBeReadPaintedAndResized) {

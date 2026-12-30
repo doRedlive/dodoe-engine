@@ -6,6 +6,7 @@
 
 #include "runtime/resource/asset/importer/asset_importer.h"
 #include "runtime/resource/asset/types/sprite_asset.h"
+#include "runtime/core/project/project_settings.h"
 
 namespace dodoe {
 
@@ -13,7 +14,7 @@ namespace dodoe {
     public:
         [[nodiscard]] const char* getName() const override { return "SpriteImporter"; }
         [[nodiscard]] Json getDefaultSettings() const override {
-            return Json{{"pixelsPerUnit", 100.0f},
+            return Json{{"pixelsPerUnit", ProjectSettings::Self().getDefaultPixelsPerUnit()},
                         {"pivot", Json::array({0.5f, 0.5f})},
                         {"slice", Json::array({0.0f, 0.0f, 0.0f, 0.0f})}};
         }

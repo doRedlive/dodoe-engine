@@ -2,6 +2,7 @@
 
 #include "import_settings_io.h"
 
+#include "runtime/core/project/project_settings.h"
 #include "runtime/resource/file/file_system.h"
 
 namespace dodoe {
@@ -47,6 +48,7 @@ namespace dodoe {
                     continue;
                 }
                 SpriteMeta sprite;
+                sprite.ppu = ProjectSettings::Self().getDefaultPixelsPerUnit();
                 if (sprite_json.contains("name") && sprite_json["name"].is_string()) {
                     sprite.name = sprite_json["name"].get<String>();
                 }

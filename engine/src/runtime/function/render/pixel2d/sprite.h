@@ -10,7 +10,7 @@
 
 namespace dodoe {
 
-    inline constexpr Float kDefaultPixelsPerUnit = 10.0f;
+    inline constexpr Float kDefaultPixelsPerUnit = 100.0f;
 
     class Sprite : public Object {
         ObjectHandle m_texture{};

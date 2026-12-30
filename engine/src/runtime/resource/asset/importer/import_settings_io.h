@@ -13,7 +13,7 @@ namespace dodoe {
     struct SpriteMeta {
         String name{};
         UInt32 local_id{0};
-        Float ppu{10.0f};
+        Float ppu{100.0f};
         Float pivot_x{0.5f};
         Float pivot_y{0.5f};
         Float slice_left{0.0f};

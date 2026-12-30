@@ -80,7 +80,8 @@ namespace dodoe {
             const String& absolute_source_path,
             const FsPath& asset_dir,
             MeshBlob& out_blob,
-            DynamicArray<MaterialProperties>& out_materials);
+            DynamicArray<MaterialProperties>& out_materials,
+            Float unit_scale = 1.0f);
 
     private:
         struct VertexBoneData {
@@ -94,12 +95,12 @@ namespace dodoe {
         };
 
         static MeshVertex MakeMeshVertex(const aiMesh& mesh, unsigned int vertex_index, const DynamicArray<VertexBoneData>& bone_data);
-        static void BuildHierarchyNode(const aiNode& node, Int32 parent_index, DynamicArray<MeshNode>& out);
-        static void CollectSectionWorlds(const aiNode& node, const Matrix4f& parent_world, UnorderedMap<UInt32, Matrix4f>& out_worlds);
+        static void BuildHierarchyNode(const aiNode& node, Int32 parent_index, DynamicArray<MeshNode>& out, Float unit_scale);
+        static void CollectSectionWorlds(const aiNode& node, const Matrix4f& parent_world, UnorderedMap<UInt32, Matrix4f>& out_worlds, Float unit_scale);
         [[nodiscard]] static Bool WriteEmbeddedTexture(const aiTexture& texture, UInt32 texture_index, const FsPath& output_directory, const FsPath& asset_dir, FileID& out_file_id);
         [[nodiscard]] static MaterialProperties MakeMaterial(const aiScene* imported_scene, const aiMesh& source_mesh, const FsPath& model_directory, const FsPath& asset_dir, const FsPath& embedded_texture_dir, UnorderedMap<UInt32, FileID>& embedded_textures);
-        static Int32 BuildSkeletonNodes(const aiNode& node, Int32 parent_index, const UnorderedSet<String>& bone_names, DynamicArray<SkeletonNode>& out_nodes);
-        static void ImportAnimations(const aiScene& scene, const UnorderedMap<String, Int32>& node_indices, DynamicArray<MeshAnimClipData>& out_clips);
+        static Int32 BuildSkeletonNodes(const aiNode& node, Int32 parent_index, const UnorderedSet<String>& bone_names, DynamicArray<SkeletonNode>& out_nodes, Float unit_scale);
+        static void ImportAnimations(const aiScene& scene, const UnorderedMap<String, Int32>& node_indices, DynamicArray<MeshAnimClipData>& out_clips, Float unit_scale);
         void bindSkeletalObjects(const UUID& asset_id);
     };
 

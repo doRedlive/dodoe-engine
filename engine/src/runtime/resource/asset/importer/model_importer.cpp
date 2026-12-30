@@ -10,6 +10,7 @@
 #include "runtime/function/render/material/material.h"
 #include "runtime/resource/resource_manager.h"
 
+#include <cmath>
 #include <filesystem>
 
 namespace dodoe {
@@ -121,7 +122,14 @@ namespace dodoe {
 
         MeshBlob blob{};
         DynamicArray<MaterialProperties> baked_materials{};
-        if (!MeshBlob::BuildMeshImport(ctx.absolute_source_path, asset_dir, blob, baked_materials)) {
+        Float unit_scale = 1.0f;
+        if (ctx.settings.contains("unitScale") && ctx.settings["unitScale"].is_number()) {
+            const Float configured = ctx.settings["unitScale"].get<Float>();
+            if (std::isfinite(configured) && configured > 0.0f) {
+                unit_scale = configured;
+            }
+        }
+        if (!MeshBlob::BuildMeshImport(ctx.absolute_source_path, asset_dir, blob, baked_materials, unit_scale)) {
             DO_ERROR("ModelImporter: failed to import '{}'", ctx.absolute_source_path);
             return mesh;
         }

@@ -6,6 +6,7 @@
 #include "runtime/core/math/math.h"
 #include "runtime/resource/file/file_system.h"
 #include "runtime/resource/resource_manager.h"
+#include "runtime/resource/asset/importer/import_settings_io.h"
 
 #include "assimp/Importer.hpp"
 #include "assimp/GltfMaterial.h"
@@ -15,6 +16,7 @@
 #include "assimp/texture.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstring>
 #include <initializer_list>
 #include <limits>
@@ -206,7 +208,7 @@ namespace dodoe {
         return vertex;
     }
 
-    void MeshBlob::BuildHierarchyNode(const aiNode& node, const Int32 parent_index, DynamicArray<MeshNode>& out) {
+    void MeshBlob::BuildHierarchyNode(const aiNode& node, const Int32 parent_index, DynamicArray<MeshNode>& out, const Float unit_scale) {
         const String node_name = node.mName.C_Str();
         MeshNode entry;
         entry.name = node_name;
@@ -216,7 +218,7 @@ namespace dodoe {
         aiVector3D translation{};
         aiQuaternion rotation{};
         node.mTransformation.Decompose(scaling, rotation, translation);
-        entry.position = {translation.x, translation.y, translation.z};
+        entry.position = {translation.x * unit_scale, translation.y * unit_scale, translation.z * unit_scale};
         const Quaternion quat(rotation.w, rotation.x, rotation.y, rotation.z);
         entry.rotation = Math::Degrees(Math::EulerAngles(quat));
         entry.scale = {scaling.x, scaling.y, scaling.z};
@@ -237,17 +239,17 @@ namespace dodoe {
 
         for (unsigned int i = 0; i < node.mNumChildren; ++i) {
             if (node.mChildren[i]) {
-                BuildHierarchyNode(*node.mChildren[i], entry_index, out);
+                BuildHierarchyNode(*node.mChildren[i], entry_index, out, unit_scale);
             }
         }
     }
 
-    void MeshBlob::CollectSectionWorlds(const aiNode& node, const Matrix4f& parent_world, UnorderedMap<UInt32, Matrix4f>& out_worlds) {
+    void MeshBlob::CollectSectionWorlds(const aiNode& node, const Matrix4f& parent_world, UnorderedMap<UInt32, Matrix4f>& out_worlds, const Float unit_scale) {
         const aiMatrix4x4& source = node.mTransformation;
         Matrix4f node_transform;
-        node_transform[0][0] = source.a1; node_transform[1][0] = source.a2; node_transform[2][0] = source.a3; node_transform[3][0] = source.a4;
-        node_transform[0][1] = source.b1; node_transform[1][1] = source.b2; node_transform[2][1] = source.b3; node_transform[3][1] = source.b4;
-        node_transform[0][2] = source.c1; node_transform[1][2] = source.c2; node_transform[2][2] = source.c3; node_transform[3][2] = source.c4;
+        node_transform[0][0] = source.a1; node_transform[1][0] = source.a2; node_transform[2][0] = source.a3; node_transform[3][0] = source.a4 * unit_scale;
+        node_transform[0][1] = source.b1; node_transform[1][1] = source.b2; node_transform[2][1] = source.b3; node_transform[3][1] = source.b4 * unit_scale;
+        node_transform[0][2] = source.c1; node_transform[1][2] = source.c2; node_transform[2][2] = source.c3; node_transform[3][2] = source.c4 * unit_scale;
         node_transform[0][3] = source.d1; node_transform[1][3] = source.d2; node_transform[2][3] = source.d3; node_transform[3][3] = source.d4;
 
         const Matrix4f node_world = parent_world * node_transform;
@@ -256,7 +258,7 @@ namespace dodoe {
         }
         for (unsigned int i = 0; i < node.mNumChildren; ++i) {
             if (node.mChildren[i]) {
-                CollectSectionWorlds(*node.mChildren[i], node_world, out_worlds);
+                CollectSectionWorlds(*node.mChildren[i], node_world, out_worlds, unit_scale);
             }
         }
     }
@@ -346,7 +348,7 @@ namespace dodoe {
         return material;
     }
 
-    Int32 MeshBlob::BuildSkeletonNodes(const aiNode& node, const Int32 parent_index, const UnorderedSet<String>& bone_names, DynamicArray<SkeletonNode>& out_nodes) {
+    Int32 MeshBlob::BuildSkeletonNodes(const aiNode& node, const Int32 parent_index, const UnorderedSet<String>& bone_names, DynamicArray<SkeletonNode>& out_nodes, const Float unit_scale) {
         const String node_name = node.mName.C_Str();
         const bool is_bone = bone_names.find(node_name) != bone_names.end();
         const bool has_bone_descendant = [&node, &bone_names]() {
@@ -381,7 +383,7 @@ namespace dodoe {
             aiVector3D translation{};
             aiQuaternion rotation{};
             node.mTransformation.Decompose(scaling, rotation, translation);
-            skeleton_node.bind_pose.position = {translation.x, translation.y, translation.z};
+            skeleton_node.bind_pose.position = {translation.x * unit_scale, translation.y * unit_scale, translation.z * unit_scale};
             skeleton_node.bind_pose.rotation = Quaternion(rotation.w, rotation.x, rotation.y, rotation.z);
             skeleton_node.bind_pose.scale = {scaling.x, scaling.y, scaling.z};
 
@@ -391,13 +393,13 @@ namespace dodoe {
 
         for (unsigned int i = 0; i < node.mNumChildren; ++i) {
             if (node.mChildren[i]) {
-                BuildSkeletonNodes(*node.mChildren[i], node_index, bone_names, out_nodes);
+                BuildSkeletonNodes(*node.mChildren[i], node_index, bone_names, out_nodes, unit_scale);
             }
         }
         return node_index;
     }
 
-    void MeshBlob::ImportAnimations(const aiScene& scene, const UnorderedMap<String, Int32>& node_indices, DynamicArray<MeshAnimClipData>& out_clips) {
+    void MeshBlob::ImportAnimations(const aiScene& scene, const UnorderedMap<String, Int32>& node_indices, DynamicArray<MeshAnimClipData>& out_clips, const Float unit_scale) {
         out_clips.reserve(out_clips.size() + scene.mNumAnimations);
         for (unsigned int anim_index = 0; anim_index < scene.mNumAnimations; ++anim_index) {
             const aiAnimation* source_animation = scene.mAnimations[anim_index];
@@ -433,7 +435,7 @@ namespace dodoe {
                 for (unsigned int key_index = 0; key_index < source_channel->mNumPositionKeys; ++key_index) {
                     const aiVectorKey& key = source_channel->mPositionKeys[key_index];
                     channel.position_times.push_back(static_cast<Float>(key.mTime) * inverse_ticks);
-                    channel.positions.emplace_back(key.mValue.x, key.mValue.y, key.mValue.z);
+                    channel.positions.emplace_back(key.mValue.x * unit_scale, key.mValue.y * unit_scale, key.mValue.z * unit_scale);
                 }
                 for (unsigned int key_index = 0; key_index < source_channel->mNumRotationKeys; ++key_index) {
                     const aiQuatKey& key = source_channel->mRotationKeys[key_index];
@@ -488,9 +490,11 @@ namespace dodoe {
         const String& absolute_source_path,
         const FsPath& asset_dir,
         MeshBlob& out_blob,
-        DynamicArray<MaterialProperties>& out_materials) {
+        DynamicArray<MaterialProperties>& out_materials,
+        const Float unit_scale_arg) {
         out_blob.free();
         out_materials.clear();
+        const Float unit_scale = std::isfinite(unit_scale_arg) && unit_scale_arg > 0.0f ? unit_scale_arg : 1.0f;
 
         Assimp::Importer importer;
         const aiScene* scene = importer.ReadFile(
@@ -515,10 +519,10 @@ namespace dodoe {
         }
         UnorderedMap<UInt32, FileID> embedded_textures{};
 
-        out_blob.BuildHierarchyNode(*scene->mRootNode, -1, out_blob.hierarchy);
+        out_blob.BuildHierarchyNode(*scene->mRootNode, -1, out_blob.hierarchy, unit_scale);
 
         UnorderedMap<UInt32, Matrix4f> section_worlds{};
-        out_blob.CollectSectionWorlds(*scene->mRootNode, Matrix4f(1.0f), section_worlds);
+        out_blob.CollectSectionWorlds(*scene->mRootNode, Matrix4f(1.0f), section_worlds, unit_scale);
 
         DynamicArray<MaterialProperties> materials{};
         DynamicArray<UInt32> mesh_material(static_cast<Size_t>(scene->mNumMeshes), 0);
@@ -558,11 +562,11 @@ namespace dodoe {
 
         UnorderedMap<String, Int32> node_indices{};
         if (!bone_names.empty() && scene->mRootNode) {
-            BuildSkeletonNodes(*scene->mRootNode, -1, bone_names, out_blob.skeleton_nodes);
+            BuildSkeletonNodes(*scene->mRootNode, -1, bone_names, out_blob.skeleton_nodes, unit_scale);
             for (Size_t i = 0; i < out_blob.skeleton_nodes.size(); ++i) {
                 node_indices.emplace(out_blob.skeleton_nodes[i].name, static_cast<Int32>(i));
             }
-            ImportAnimations(*scene, node_indices, out_blob.clips);
+            ImportAnimations(*scene, node_indices, out_blob.clips, unit_scale);
         }
 
         auto mesh_data = create_ref<MeshData>();
@@ -602,7 +606,9 @@ namespace dodoe {
             section.vertex_base = static_cast<UInt32>(mesh_data->vertices.size());
             section.vertex_count = source_mesh->mNumVertices;
             for (unsigned int vertex_index = 0; vertex_index < source_mesh->mNumVertices; ++vertex_index) {
-                mesh_data->vertices.push_back(MakeMeshVertex(*source_mesh, vertex_index, bone_data));
+                MeshVertex vertex = MakeMeshVertex(*source_mesh, vertex_index, bone_data);
+                vertex.position *= unit_scale;
+                mesh_data->vertices.push_back(vertex);
             }
 
             section.index_base = static_cast<UInt32>(mesh_data->indices.size());
@@ -648,8 +654,18 @@ namespace dodoe {
         if (!LoadMeshCache(cache_path, *this)) {
             const FsPath asset_dir = ResourceManager::Self().getAssetManager()->getAssetDir();
 
+            Float unit_scale = 1.0f;
+            ImportSettings settings;
+            if (ImportSettingsIO::Load(FsPath(path), settings) &&
+                settings.settings.contains("unitScale") && settings.settings["unitScale"].is_number()) {
+                const Float configured = settings.settings["unitScale"].get<Float>();
+                if (std::isfinite(configured) && configured > 0.0f) {
+                    unit_scale = configured;
+                }
+            }
+
             DynamicArray<MaterialProperties> materials{};
-            if (!BuildMeshImport(path, asset_dir, *this, materials)) {
+            if (!BuildMeshImport(path, asset_dir, *this, materials, unit_scale)) {
                 free();
                 return;
             }

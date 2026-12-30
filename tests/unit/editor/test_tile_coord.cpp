@@ -26,6 +26,7 @@ TEST(TileCoord, TransformedGridRoundTripsThroughCellCenters) {
 TEST(TileCoord, RejectsSingularTransformsAndUsesLayerDimensions) {
     dodoe::TilemapComponent map;
     map.map_width = map.map_height = 1;
+    map.pixels_per_unit = 1;
     dodoe::TileLayerComponent layer;
     layer.layer_width = layer.layer_height = 2;
     int x, y;

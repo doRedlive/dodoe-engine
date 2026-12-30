@@ -5,6 +5,7 @@
 #include "dopch.h"
 
 #include "runtime/core/meta/reflection/reflection.h"
+#include "runtime/core/project/project_settings.h"
 #include "runtime/core/utils/util.h"
 #include "runtime/core/object/pptr.h"
 #include "runtime/function/render/pixel2d/tileset.h"
@@ -26,16 +27,18 @@ namespace dodoe {
         META(Enable)
         UInt32 tile_height{16};
 
-        // Legacy maps use pixel world coordinates. Keep their layout on load.
-        META(Enable)
-        Float pixels_per_unit{1.0f};
+        META(Enable, Range(1, 10000), Tooltip("Pixels per world unit; new tilemaps default to the project 2D setting"))
+        Float pixels_per_unit{100.0f};
 
         META(Enable)
         DynamicArray<PPtr<Tileset>> tilesets;
         Bool dirty{true};
 
+        TilemapComponent() : pixels_per_unit(ProjectSettings::Self().getDefaultPixelsPerUnit()) {}
+
         [[nodiscard]] Float getPixelsPerUnit() const {
-            return std::isfinite(pixels_per_unit) && pixels_per_unit > 0.0f ? pixels_per_unit : 1.0f;
+            return std::isfinite(pixels_per_unit) && pixels_per_unit > 0.0f
+                ? pixels_per_unit : ProjectSettings::Self().getDefaultPixelsPerUnit();
         }
 
         [[nodiscard]] Vector2f getCellSize() const {

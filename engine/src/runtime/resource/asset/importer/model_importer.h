@@ -12,6 +12,9 @@ namespace dodoe {
     class ModelImporter : public AssetImporter {
     public:
         [[nodiscard]] const char* getName() const override { return "ModelImporter"; }
+        [[nodiscard]] Json getDefaultSettings() const override {
+            return Json{{"unitScale", 1.0f}};
+        }
         Scope<Asset> import(const ImportContext& ctx) override;
     };
 
