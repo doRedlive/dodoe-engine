@@ -2,34 +2,20 @@
 #include "lua_script_bindings_custom.h"
 
 #if defined(DODOE_LUA_ENABLED)
-#include "runtime/function/input/input_manager.h"
-#include "runtime/function/world/camera_2d.h"
-#include "runtime/function/world/systems/transform_update_run_sys.h"
+#include "runtime/service/camera/camera_2d.h"
 
 namespace dodoe {
-    namespace {
-        using CameraView = LuaScriptBindings::ComponentInstance<CameraComponent>;
+    using CameraView = LuaScriptBindings::ComponentInstance<CameraComponent>;
 
+    namespace {
         sol::object convertPoint(sol::state_view lua, CameraView& view, Vector2f point, bool to_world) {
             auto* camera = view.get();
-            const auto viewport = GetCamera2DViewport();
-            if (!camera || camera->type != CameraType::Orthographic || !viewport.valid() ||
-                !view.entity.hasComponent<TransformComponent>()) return sol::make_object(lua, sol::lua_nil);
-
-            // Scripts can move the camera or its ancestors before this frame's transform pass.
-            Entity current = view.entity;
-            Vector4f position(current.getComponent<TransformComponent>().position, 1.0f);
-            int depth = 0;
-            while (current.hasComponent<HierarchyComponent>()) {
-                current = current.getComponent<HierarchyComponent>().parent;
-                if (!current.valid()) break;
-                if (++depth > 256 || !IsLuaEntityAlive(current) || !current.hasComponent<TransformComponent>())
-                    return sol::make_object(lua, sol::lua_nil);
-                position = TransformUpdateRunSystem::buildLocalMatrix(current.getComponent<TransformComponent>()) * position;
-            }
-            const Vector2f center(position.x, position.y);
-            return sol::make_object(lua, to_world ? viewport.screenToWorld(point, center, camera->zoom)
-                                                  : viewport.worldToScreen(point, center, camera->zoom));
+            if (!camera) return sol::make_object(lua, sol::lua_nil);
+            const Camera2D camera2d(view.entity, *camera);
+            Vector2f result;
+            const bool ok = to_world ? camera2d.convertScreenToWorld(point, result)
+                                     : camera2d.convertWorldToScreen(point, result);
+            return ok ? sol::make_object(lua, result) : sol::make_object(lua, sol::lua_nil);
         }
     }
 
@@ -41,12 +27,21 @@ namespace dodoe {
             return convertPoint(lua, view, point, false);
         });
         type.set_function("getViewportRect", [](View& view) {
-            const auto viewport = view.get() ? GetCamera2DViewport() : Camera2DViewport{};
-            return Vector4f(0, 0, viewport.size.x, viewport.size.y);
+            auto* camera = view.get();
+            if (!camera) return Vector4f(0.0f);
+            return Camera2D(view.entity, *camera).getViewportRect();
+        });
+        type.set_function("getAspect", [](View& view) {
+            auto* camera = view.get();
+            return camera ? Camera2D(view.entity, *camera).getAspect() : 16.0f / 9.0f;
+        });
+        type.set_function("getWorldSize", [](View& view) -> Vector2f {
+            auto* camera = view.get();
+            return camera ? Camera2D(view.entity, *camera).getWorldSize() : Vector2f(0.0f);
         });
         type.set_function("isPointerInViewport", [](View& view) {
-            auto* input = GetInputManager();
-            return view.get() && input && GetCamera2DViewport().contains(input->getMousePosition());
+            auto* camera = view.get();
+            return camera && Camera2D(view.entity, *camera).isPointerInViewport();
         });
     }
 } // namespace dodoe

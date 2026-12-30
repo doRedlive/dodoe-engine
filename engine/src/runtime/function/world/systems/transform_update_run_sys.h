@@ -12,7 +12,7 @@ namespace dodoe {
 
         void update(Registry& reg, float dt) override;
         [[nodiscard]] SystemAccess getAccess() const override;
-        static Matrix4f buildLocalMatrix(const TransformComponent& transform);
+        static Matrix4f BuildLocalMatrix(const TransformComponent& transform);
 
     private:
         static constexpr Size_t kMaxHierarchyDepth = 256;

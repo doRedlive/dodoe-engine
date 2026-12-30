@@ -10,6 +10,48 @@ public static class NativeComponentExtensions
         return SceneManager.ActiveScene?.FindByID(c.Entity.ID)!;
     }
 
+    public static Vector2f? ScreenToWorld(this CameraComponent c, Vector2f point)
+    {
+        if (c?.Entity == null) return null;
+        return NativeCalls.CameraComponent_ScreenToWorld(c.Entity.ID, point.x, point.y, out float x, out float y)
+            ? new Vector2f(x, y)
+            : null;
+    }
+
+    public static Vector2f? WorldToScreen(this CameraComponent c, Vector2f point)
+    {
+        if (c?.Entity == null) return null;
+        return NativeCalls.CameraComponent_WorldToScreen(c.Entity.ID, point.x, point.y, out float x, out float y)
+            ? new Vector2f(x, y)
+            : null;
+    }
+
+    public static Vector4f GetViewportRect(this CameraComponent c)
+    {
+        if (c?.Entity == null) return new Vector4f(0f, 0f, 0f, 0f);
+        NativeCalls.CameraComponent_GetViewportRect(c.Entity.ID, out float x, out float y, out float w, out float h);
+        return new Vector4f(x, y, w, h);
+    }
+
+    public static float GetAspect(this CameraComponent c)
+    {
+        if (c?.Entity == null) return 16f / 9f;
+        return NativeCalls.CameraComponent_GetAspect(c.Entity.ID);
+    }
+
+    public static Vector2f GetWorldSize(this CameraComponent c)
+    {
+        if (c?.Entity == null) return Vector2f.Zero;
+        NativeCalls.CameraComponent_GetWorldSize(c.Entity.ID, out float w, out float h);
+        return new Vector2f(w, h);
+    }
+
+    public static bool IsPointerInViewport(this CameraComponent c)
+    {
+        if (c?.Entity == null) return false;
+        return NativeCalls.CameraComponent_IsPointerInViewport(c.Entity.ID);
+    }
+
     public static bool GetIsSensor(this BoxCollider2DComponent c)
     {
         if (c?.Entity == null) return false;

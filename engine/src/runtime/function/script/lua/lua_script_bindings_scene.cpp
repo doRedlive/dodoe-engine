@@ -8,6 +8,7 @@
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/components/id_component.h"
+#include "runtime/function/world/components/camera_component.h"
 #include "runtime/function/world/components/tag_component.h"
 #include "runtime/function/world/prefab.h"
 #include "runtime/resource/file/file_id.h"
@@ -82,6 +83,16 @@ namespace dodoe {
                     }
                 }
                 return sol::make_object(sol::state_view(m_state), sol::lua_nil);
+            },
+            "getMainCamera", [this](const LuaSceneHandle& self) -> sol::object {
+                sol::state_view state(m_state);
+                Scene* scene = ResolveLuaScene(self);
+                if (!scene) return sol::make_object(state, sol::lua_nil);
+                const Entity entity = scene->getMainCamera();
+                if (!entity.valid() || !entity.hasComponent<CameraComponent>()) {
+                    return sol::make_object(state, sol::lua_nil);
+                }
+                return sol::make_object(state, LuaScriptBindings::ComponentInstance<CameraComponent>{entity});
             },
             "findEntitiesByTag", [this](const LuaSceneHandle& self, const std::string& tag) -> sol::table {
                 sol::state_view state = sol::state_view(m_state);

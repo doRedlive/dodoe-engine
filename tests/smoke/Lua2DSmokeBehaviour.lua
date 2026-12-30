@@ -32,11 +32,13 @@ end
 function Smoke:onStart()
     checkSave()
     local scene = dodoe.getWorld():getActiveScene()
-    local camera = scene:findEntityByTag("PrimaryCamera"):getComponent(dodoe.components.CameraComponent)
+    local camera = assert(scene:getMainCamera())
     local viewport = camera:getViewportRect()
     local point = Vector2.new(viewport.z * 0.23, viewport.w * 0.67)
     local back = camera:worldToScreen(assert(camera:screenToWorld(point)))
     assert(math.abs(point.x - back.x) < 0.01 and math.abs(point.y - back.y) < 0.01)
+    local size = camera:getWorldSize()
+    assert(size.x > 0 and size.y > 0 and math.abs(size.x / size.y - camera:getAspect()) < 0.001)
 
     local resources = dodoe.getResourceManager()
     local atlas = "Textures/walker.png"

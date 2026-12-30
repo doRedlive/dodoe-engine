@@ -162,14 +162,14 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<ulong, int, void> native_BoxColliderComponent_material_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_zoom_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_zoom_set;
+        public delegate* unmanaged<ulong, float> native_CameraComponent_ortho_size_get;
+        public delegate* unmanaged<ulong, float, void> native_CameraComponent_ortho_size_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_fov_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_fov_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_near_plane_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_near_plane_set;
         public delegate* unmanaged<ulong, float> native_CameraComponent_far_plane_get;
         public delegate* unmanaged<ulong, float, void> native_CameraComponent_far_plane_set;
-        public delegate* unmanaged<ulong, float> native_CameraComponent_aspect_ratio_get;
-        public delegate* unmanaged<ulong, float, void> native_CameraComponent_aspect_ratio_set;
         public delegate* unmanaged<ulong, float*, float*, float*, float*, void> native_CameraComponent_background_get;
         public delegate* unmanaged<ulong, float, float, float, float, void> native_CameraComponent_background_set;
         public delegate* unmanaged<ulong, float*, float*, float*, void> native_CapsuleColliderComponent_offset_get;
@@ -764,6 +764,13 @@ internal static unsafe partial class NativeCalls
         public delegate* unmanaged<byte*, int>                                             native_component_type_id;
         public delegate* unmanaged<ulong, int, int>                                        native_entity_has_component_id;
         public delegate* unmanaged<int, byte*, void>                                      native_log_level;
+        public delegate* unmanaged<ulong, float, float, float*, float*, int>              native_CameraComponent_screen_to_world;
+        public delegate* unmanaged<ulong, float, float, float*, float*, int>              native_CameraComponent_world_to_screen;
+        public delegate* unmanaged<ulong, float*, float*, float*, float*, void>           native_CameraComponent_get_viewport_rect;
+        public delegate* unmanaged<ulong, float>                                          native_CameraComponent_get_aspect;
+        public delegate* unmanaged<ulong, float*, float*, void>                           native_CameraComponent_get_world_size;
+        public delegate* unmanaged<ulong, int>                                            native_CameraComponent_is_pointer_in_viewport;
+        public delegate* unmanaged<ulong>                                                 native_scene_get_main_camera;
     }
 
     private static NativeBindings* b;
@@ -1674,5 +1681,68 @@ internal static unsafe partial class NativeCalls
     internal static void InstancedMeshRendererComponent_ClearInstances(ulong entityId)
     {
         b->native_InstancedMeshRendererComponent_instances_clear(entityId);
+    }
+
+    internal static bool CameraComponent_ScreenToWorld(ulong entityId, float x, float y, out float outX, out float outY)
+    {
+        float rx = 0f, ry = 0f;
+        bool ok = false;
+        if (b != null && b->native_CameraComponent_screen_to_world != null)
+            ok = b->native_CameraComponent_screen_to_world(entityId, x, y, &rx, &ry) != 0;
+        outX = rx;
+        outY = ry;
+        return ok;
+    }
+
+    internal static bool CameraComponent_WorldToScreen(ulong entityId, float x, float y, out float outX, out float outY)
+    {
+        float rx = 0f, ry = 0f;
+        bool ok = false;
+        if (b != null && b->native_CameraComponent_world_to_screen != null)
+            ok = b->native_CameraComponent_world_to_screen(entityId, x, y, &rx, &ry) != 0;
+        outX = rx;
+        outY = ry;
+        return ok;
+    }
+
+    internal static void CameraComponent_GetViewportRect(ulong entityId, out float x, out float y, out float w, out float h)
+    {
+        float rx = 0f, ry = 0f, rw = 0f, rh = 0f;
+        if (b != null && b->native_CameraComponent_get_viewport_rect != null)
+            b->native_CameraComponent_get_viewport_rect(entityId, &rx, &ry, &rw, &rh);
+        x = rx;
+        y = ry;
+        w = rw;
+        h = rh;
+    }
+
+    internal static float CameraComponent_GetAspect(ulong entityId)
+    {
+        if (b != null && b->native_CameraComponent_get_aspect != null)
+            return b->native_CameraComponent_get_aspect(entityId);
+        return 16f / 9f;
+    }
+
+    internal static void CameraComponent_GetWorldSize(ulong entityId, out float w, out float h)
+    {
+        float rw = 0f, rh = 0f;
+        if (b != null && b->native_CameraComponent_get_world_size != null)
+            b->native_CameraComponent_get_world_size(entityId, &rw, &rh);
+        w = rw;
+        h = rh;
+    }
+
+    internal static bool CameraComponent_IsPointerInViewport(ulong entityId)
+    {
+        if (b != null && b->native_CameraComponent_is_pointer_in_viewport != null)
+            return b->native_CameraComponent_is_pointer_in_viewport(entityId) != 0;
+        return false;
+    }
+
+    internal static ulong Native_SceneGetMainCamera()
+    {
+        if (b != null && b->native_scene_get_main_camera != null)
+            return b->native_scene_get_main_camera();
+        return 0;
     }
 }

@@ -831,6 +831,15 @@ namespace dodoe {
         return entity;
     }
 
+    Entity Scene::getMainCamera() {
+        for (auto entity : m_reg.view<CameraComponent>()) {
+            if (!entity.valid() || !entity.activeInHierarchy()) continue;
+            if (!entity.hasComponent<TagComponent>()) continue;
+            if (entity.getComponent<TagComponent>().tag == "PrimaryCamera") return entity;
+        }
+        return Entity{};
+    }
+
     DynamicArray<Entity> Scene::getEntities() {
         DynamicArray<Entity> entities;
         entities.reserve(m_entity_umap.size());

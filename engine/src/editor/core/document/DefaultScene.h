@@ -19,8 +19,8 @@ inline EditorDocument makeDefaultScene(const String& name, bool orthographic = f
         {"TransformComponent", {{"position", {0.0, 0.0, 10.0}},
             {"rotation", {0.0, 0.0, 0.0}}, {"scale", {1.0, 1.0, 1.0}}}},
         {"CameraComponent", {{"type", orthographic ? 2 : 1}, {"zoom", 1.0},
-            {"fov", 60.0}, {"near_plane", 0.01}, {"far_plane", 1000.0},
-            {"aspect_ratio", 16.0 / 9.0}, {"background", {0.15, 0.16, 0.20, 1.0}}}}
+            {"ortho_size", 5.4}, {"fov", 60.0}, {"near_plane", 0.01}, {"far_plane", 1000.0},
+            {"background", {0.15, 0.16, 0.20, 1.0}}}}
     };
     document.entities.push_back(camera);
     if (!orthographic) {

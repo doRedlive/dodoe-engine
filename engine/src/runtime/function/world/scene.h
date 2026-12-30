@@ -73,6 +73,7 @@ namespace dodoe {
         [[nodiscard]] DynamicArray<Entity> getEntities();
         [[nodiscard]] Entity tryGetEntityByUUID(UUID uuid) const;
         [[nodiscard]] Entity getEntityByUUID(UUID uuid);
+        [[nodiscard]] Entity getMainCamera();
 
     private:
         template<typename T>

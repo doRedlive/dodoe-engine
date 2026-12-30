@@ -27,14 +27,14 @@ namespace dodoe {
         CameraType type{CameraType::Orthographic};
         META(Enable)
         float zoom{1.0f};
+        META(Enable, Range(0.001,100000), Tooltip("Orthographic half-height in world units"))
+        float ortho_size{5.4f};
         META(Enable, Range(1,179), Tooltip("Vertical field of view in degrees"))
         float fov{60.0f};
         META(Enable, Range(0.001,1000), Tooltip("Near clipping distance"))
         float near_plane{0.01f};
         META(Enable, Range(1,100000), Tooltip("Far clipping distance"))
         float far_plane{1000.0f};
-        META(Enable)
-        float aspect_ratio{16.0f / 9.0f};
         META(Enable)
         Color background{Color::white()};
 

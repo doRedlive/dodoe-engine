@@ -104,6 +104,14 @@ public class Scene
         return go!;
     }
 
+    public CameraComponent? GetMainCamera()
+    {
+        ulong id = NativeCalls.Native_SceneGetMainCamera();
+        if (id == 0) return null;
+        var go = _gameObjects.TryGetValue(id, out var existing) ? existing : RegisterEntity(id);
+        return go.GetComponent<CameraComponent>();
+    }
+
     public GameObject FindByTag(string tag)
     {
         foreach (var entity in World.Current.Query<TagComponent>())

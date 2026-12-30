@@ -17,7 +17,7 @@ namespace dodoe {
             .build();
     }
 
-    Matrix4f TransformUpdateRunSystem::buildLocalMatrix(const TransformComponent& transform) {
+    Matrix4f TransformUpdateRunSystem::BuildLocalMatrix(const TransformComponent& transform) {
         Matrix4f local(1.0f);
         local = Math::Translate(local, transform.position);
         local = Math::Rotate(local, Math::Radians(transform.rotation.x), Vector3f(1.0f, 0.0f, 0.0f));
@@ -124,7 +124,7 @@ namespace dodoe {
             }
 
             auto& transform = item.entity.getComponent<TransformComponent>();
-            transform.world_matrix = item.parent_world * buildLocalMatrix(transform);
+            transform.world_matrix = item.parent_world * BuildLocalMatrix(transform);
             transform.parent_world_revision = item.parent_revision;
 
             ++m_world_revision;
@@ -176,7 +176,7 @@ namespace dodoe {
 
             Matrix4f expected(1.0f);
             for (Size_t index = depth; index > 0; --index) {
-                expected = expected * buildLocalMatrix(*chain[index - 1]);
+                expected = expected * BuildLocalMatrix(*chain[index - 1]);
             }
             const auto& actual = entity.getComponent<TransformComponent>().world_matrix;
             if (expected != actual) {

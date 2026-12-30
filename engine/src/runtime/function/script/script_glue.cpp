@@ -17,6 +17,7 @@
 #include "runtime/function/time/time_system.h"
 #include "runtime/function/physics/physics_system.h"
 #include "runtime/function/world/components.h"
+#include "runtime/service/camera/camera_2d.h"
 #include "runtime/function/world/world.h"
 #include "runtime/function/world/scene.h"
 #include "runtime/function/world/entity.h"
@@ -154,6 +155,69 @@ namespace dodoe {
             if (!scene) return false;
             world->getCommandBuffer().bufferComponentWrite(std::move(write));
             return true;
+        }
+
+        static bool tryConvertCameraWorldPoint(uint64_t uuid, float x, float y, bool to_world, float* out_x, float* out_y) {
+            const Entity entity = TryGetEntityByUuid(uuid);
+            if (!entity.valid() || !entity.hasComponent<CameraComponent>()) return false;
+            const Camera2D camera(entity, entity.getComponent<CameraComponent>());
+            Vector2f result;
+            const bool ok = to_world ? camera.convertScreenToWorld(Vector2f(x, y), result)
+                                     : camera.convertWorldToScreen(Vector2f(x, y), result);
+            if (!ok) return false;
+            if (out_x) *out_x = result.x;
+            if (out_y) *out_y = result.y;
+            return true;
+        }
+
+        static int native_CameraComponent_screen_to_world(uint64_t e, float x, float y, float* out_x, float* out_y) {
+            return tryConvertCameraWorldPoint(e, x, y, true, out_x, out_y) ? 1 : 0;
+        }
+
+        static int native_CameraComponent_world_to_screen(uint64_t e, float x, float y, float* out_x, float* out_y) {
+            return tryConvertCameraWorldPoint(e, x, y, false, out_x, out_y) ? 1 : 0;
+        }
+
+        static void native_CameraComponent_get_viewport_rect(uint64_t e, float* x, float* y, float* w, float* h) {
+            const Entity entity = TryGetEntityByUuid(e);
+            Vector4f rect(0.0f);
+            if (entity.valid() && entity.hasComponent<CameraComponent>()) {
+                rect = Camera2D(entity, entity.getComponent<CameraComponent>()).getViewportRect();
+            }
+            if (x) *x = rect.x;
+            if (y) *y = rect.y;
+            if (w) *w = rect.z;
+            if (h) *h = rect.w;
+        }
+
+        static float native_CameraComponent_get_aspect(uint64_t e) {
+            const Entity entity = TryGetEntityByUuid(e);
+            if (!entity.valid() || !entity.hasComponent<CameraComponent>()) return 16.0f / 9.0f;
+            return Camera2D(entity, entity.getComponent<CameraComponent>()).getAspect();
+        }
+
+        static void native_CameraComponent_get_world_size(uint64_t e, float* w, float* h) {
+            const Entity entity = TryGetEntityByUuid(e);
+            Vector2f size{};
+            if (entity.valid() && entity.hasComponent<CameraComponent>()) {
+                size = Camera2D(entity, entity.getComponent<CameraComponent>()).getWorldSize();
+            }
+            if (w) *w = size.x;
+            if (h) *h = size.y;
+        }
+
+        static int native_CameraComponent_is_pointer_in_viewport(uint64_t e) {
+            const Entity entity = TryGetEntityByUuid(e);
+            if (!entity.valid() || !entity.hasComponent<CameraComponent>()) return 0;
+            return Camera2D(entity, entity.getComponent<CameraComponent>()).isPointerInViewport() ? 1 : 0;
+        }
+
+        static uint64_t native_scene_get_main_camera() {
+            auto* world = GetWorld();
+            auto* scene = world ? world->getActiveScene() : nullptr;
+            if (!scene) return 0;
+            const Entity entity = scene->getMainCamera();
+            return entity.valid() ? static_cast<uint64_t>(entity.uuid()) : 0;
         }
 
 #define DEF_STR_RET(id) thread_local static String _s_##id
@@ -1660,14 +1724,14 @@ X(native_AnimationDriveModeComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_BoxColliderComponent_material_set, void, (uint64_t e, int v), e, v) \
     X(native_CameraComponent_zoom_get, float, (uint64_t e), e) \
     X(native_CameraComponent_zoom_set, void, (uint64_t e, float v), e, v) \
+    X(native_CameraComponent_ortho_size_get, float, (uint64_t e), e) \
+    X(native_CameraComponent_ortho_size_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_fov_get, float, (uint64_t e), e) \
     X(native_CameraComponent_fov_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_near_plane_get, float, (uint64_t e), e) \
     X(native_CameraComponent_near_plane_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_far_plane_get, float, (uint64_t e), e) \
     X(native_CameraComponent_far_plane_set, void, (uint64_t e, float v), e, v) \
-    X(native_CameraComponent_aspect_ratio_get, float, (uint64_t e), e) \
-    X(native_CameraComponent_aspect_ratio_set, void, (uint64_t e, float v), e, v) \
     X(native_CameraComponent_background_get, void, (uint64_t e, float* r, float* g, float* b, float* a), e, r, g, b, a) \
     X(native_CameraComponent_background_set, void, (uint64_t e, float r, float g, float b, float a), e, r, g, b, a) \
     X(native_CapsuleColliderComponent_offset_get, void, (uint64_t e, float* x, float* y, float* z), e, x, y, z) \
@@ -2258,7 +2322,14 @@ X(native_AnimationDriveModeComponent_enabled_get, bool, (uint64_t e), e) \
     X(native_srp_view_position, void, (uint64_t view, float* out), view, out) \
     X(native_component_type_id, int, (const char* type), type) \
     X(native_entity_has_component_id, int, (uint64_t e, int type_id), e, type_id) \
-    X(native_log_level, void, (int level, const char* msg), level, msg)
+    X(native_log_level, void, (int level, const char* msg), level, msg) \
+    X(native_CameraComponent_screen_to_world, int, (uint64_t e, float x, float y, float* out_x, float* out_y), e, x, y, out_x, out_y) \
+    X(native_CameraComponent_world_to_screen, int, (uint64_t e, float x, float y, float* out_x, float* out_y), e, x, y, out_x, out_y) \
+    X(native_CameraComponent_get_viewport_rect, void, (uint64_t e, float* x, float* y, float* w, float* h), e, x, y, w, h) \
+    X(native_CameraComponent_get_aspect, float, (uint64_t e), e) \
+    X(native_CameraComponent_get_world_size, void, (uint64_t e, float* w, float* h), e, w, h) \
+    X(native_CameraComponent_is_pointer_in_viewport, int, (uint64_t e), e) \
+    X(native_scene_get_main_camera, uint64_t, (), )
 
 #include "_generated/script/script_glue.generated.cpp"
 
